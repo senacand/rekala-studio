@@ -110,7 +110,7 @@ pub fn handle(queue: &mut Imports, e: &mut Editor, a: &Value) -> Result<Value> {
             "" | "python" => e.edit("Create Scripted Object", |p, _, _| {
                 p.create_script(&root, s(a, "kind"), s(a, "name"))
             })?,
-            "wgsl" => e.edit("Create MV Look", |p, _, _| {
+            "wgsl" => e.edit("Create Rekala Look", |p, _, _| {
                 p.create_look(&root, s(a, "kind"), s(a, "name"))
             })?,
             _ => bail!("Choose python or wgsl"),

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 use anyhow::{Context, Result, ensure};
 use image::{ImageFormat, Rgba, RgbaImage};
-use mv_studio_2::material;
+use rekala_studio::material;
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use std::{
@@ -48,7 +48,7 @@ fn stationary_submesh_preserves_a_zero_deformation_channel() -> Result<()> {
     for x in data {
         glb.extend(x.to_le_bytes());
     }
-    let model = mv_studio_2::geometry::read_glb(&glb)?;
+    let model = rekala_studio::geometry::read_glb(&glb)?;
     let mesh = model.meshes().next().context("No mesh")?;
     let prim = mesh.primitives().next().context("No primitive")?;
     let reader = prim.reader(|_| model.blob.as_deref());
@@ -75,10 +75,10 @@ fn fixture() -> Result<(Value, Vec<u8>)> {
 #[test]
 fn textures_travel_with_the_material() -> Result<()> {
     let dir = tempfile::tempdir()?;
-    let path = dir.path().join("旅行.mvlook");
+    let path = dir.path().join("旅行.rekalalook");
     let (head, mut data) = fixture()?;
     write(&path, &head, &data)?;
-    let look = material::Library::default().read(dir.path(), "旅行.mvlook")?;
+    let look = material::Library::default().read(dir.path(), "旅行.rekalalook")?;
     ensure!(look.materials.len() == 2);
     let slot = look.materials.first().context("Missing slot")?;
     ensure!(slot.toon() && slot.outline() && slot.scalar("_BumpScale", 0.) == 0.62);
@@ -98,7 +98,7 @@ fn textures_travel_with_the_material() -> Result<()> {
 #[test]
 fn reject_invalid_map_table_before_gpu_upload() -> Result<()> {
     let dir = tempfile::tempdir()?;
-    let path = dir.path().join("no.mvlook");
+    let path = dir.path().join("no.rekalalook");
     let (source, data) = fixture()?;
     for (prop, new) in [
         ("/images/0/offset", json!(u64::MAX)),

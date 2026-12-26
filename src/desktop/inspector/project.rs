@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 use super::*;
-use mv_studio_2::audio;
+use rekala_studio::audio;
 
 impl App {
     pub(in crate::desktop) fn music_guide_menu(&mut self) {

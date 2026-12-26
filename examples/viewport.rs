@@ -6,7 +6,7 @@ use egui::{
     epaint::{ClippedPrimitive, Mesh, Primitive},
     pos2, vec2,
 };
-use mv_studio_2::gpu::*;
+use rekala_studio::gpu::*;
 fn main() -> anyhow::Result<()> {
     let gpu = Gpu::headless()?;
     let (d, q) = (&gpu.device, &gpu.queue);

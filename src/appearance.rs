@@ -57,7 +57,7 @@ pub fn installed_fonts() -> &'static [String] {
 impl Layer {
     pub fn bitmap_font(&self, p: &Project) -> bool {
         p.asset(s(&self.meta, "fontId"))
-            .is_some_and(|a| s(a, "path").to_ascii_lowercase().ends_with(".mvfont"))
+            .is_some_and(|a| crate::media::formats::BITMAP.matches(s(a, "path")))
     }
     pub(crate) fn enable_alternates(&mut self) {
         if self.prop("wander").is_none() {
@@ -79,7 +79,7 @@ impl Layer {
             );
             self.font("")?;
             self.meta_mut()["fontId"] = json!(s(a, "id"));
-            if s(a, "path").to_ascii_lowercase().ends_with(".mvfont") {
+            if crate::media::formats::BITMAP.matches(s(a, "path")) {
                 self.enable_alternates();
             }
         } else {
@@ -131,7 +131,7 @@ impl Layer {
         if let Some(a) = asset {
             ensure!(
                 self.accepts_material(a),
-                "This MV Look needs a different kind of object"
+                "This Rekala Look needs a different kind of object"
             );
         }
         let id = asset.map_or("", |v| s(v, "id"));

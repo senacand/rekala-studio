@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 use anyhow::{Context, Result, ensure};
-use mv_studio_2::{
+use rekala_studio::{
     geometry::Lens,
     gpu::Gpu,
     model::Project,
@@ -25,7 +25,7 @@ fn main() -> Result<()> {
         let index: usize = fields.next().unwrap_or("0").parse()?;
         let max: u32 = fields.next().unwrap_or("960").parse()?;
         let sc = project.sources.get(index).context("Unknown scene")?;
-        let size = mv_studio_2::media::fit(sc.dimensions(&project), max);
+        let size = rekala_studio::media::fit(sc.dimensions(&project), max);
         let mut view = View::new(&project, sc, root, tick, size);
         if std::env::var_os("MV_DIAGNOSTICS").is_some() {
             for layer in &sc.layers {
@@ -58,7 +58,7 @@ fn main() -> Result<()> {
         let image = gpu.pixels(&frame.texture)?;
         let name = format!(
             "work/frames/{}-{index}-{tick}.png",
-            mv_studio_2::model::slug(&project.title)
+            rekala_studio::model::slug(&project.title)
         );
         println!(
             "{name} {} tris {:?} warnings {:?}",

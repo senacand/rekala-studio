@@ -1,6 +1,6 @@
 # Windows builds and releases
 
-Open [Build and release](https://github.com/senacand/mvstudio/actions/workflows/windows.yml), choose **Run workflow** and select **master**. Choose a task and a version bump. Leave **Run ID** empty unless you are using a previous build.
+Open [Build and release](https://github.com/senacand/rekala-studio/actions/workflows/windows.yml), choose **Run workflow** and select **master**. Choose a task and a version bump. Leave **Run ID** empty unless you are using a previous build.
 
 | Task | Result |
 | --- | --- |
@@ -14,9 +14,9 @@ Open [Build and release](https://github.com/senacand/mvstudio/actions/workflows/
 ## Test a build before release
 
 1. Choose `build`. If the current version has already shipped, select the next bump now.
-2. Open the finished run. Download **MV-Studio-Windows-x64** and copy the numeric **run ID** from the summary. The ID is also the number after `/actions/runs/` in its URL.
+2. Open the finished run. Download **Rekala-Studio-Windows-x64** and copy the numeric **run ID** from the summary. The ID is also the number after `/actions/runs/` in its URL.
 3. Test the app on a Windows desktop with a supported GPU. Check playback, an export, the MCP connection and an upgrade from the previous version. See [desktop checks](parity.md#verify-the-distributed-folder).
-4. Run the workflow again. Choose `draft-existing`, set **bump** to `none` and paste the **run ID**. Check the draft under [Releases](https://github.com/senacand/mvstudio/releases). The draft targets the tested commit even if the branch has moved on.
+4. Run the workflow again. Choose `draft-existing`, set **bump** to `none` and paste the **run ID**. Check the draft under [Releases](https://github.com/senacand/rekala-studio/releases). The draft targets the tested commit even if the branch has moved on.
 5. Review the release notes, licenses, source and checksums. Publish the draft in GitHub when you are ready.
 
 Build artifacts are kept for up to 30 days. If a run has expired, build again and test the new files. Re-running a build replaces its artifact. Use the checked run’s current download when comparing checksums.

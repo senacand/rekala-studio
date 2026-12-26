@@ -8,7 +8,7 @@ using UnityEditor;
 using UnityEngine;
 using UnityEngine.Rendering;
 
-namespace MVStudio.Creator {
+namespace RekalaStudio.Creator {
     // Collect only data the native renderer consumes. The archive has no paths,
     // scripts, AssetBundles, compiled platform shaders or Unity object references.
     internal sealed class MaterialArchive : IDisposable {
@@ -98,7 +98,7 @@ namespace MVStudio.Creator {
                 throw new InvalidDataException("Reduce "+tex.name+" to 8192 pixels per side and 32 megapixels or less.");
             totalPixels+=pixels;
             if(images.Count>=256 || totalPixels>128*MiB)
-                throw new InvalidDataException("Use fewer or smaller textures. Each MV Look supports 256 images and 128 megapixels in total.");
+                throw new InvalidDataException("Use fewer or smaller textures. Each Rekala Look supports 256 images and 128 megapixels in total.");
 
             var previous=RenderTexture.active;
             bool srgb=GL.sRGBWrite;
@@ -126,7 +126,7 @@ namespace MVStudio.Creator {
                 png.Apply(false);
                 var bytes=png.EncodeToPNG();
                 if(bytes==null || bytes.Length>128*MiB || payload.Length+bytes.Length>512*MiB)
-                    throw new InvalidDataException("Reduce the material textures. MV Look supports 128 MiB per image and 512 MiB per file.");
+                    throw new InvalidDataException("Reduce the material textures. Rekala Look supports 128 MiB per image and 512 MiB per file.");
                 key="$map:"+images.Count.ToString(System.Globalization.CultureInfo.InvariantCulture);
                 string hash;
                 using(var sha=SHA256.Create()) hash=BitConverter.ToString(sha.ComputeHash(bytes)).Replace("-","").ToLowerInvariant();
@@ -147,11 +147,11 @@ namespace MVStudio.Creator {
                 var slots=new List<Doc>();
                 foreach(var m in materials) slots.Add(archive.Capture(m));
                 var header=new Doc("kind","unity","description","Materials for "+name,
-                    "materialFormat","mvstudio-2/png-v1","materials",slots,"images",archive.images,"parameters",new Doc[0]);
+                    "materialFormat","rekala/png-v1","materials",slots,"images",archive.images,"parameters",new Doc[0]);
                 var bytes=Encoding.UTF8.GetBytes(header.ToString());
                 if(bytes.Length>2*MiB || 8+bytes.Length+archive.payload.Length>512*MiB)
                     throw new InvalidDataException("Split the materials across smaller models.");
-                using(var output=new BinaryWriter(File.Open(Path.Combine(folder,name+".mvlook"),FileMode.CreateNew,FileAccess.Write))) {
+                using(var output=new BinaryWriter(File.Open(Path.Combine(folder,name+".rekalalook"),FileMode.CreateNew,FileAccess.Write))) {
                     output.Write(new byte[]{77,86,76,49}); // MVL1
                     output.Write(bytes.Length);
                     output.Write(bytes);

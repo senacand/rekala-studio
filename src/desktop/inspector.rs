@@ -2,7 +2,7 @@
 //! Resolve the active editor surface, then route layer controls, pages and
 //! property rows. Panel borrows one project snapshot for the entire draw.
 use super::clips::MixRows;
-use mv_studio_2::viewport::inspector::{PropertyGroup as Group, channel, is_joint, is_shape};
+use rekala_studio::viewport::inspector::{PropertyGroup as Group, channel, is_joint, is_shape};
 mod header;
 mod pages;
 mod rows;

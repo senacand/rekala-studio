@@ -80,7 +80,7 @@ def prepare(root, base, bump, epoch):
         identity = {f"GIT_{role}_{key}": value
                     for role in ("AUTHOR", "COMMITTER")
                     for key, value in (("NAME", name), ("EMAIL", email), ("DATE", f"@{epoch} +0000"))}
-        git("commit", "--no-gpg-sign", "-q", "-m", f"Bump MV Studio to {version}",
+        git("commit", "--no-gpg-sign", "-q", "-m", f"Bump Rekala Studio to {version}",
             cwd=root, env={**os.environ, **identity})
     return {"base": base, "revision": git("rev-parse", "HEAD", cwd=root),
             "version": version, "bump": bump, "epoch": epoch}
@@ -95,7 +95,7 @@ def verify_assets(folder, receipt):
     """Treat the downloaded artifact as data. Do not extract or execute its contents."""
     version = receipt["version"]
     release_version.components(version)
-    stem = f"MV-Studio-{version}-Windows-x64"
+    stem = f"Rekala-Studio-{version}-Windows-x64"
     preview = f"{stem}-Portable.zip"
     names = {f"{stem}-Setup.exe", preview, Path(MEDIA_SOURCE).name}
     require({file.name for file in folder.iterdir()} == names | {SUMS, RECEIPT},
@@ -106,14 +106,14 @@ def verify_assets(folder, receipt):
     require(sorted(sums) == sorted(f"{digest(folder / name)}  {name}" for name in names),
             "A release file differs from its build checksum.")
     with zipfile.ZipFile(folder / preview) as package:
-        src = package.getinfo("MV Studio/Source/MV-Studio-Source.zip")
+        src = package.getinfo("Rekala Studio/Source/Rekala-Studio-Source.zip")
         require(src.file_size <= 64 * 1024**2, "Unexpected editor source archive size.")
         with zipfile.ZipFile(io.BytesIO(package.read(src))) as editor:
             require(editor.comment.decode("ascii") == receipt["revision"],
                     "The editor source snapshot belongs to another revision.")
-            manifest = tomllib.loads(editor.read("mvstudio/Cargo.toml").decode())
+            manifest = tomllib.loads(editor.read("rekala-studio/Cargo.toml").decode())
             require(manifest["package"]["version"] == version, "Source version does not match the build.")
-        with package.open(f"MV Studio/{MEDIA_SOURCE}") as media:
+        with package.open(f"Rekala Studio/{MEDIA_SOURCE}") as media:
             require(hashlib.file_digest(media, "sha256").hexdigest() == digest(folder / Path(MEDIA_SOURCE).name),
                     "The standalone FFmpeg source differs from the bundled copy.")
     return [str(folder / name) for name in sorted(names | {SUMS})]
@@ -164,7 +164,7 @@ def finalize(folder, task, base, bump, repo, build_id):
             "Use SHA256SUMS.txt to verify the downloads."
         )
         draft_url = command("gh", "release", "create", tag, "--repo", repo,
-                            "--draft", "--target", sha, "--title", f"MV Studio {version}",
+                            "--draft", "--target", sha, "--title", f"Rekala Studio {version}",
                             "--notes", notes, *assets)
         print(f"Draft ready for review: {draft_url}")
         record("draft_url", draft_url)

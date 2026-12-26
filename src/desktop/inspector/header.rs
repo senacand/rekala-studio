@@ -213,7 +213,7 @@ impl App {
         }
         if (now < l.start || now >= l.end()) && !l.effect() && l.kind != "output" {
             let nearest = if now < l.start { l.start } else { l.end() - 1 };
-            let context = mv_studio_2::scope::Scope::in_context(&self.e);
+            let context = rekala_studio::scope::Scope::in_context(&self.e);
             let clock = nearest.saturating_add(context.as_ref().map_or(0, |q| q.origin));
             let within = context.is_none_or(|q| (q.first..=q.last).contains(&clock));
             let caption = if within {

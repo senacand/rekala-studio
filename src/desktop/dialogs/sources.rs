@@ -15,13 +15,16 @@ pub(super) fn create(
         ui,
         kit,
         vec2(620., 354.),
-        "New script or MV Look",
+        "New script or Rekala Look",
         Icon::Script,
         close,
     );
     let c = f.c;
     f.tag(82., "File type");
-    for (i, (mode, txt)) in [(true, "MV Look · WGSL"), (false, "Python")].iter().enumerate() {
+    for (i, (mode, txt)) in [(true, "Rekala Look · WGSL"), (false, "Python")]
+        .iter()
+        .enumerate()
+    {
         if f.kit
             .button(
                 ui,
@@ -78,7 +81,7 @@ pub(super) fn create(
     let file = name.trim();
     let stem = if file.is_empty() { "…" } else { file };
     let path = if *gpu {
-        format!("Assets/Looks/{stem}.mvlook")
+        format!("Assets/Looks/{stem}.rekalalook")
     } else {
         format!("Assets/Scripts/{stem}.py")
     };
@@ -171,7 +174,7 @@ pub(super) fn source(ui: &mut Ui, kit: &Kit, path: &Path, doc: &mut Code, close:
     let mut sub = ui.new_child(egui::UiBuilder::new().max_rect(r.shrink(9.)));
     sub.spacing_mut().item_spacing = Vec2::ZERO;
     let gutter = (doc.starts.len().to_string().len() as f32 * 9. + 16.).max(42.);
-    mv_studio_ui::scroll_body(("code", name))
+    rekala_ui::scroll_body(("code", name))
         .scroll([true, true])
         .show_rows(&mut sub, 21., doc.starts.len(), |ui, rows| {
             for n in rows {
@@ -209,7 +212,7 @@ pub(super) fn source(ui: &mut Ui, kit: &Kit, path: &Path, doc: &mut Code, close:
         )
         .clicked()
     {
-        ui.ctx().copy_text(mv_studio_2::project_io::display_path(path));
+        ui.ctx().copy_text(rekala_studio::project_io::display_path(path));
     }
     if f.kit
         .button(
@@ -252,7 +255,7 @@ pub(super) fn recover(ui: &mut Ui, app: &App, close: &mut bool) -> Recovery {
         ]
     } else {
         [
-            "MV Studio found edits from an earlier session. Restore them for review",
+            "Rekala Studio found edits from an earlier session. Restore them for review",
             "or open the saved project and keep a backup of those edits.",
         ]
     };

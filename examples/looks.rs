@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 //! Validate every catalog effect through the actual render pipeline at a small size.
 use anyhow::{Context, Result, ensure};
-use mv_studio_2::{gpu::Gpu, model::*, render::*};
+use rekala_studio::{gpu::Gpu, model::*, render::*};
 use std::path::Path;
 fn main() -> Result<()> {
     let gpu = Gpu::headless()?;
@@ -44,7 +44,7 @@ fn main() -> Result<()> {
     incoming.set("g", 0, 0.)?;
     incoming.set("r", 0, 0.)?;
     incoming.start = 120;
-    let cut = mv_studio_2::timeline::Cut {
+    let cut = rekala_studio::timeline::Cut {
         outgoing: outgoing.id.clone(),
         incoming: incoming.id.clone(),
         ..Default::default()

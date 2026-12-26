@@ -92,11 +92,11 @@ class PromotionTests(unittest.TestCase):
             src = io.BytesIO()
             with zipfile.ZipFile(src, "w") as arc:
                 arc.comment = receipt["revision"].encode("ascii")
-                arc.writestr("mvstudio/Cargo.toml", '[package]\nversion = "0.10.1"\n')
-            prefix = "MV-Studio-0.10.1-Windows-x64"
+                arc.writestr("rekala-studio/Cargo.toml", '[package]\nversion = "0.10.1"\n')
+            prefix = "Rekala-Studio-0.10.1-Windows-x64"
             with zipfile.ZipFile(folder / f"{prefix}-Portable.zip", "w") as z:
-                z.writestr("MV Studio/Source/MV-Studio-Source.zip", src.getvalue())
-                z.writestr(f"MV Studio/{release.MEDIA_SOURCE}", b"sources")
+                z.writestr("Rekala Studio/Source/Rekala-Studio-Source.zip", src.getvalue())
+                z.writestr(f"Rekala Studio/{release.MEDIA_SOURCE}", b"sources")
             media = folder / Path(release.MEDIA_SOURCE).name
             media.write_bytes(b"sources")
             setup = folder / f"{prefix}-Setup.exe"

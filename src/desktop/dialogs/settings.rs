@@ -126,7 +126,7 @@ fn playback_page(device: &str) -> SettingsPage<'_, PlaybackField, 6> {
             Setting::section("PLAYBACK"),
             Setting::new(Volume, "Preview volume")
                 .width(353.)
-                .note("Preview volume only changes what you hear in MV Studio."),
+                .note("Preview volume only changes what you hear in Rekala Studio."),
             Setting::new(Prepare, "Prepare frames").width(353.),
             Setting::new(Budget, "Pre-render cache").width(398.),
             Setting::section("DEFAULT VIDEO ENCODER"),
@@ -245,9 +245,16 @@ impl Playback {
     }
 }
 pub(super) fn about(ui: &mut Ui, kit: &Kit, copied: &mut bool, close: &mut bool) -> Result<()> {
-    let f = Form::new(ui, kit, vec2(516., 350.), "About MV Studio", Icon::Info, close);
+    let f = Form::new(
+        ui,
+        kit,
+        vec2(516., 350.),
+        "About Rekala Studio",
+        Icon::Info,
+        close,
+    );
     let c = f.c;
-    kit.logo(&f.p, area(f.r, 134., 96., 248., 44.));
+    kit.logo(&f.p, area(f.r, 101., 96., 314., 42.));
     let version = env!("CARGO_PKG_VERSION");
     center(
         &f.p,
@@ -259,7 +266,7 @@ pub(super) fn about(ui: &mut Ui, kit: &Kit, copied: &mut bool, close: &mut bool)
     center(
         &f.p,
         f.at(0., 201., 468., 25.),
-        "Created by MV Studio Development Team",
+        "Created by Rekala Studio Development Team",
         15.,
         c.ink,
     );
@@ -282,7 +289,7 @@ pub(super) fn about(ui: &mut Ui, kit: &Kit, copied: &mut bool, close: &mut bool)
         .clicked()
     {
         ui.ctx().copy_text(format!(
-            "MV Studio {version} · wgpu 30 · {} {}",
+            "Rekala Studio {version} · wgpu 30 · {} {}",
             std::env::consts::OS,
             std::env::consts::ARCH
         ));
@@ -326,7 +333,7 @@ pub(in crate::desktop) fn error_details(
     let area = f.at(0., 76., 528., 204.);
     fill(&f.p, area, f.c.field);
     let mut inner = ui.new_child(egui::UiBuilder::new().max_rect(area.shrink(12.)));
-    mv_studio_ui::scroll_body("settings message").show(&mut inner, |ui| {
+    rekala_ui::scroll_body("settings message").show(&mut inner, |ui| {
         ui.add(
             egui::Label::new(egui::RichText::new(message).font(font(14.)).color(f.c.ink))
                 .wrap()

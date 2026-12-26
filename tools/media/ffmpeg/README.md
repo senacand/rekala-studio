@@ -1,10 +1,10 @@
 # Rebuild the media programs for Windows x64
 
 This folder contains the source and build instructions for the two independent
-command-line programs supplied with MV Studio, FFmpeg and ffprobe 8.1.4. Each
+command-line programs supplied with Rekala Studio, FFmpeg and ffprobe 8.1.4. Each
 program is distributed under the GNU General Public License, version 3 or any
 later version. The build scripts here have the same license. See COPYING.GPLv3
-and Notices. The source kit doesn't require Unity, MV Studio or a user account.
+and Notices. The source kit doesn't require Unity, Rekala Studio or a user account.
 
 ## Build from the supplied files
 
@@ -74,8 +74,8 @@ of sources.sha256 with the new tarball hash. You may also change build.sh.
 Use a fresh output folder. The comparison with the original binaries will
 then differ by design.
 
-Close your own MV Studio instance. Keep a backup of the two installed
-executables. Put the rebuilt files beside MV Studio.exe, replacing the two
+Close your own Rekala Studio instance. Keep a backup of the two installed
+executables. Put the rebuilt files beside Rekala Studio.exe, replacing the two
 originals. Run each one with -version and -L, then test a short local import
 and export. A reinstall or upgrade may restore the packaged versions. You can
 also use these programs separately. No license key or signing key is needed.

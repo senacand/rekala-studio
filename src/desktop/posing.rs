@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 //! Puppet is a temporary editing tool. Only the pins and their tracks belong to the project.
 use super::*;
-use mv_studio_2::puppet::Pin;
+use rekala_studio::puppet::Pin;
 
 fn focused<'a>(pins: &'a [Pin], channel: &str) -> Option<&'a Pin> {
     let (id, _) = channel.strip_prefix("pin_")?.rsplit_once('_')?;

@@ -2,7 +2,7 @@
 //! The pack overview uses the preset grid. Opening a cover is navigation.
 //! Adding an entire example is an explicit action, or a drag to the timeline.
 use super::*;
-use mv_studio_2::packs::COLLECTIONS;
+use rekala_studio::packs::COLLECTIONS;
 
 impl App {
     pub(super) fn collection_header(&mut self, ui: &Ui, search: &mut Rect, dest: Rect) {

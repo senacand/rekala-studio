@@ -11,13 +11,47 @@ pub const AUDIO: &[&str] = &[
 ];
 pub const IMAGE: &[&str] = &["png", "jpg", "jpeg", "webp", "bmp", "tif", "tiff"];
 /// BMFont source plus its page texture is converted during import. Only the
-/// resulting self-contained mvfont is valid as a packaged font asset.
+/// resulting self-contained rekalafont is valid as a packaged font asset.
 pub const BITMAP_SOURCE: &str = "fnt";
-pub const FONT: &[&str] = &["ttf", "otf", "ttc", "mvfont"];
+pub const FONT: &[&str] = &["ttf", "otf", "ttc", BITMAP.preferred, BITMAP.legacy];
 pub const MODEL: &[&str] = &["glb", "fbx", "vrm"];
 pub const SCRIPT: &str = "py";
-pub const LOOK: &str = "mvlook";
-pub const MATERIAL: &str = "mvmat";
+/// Write the preferred spelling for new files. Readers accept either spelling
+/// and always pass the original path through to the parser and save logic.
+#[derive(Clone, Copy, Debug)]
+pub struct StudioFormat {
+    pub preferred: &'static str,
+    pub legacy: &'static str,
+}
+impl StudioFormat {
+    const fn new(preferred: &'static str, legacy: &'static str) -> Self {
+        Self { preferred, legacy }
+    }
+    pub const fn extensions(self) -> [&'static str; 2] {
+        [self.preferred, self.legacy]
+    }
+    pub fn accepts(self, ext: &str) -> bool {
+        self.extensions().iter().any(|s| ext.eq_ignore_ascii_case(s))
+    }
+    pub fn matches(self, path: impl AsRef<std::path::Path>) -> bool {
+        path.as_ref()
+            .extension()
+            .and_then(|s| s.to_str())
+            .is_some_and(|s| self.accepts(s))
+    }
+}
+pub const PROJECT: StudioFormat = StudioFormat::new("rekala", "mvstudio");
+pub const SCENE: StudioFormat = StudioFormat::new("rekalascene", "mvscene");
+pub const PACKAGE: StudioFormat = StudioFormat::new("rekalapackage", "mvpackage");
+pub const LOOK: StudioFormat = StudioFormat::new("rekalalook", "mvlook");
+pub const MATERIAL: StudioFormat = StudioFormat::new("rekalamat", "mvmat");
+pub const BITMAP: StudioFormat = StudioFormat::new("rekalafont", "mvfont");
+
+pub fn is_source(file: impl AsRef<std::path::Path>) -> bool {
+    let path = file.as_ref();
+    path.extension().is_some_and(|e| e.eq_ignore_ascii_case(SCRIPT)) || LOOK.matches(path)
+}
+
 pub const LUT: &str = "cube";
 
 pub fn timed(extension: &str) -> bool {

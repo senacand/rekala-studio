@@ -393,8 +393,8 @@ impl Exercise {
     }
     fn expect(&self, app: &App, ctx: &egui::Context, label: &str) -> Result<()> {
         let ok = match label {
-            "choice menu open" => mv_studio_ui::popup_open(ctx),
-            "choice menu closed" => !mv_studio_ui::popup_open(ctx),
+            "choice menu open" => rekala_ui::popup_open(ctx),
+            "choice menu closed" => !rekala_ui::popup_open(ctx),
             "canvas object cursor" | "timeline object cursor" => {
                 ctx.output(|o| o.cursor_icon == CursorIcon::Default)
             }

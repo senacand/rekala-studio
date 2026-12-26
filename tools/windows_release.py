@@ -55,10 +55,10 @@ def read_build(source):
     require(len(result) == len({name.casefold() for name in result}), "Duplicate Windows filename")
     actual = {item.relative_to(source).as_posix() for item in source.rglob("*") if regular(item).is_file()}
     require(actual == set(result) | {MANIFEST}, "Build folder changed. Stage a new clean build first.")
-    require({"LICENSE", "NOTICE.md", "Source/Read me.txt", "MV Studio.exe", "Guide/index.html", "Runtime/python.exe", "ffmpeg.exe", "ffprobe.exe",
-             "Skills/mv-studio/SKILL.md", "Runtime/Tools/bridge/mvstudio_mcp.py"}.issubset(actual),
+    require({"LICENSE", "NOTICE.md", "Source/Read me.txt", "Rekala Studio.exe", "Guide/index.html", "Runtime/python.exe", "ffmpeg.exe", "ffprobe.exe",
+             "Skills/rekala-studio/SKILL.md", "Runtime/Tools/bridge/rekala_mcp.py"}.issubset(actual),
             "Incomplete application")
-    require("Source/MV-Studio-Source.zip" in actual,
+    require("Source/Rekala-Studio-Source.zip" in actual,
             "Build the installer from a clean Git checkout with a source snapshot. See README.md.")
     return result
 
@@ -103,7 +103,7 @@ def art(folder):
     png = (ROOT / "assets/icon.png").read_bytes()
     require(png.startswith(b"\x89PNG\r\n\x1a\n") and struct.unpack(">II", png[16:24]) == (256, 256),
             "Expected the 256 px app icon")
-    (folder / "MV-Studio.ico").write_bytes(struct.pack("<HHHBBBBHHII", 0, 1, 1, 0, 0, 0, 0,
+    (folder / "Rekala-Studio.ico").write_bytes(struct.pack("<HHHBBBBHHII", 0, 1, 1, 0, 0, 0, 0,
                                                        1, 32, len(png), 22) + png)
     shell = Path(os.environ["SystemRoot"]) / "System32/WindowsPowerShell/v1.0/powershell.exe"
     subprocess.run([shell, "-NoProfile", "-NonInteractive", "-NoLogo", "-File", SETUP / "WizardArt.ps1",
@@ -113,11 +113,11 @@ def art(folder):
 def portable(home, output, entries):
     with zipfile.ZipFile(output, mode="x", compression=zipfile.ZIP_DEFLATED, compresslevel=6) as archive:
         for name in sorted(entries):
-            archive.write(home / name, "MV Studio/" + name)
+            archive.write(home / name, "Rekala Studio/" + name)
     with zipfile.ZipFile(output) as archive:
         require(len(archive.namelist()) == len(entries), "Unexpected number of ZIP members")
         for name, expected in entries.items():
-            with archive.open("MV Studio/" + name) as member:
+            with archive.open("Rekala Studio/" + name) as member:
                 require(hashlib.file_digest(member, "sha256").hexdigest() == expected, name)
 
 
@@ -128,7 +128,7 @@ def create(source, compiler, destination, version):
             "Expected the reviewed Inno Setup 7.1.1 x64 compiler")
     require(not destination.exists() and not destination.is_relative_to(source),
             "Choose an unused output folder outside the application")
-    prefix = f"MV-Studio-{version}-Windows-x64"
+    prefix = f"Rekala-Studio-{version}-Windows-x64"
     destination.parent.mkdir(exist_ok=True, parents=True)
     with tempfile.TemporaryDirectory(dir=destination.parent, prefix="release-") as tmp:
         work = Path(tmp)
@@ -138,16 +138,16 @@ def create(source, compiler, destination, version):
         data = snapshot(source, home, compiler)
         policy = check_retirements(data)
         art(work / "wizard")
-        studio = home / "MV Studio.exe"
+        studio = home / "Rekala Studio.exe"
         # Validate the actual executable that was copied, without launching it.
         shell = Path(os.environ["SystemRoot"]) / "System32/WindowsPowerShell/v1.0/powershell.exe"
         values = subprocess.check_output([shell, "-NoProfile", "-NonInteractive", "-Command",
             "$v=(Get-Item -LiteralPath $env:MVS_CHECK_STUDIO).VersionInfo; $v.ProductName; $v.ProductVersion"],
             env={**os.environ, "MVS_CHECK_STUDIO": str(studio)}, text=True)
-        require(values.splitlines() == ["MV Studio", version], "Wrong product or version in the payload")
+        require(values.splitlines() == ["Rekala Studio", version], "Wrong product or version in the payload")
         subprocess.run([compiler, "--quiet", f"--define=StudioVersion={version}", f"--define=Payload={home}",
                         f"--define=WizardAssets={work / 'wizard'}", f"--define=ManifestDigest={data[MANIFEST]}",
-                        f"--define=RetiredDigest={policy}", f"--output-dir={result}", SETUP / "MVStudio.iss"], check=True, timeout=720)
+                        f"--define=RetiredDigest={policy}", f"--output-dir={result}", SETUP / "RekalaStudio.iss"], check=True, timeout=720)
         setup = result / (prefix + "-Setup.exe")
         require(setup.stat().st_size > 1_000_000, "Incomplete setup executable")
         portable(home, result / (prefix + "-Portable.zip"), data)

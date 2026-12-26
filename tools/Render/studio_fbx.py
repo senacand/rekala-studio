@@ -54,7 +54,7 @@ def material_data(material,hold):
 
 def load_fbx(path):
     try:import ufbx
-    except ImportError:raise ValueError('Missing the FBX reader. Repair the MV Studio runtime.') from None
+    except ImportError:raise ValueError('Missing the FBX reader. Repair the Rekala Studio runtime.') from None
     # ufbx uses borrowed references. Retain all intermediate native owners
     # until the final geometry, bindings and texture bytes have been copied.
     refs=[]

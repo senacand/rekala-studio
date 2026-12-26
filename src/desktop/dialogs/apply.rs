@@ -134,7 +134,7 @@ impl App {
                             &f.source,
                             id,
                             Some(&child),
-                            mv_studio_2::screens::ScreenTime {
+                            rekala_studio::screens::ScreenTime {
                                 start,
                                 length,
                                 source_in,
@@ -196,7 +196,7 @@ impl App {
             }
             Dialog::New(create) => {
                 let (file, _) =
-                    mv_studio_2::project_io::project_new(&create.parent, create.name.trim(), &self.e.lib)?;
+                    rekala_studio::project_io::project_new(&create.parent, create.name.trim(), &self.e.lib)?;
                 self.e.open_guarded(&file, || self.recovery.discard())?;
                 self.prefs.projects = create.parent.clone();
                 self.switched();
@@ -271,7 +271,7 @@ impl App {
             Dialog::Script(label, kind, gpu) => {
                 let root = self.e.root.clone();
                 let id = if *gpu {
-                    self.e.edit("Create MV Look", |p, _, _| {
+                    self.e.edit("Create Rekala Look", |p, _, _| {
                         p.create_look(&root, kind, label.trim())
                     })?
                 } else {

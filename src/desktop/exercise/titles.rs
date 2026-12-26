@@ -130,15 +130,15 @@ pub(super) fn check(qa: &mut Exercise, app: &mut App, test: &'static str) -> Res
                 "Caption timing did not open"
             );
             ensure!(
-                mv_studio_2::captions::list(app.e.scene()?, false).is_empty(),
+                rekala_studio::captions::list(app.e.scene()?, false).is_empty(),
                 "Timing menu inserted content before confirmation"
             );
         }
         "caption" => {
             let sc = app.e.scene()?;
-            let cues = mv_studio_2::captions::visible(&app.e.project, sc, 0, sc.ticks - 1, true)?;
+            let cues = rekala_studio::captions::visible(&app.e.project, sc, 0, sc.ticks - 1, true)?;
             ensure!(cues.len() == 2 && cues[0].first == 12, "Bad caption import");
-            let list = mv_studio_2::captions::list(sc, false);
+            let list = rekala_studio::captions::list(sc, false);
             app.e
                 .focus
                 .select(vec![list.first().context("First caption")?.0.clone()]);
@@ -197,7 +197,7 @@ pub(super) fn check(qa: &mut Exercise, app: &mut App, test: &'static str) -> Res
             "Clicking a subtitle did not seek"
         ),
         "shift lines" | "replace lines" => {
-            let ids = mv_studio_2::captions::list(app.e.scene()?, false)
+            let ids = rekala_studio::captions::list(app.e.scene()?, false)
                 .into_iter()
                 .map(|p| p.0)
                 .collect::<Vec<_>>();
@@ -208,7 +208,7 @@ pub(super) fn check(qa: &mut Exercise, app: &mut App, test: &'static str) -> Res
             }))?;
         }
         "check cue edits" => {
-            use mv_studio_2::captions::{Edit, list};
+            use rekala_studio::captions::{Edit, list};
             let ids = list(app.e.scene()?, false)
                 .into_iter()
                 .map(|p| p.0)
@@ -254,7 +254,7 @@ pub(super) fn check(qa: &mut Exercise, app: &mut App, test: &'static str) -> Res
                 "Original time was lost"
             );
             ensure!(
-                mv_studio_2::captions::list(app.e.scene()?, false).len() == 3,
+                rekala_studio::captions::list(app.e.scene()?, false).len() == 3,
                 "Missing copy"
             );
         }

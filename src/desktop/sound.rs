@@ -5,9 +5,9 @@ use driver::{Clock, play};
 #[cfg(debug_assertions)]
 mod probe;
 use crossbeam_channel::{Receiver, Sender, bounded};
-use mv_studio_2::audio::{self, Mixer, Sound};
 #[cfg(debug_assertions)]
 pub(super) use probe::run as test_device;
+use rekala_studio::audio::{self, Mixer, Sound};
 #[derive(Clone)]
 struct Cursor {
     epoch: u64,

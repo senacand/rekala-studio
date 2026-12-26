@@ -2,7 +2,7 @@
 //! Domain presentation belongs here. The component crate cannot see a layer,
 //! a project or editor state.
 use super::{CursorIcon, Layer, Painter, Pos2, Rect, Stroke, pos2, s, vec2};
-pub use mv_studio_ui::*;
+pub use rekala_ui::*;
 
 pub trait LayerColors {
     fn track_tint(self, layer: &Layer) -> Color;

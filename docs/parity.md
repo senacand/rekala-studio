@@ -1,4 +1,4 @@
-# Comparing MV Studio 0.10.0 with 0.9.9
+# Comparing Rekala Studio 0.10.0 with 0.9.9
 
 The reference is the standalone Windows editor built with Unity. Compare the same project, open Scene or Set, local frame, editor view, active property, theme and window size. A different selection changes the controls even when the output picture stays the same.
 
@@ -22,9 +22,9 @@ User projects, their media and the comparison gallery stay outside the distribut
 Run from the project root in PowerShell on Windows. Use a fresh output directory for each run. Debug-only exercises require the debug binary.
 
 ```powershell
-.\studio.ps1 build --locked --features shader-tools --bin mv-studio-2 --example validate_shader
+.\studio.ps1 build --locked --features shader-tools --bin rekala-studio --example validate_shader
 New-Item -ItemType Directory -Path work -Force | Out-Null
-.\target\debug\mv-studio-2.exe --check-layout work\desktop-first
+.\target\debug\rekala-studio.exe --check-layout work\desktop-first
 .\Runtime\python.exe -I -B tools\native_window.py
 ```
 
@@ -38,7 +38,7 @@ Run the pointer exercise with an empty output folder. It sends 64 moves on conse
 
 ```powershell
 $env:MV_STUDIO_TEST_INTERACTION = "1"
-.\target\debug\mv-studio-2.exe --check-layout work\input-first
+.\target\debug\rekala-studio.exe --check-layout work\input-first
 $env:MV_STUDIO_TEST_INTERACTION = $null
 ```
 
@@ -80,8 +80,8 @@ Run `tools/check_release.ps1` with `-Check surface_check` as described below. Us
 
 ```powershell
 $env:MV_STUDIO_TEST_SURFACES = Join-Path (Read-Host "Surface test run folder") "Test Cut 東京"
-.\target\debug\mv-studio-2.exe --check-layout work\ui-materials
-.\target\debug\mv-studio-2.exe --check-layout work\ui-materials-light --light
+.\target\debug\rekala-studio.exe --check-layout work\ui-materials
+.\target\debug\rekala-studio.exe --check-layout work\ui-materials-light --light
 Remove-Item Env:MV_STUDIO_TEST_SURFACES
 ```
 
@@ -121,7 +121,7 @@ Use a local build assembled with [the packaging steps](../README.md). The checks
 .\tools\check_release.ps1 -Build ".\dist\My local build" -Backend vulkan -Check surface_check
 ```
 
-The first check uses an agent’s normal tools to build a project with three Scenes and a Set. It reviews frames, compares alternative edits, verifies audio and exports a video. The second creates a template for each type of MV Look, changes the shader and tests error handling and retained keyframes.
+The first check uses an agent’s normal tools to build a project with three Scenes and a Set. It reviews frames, compares alternative edits, verifies audio and exports a video. The second creates a template for each type of Rekala Look, changes the shader and tests error handling and retained keyframes.
 
 ### Check a material package in another project
 
@@ -137,7 +137,7 @@ Close that project, open another new project, connect MCP and run the second che
 
 ```powershell
 $second = Read-Host 'Folder of the second empty project connected to MCP'
-& "$build\Runtime\python.exe" -I -B -X utf8 tools\sound_check.py $second $build --import-package "$project\Exports\Sound check.mvpackage"
+& "$build\Runtime\python.exe" -I -B -X utf8 tools\sound_check.py $second $build --import-package "$project\Exports\Sound check.rekalapackage"
 ```
 
 Reopen each project. Compare the canvas at ticks 0, 22, 60 and 96. Only the orange jacket should light up. In **Sets → Performers**, select **Left performer**. Check the **Clothing** slot in **Materials**. The fabric and emission have local overrides. The other model still uses the turquoise shared fabric.
@@ -149,16 +149,16 @@ The compatibility suite uses the `-batchmode` interface in the debug executable.
 The compatibility suite needs the original checkout and its verification scripts. Some checks also use the original documentation assets, downloaded skill and a local production project. These are optional development inputs. They are not installation requirements.
 
 ```powershell
-$unity = Read-Host "Path to the MV Studio 0.9.9 checkout"
+$unity = Read-Host "Path to the Rekala Studio 0.9.9 checkout"
 $build = ".\dist\My local build"
 .\Runtime\python.exe -I -B tools\stage_checks.py $build --name comparison
 $player = ".\work\comparison"
 $python = "$player\Runtime\python.exe"
-$overview = Read-Host "Path to a large .mvstudio test project"
+$overview = Read-Host "Path to a large .rekala test project"
 & $python -B tools\parity.py $unity --build $player --suite --overview-project $overview
 ```
 
-The staging command copies `ReviewSans.ttf` from the bundled Plus Jakarta Sans source. It also looks for `Dusk-FM.mvscene` and `Wildflowers.mvpackage` in the sibling `mv-studio-docs` downloads. Only the tests that use those files require them.
+The staging command copies `ReviewSans.ttf` from the bundled Plus Jakarta Sans source. It also looks for `Dusk-FM.rekalascene` and `Wildflowers.rekalapackage` in the sibling `rekala-studio-docs` downloads. Only the tests that use those files require them.
 
 For a smaller test, use `tools/parity.py $unity audio_links wgpu_camera_alpha --build $player`. Cases prefixed with `wgpu_` wait for a live wgpu frame instead of requiring Unity’s renderer label. The original project and image assertions still run. The large overview uses the file passed in `--overview-project`. The documentation cases use a sibling checkout. See `tools/parity.py` for their inputs.
 
@@ -207,7 +207,7 @@ For a small display use `--size 1024 640 --themes dark --extended --controls` on
 ## Compatibility boundaries
 
 * The native renderer reads geometry, skins, morphs and supported material settings. Existing Unity-only AssetBundles require the original source or an export through the [Creator SDK](../sdk/unity/README.md). A Unity shader that depends on C# callbacks or a custom Unity render pass needs a compatible implementation.
-* New MV Looks use WGSL. Source conversion supports a subset of single-pass HLSL. Verify the output of every nonstandard material. The renderer validates imported shaders during conversion and when building a GPU pipeline.
+* New Rekala Looks use WGSL. Source conversion supports a subset of single-pass HLSL. Verify the output of every nonstandard material. The renderer validates imported shaders during conversion and when building a GPU pipeline.
 * Python approval is per session. A disabled extension can change the output of a project that uses it. Compare with the same permission state.
 * UI text, antialiasing and preview sampling can vary between the engines. Driver and codec support depend on the machine. The Windows tests do not establish compatibility with macOS or Linux.
 * These checks cover individual workflows and selected frames. They do not compare every combination of settings or every frame of a production project.

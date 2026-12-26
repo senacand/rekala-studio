@@ -94,8 +94,8 @@ impl Transfers {
     pub fn launch_export(&mut self, e: &Editor, bundle: Bundle, path: PathBuf) -> Result<Value> {
         ensure!(
             path.extension()
-                .is_some_and(|v| v.eq_ignore_ascii_case("mvpackage")),
-            "Use the .mvpackage extension"
+                .is_some_and(|v| v.eq_ignore_ascii_case("rekalapackage")),
+            "Use the .rekalapackage extension"
         );
         ensure!(
             !path.exists(),

@@ -174,7 +174,7 @@ impl Recipe<'_> {
     }
 }
 fn translate(root: &Path, folder: &Path, file: &Value, lib: &Catalog) -> Result<Value> {
-    ensure!(file["version"] == 1, "Use a version 1 .mvscene document");
+    ensure!(file["version"] == 1, "Use a version 1 .rekalascene document");
     allow(file, "version assets scenes")?;
     let rows = list(file, "scenes")?;
     ensure!(
@@ -353,7 +353,7 @@ impl Editor {
         })
     }
     pub fn import_composition(&mut self, file: &Path, timeline: bool) -> Result<String> {
-        let ext = if timeline { "json" } else { "mvscene" };
+        let ext = if timeline { "json" } else { "rekalascene" };
         ensure!(
             file.extension().is_some_and(|v| v.eq_ignore_ascii_case(ext)) && file.is_file(),
             "Choose a .{ext} file"

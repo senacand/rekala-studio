@@ -15,7 +15,7 @@ fn main() -> Result<()> {
     {
         use std::io::Write;
         let mut handle = &file;
-        writeln!(handle, "Launching MV Studio {}", env!("CARGO_PKG_VERSION"))?;
+        writeln!(handle, "Launching Rekala Studio {}", env!("CARGO_PKG_VERSION"))?;
         let errors = file.try_clone()?;
         let next = std::panic::take_hook();
         std::panic::set_hook(Box::new(move |info| {
@@ -45,7 +45,7 @@ fn main() -> Result<()> {
         // suitable GPU is present. Never leave a modal over an unattended job.
         rfd::MessageDialog::new()
             .set_level(rfd::MessageLevel::Error)
-            .set_title("MV Studio could not start")
+            .set_title("Rekala Studio could not start")
             .set_description(format!("{e:#}"))
             .show();
     }

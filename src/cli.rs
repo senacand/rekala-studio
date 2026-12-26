@@ -144,10 +144,15 @@ pub(crate) fn parse(mut args: impl Iterator<Item = String>) -> Result<Request> {
             "--width" | "-screen-width" => launch.width = read()?.parse()?,
             "--height" | "-screen-height" => launch.height = read()?.parse()?,
 
-            "--version" => return Ok(Request::Print(concat!("MV Studio ", env!("CARGO_PKG_VERSION")))),
+            "--version" => {
+                return Ok(Request::Print(concat!(
+                    "Rekala Studio ",
+                    env!("CARGO_PKG_VERSION")
+                )));
+            }
             "--help" | "-h" => {
                 return Ok(Request::Print(
-                    "MV Studio [project folder | --new-project folder] [--mcp] [--scene NAME] [--frame TICK] [--select LAYER] [--world] [--screenshot FILE]",
+                    "Rekala Studio [project folder | --new-project folder] [--mcp] [--scene NAME] [--frame TICK] [--select LAYER] [--world] [--screenshot FILE]",
                 ));
             }
             _ if !arg.starts_with('-') => project(&mut launch, arg.into(), false)?,

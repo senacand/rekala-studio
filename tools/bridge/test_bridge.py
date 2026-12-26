@@ -13,7 +13,7 @@ import unittest
 from uuid import uuid4
 
 sys.path.insert(0,str(Path(__file__).resolve().parent))
-import mvstudio_mcp as studio
+import rekala_mcp as studio
 
 
 class BridgeTests(unittest.TestCase):
@@ -90,12 +90,12 @@ class BridgeTests(unittest.TestCase):
             for invalid in (dict(action="inspect"), dict(action="export", sources=["a"])):
                 with self.assertRaises(ValueError):
                     client.call("export_package", dict(revision=5, **invalid))
-            for path in ("../room.mvpackage","media.json","X:/Pictures/room.mvpackage"):
+            for path in ("../room.rekalapackage","media.json","X:/Pictures/room.rekalapackage"):
                 with self.assertRaises(ValueError):
                     client.call("import_package", dict(revision=5, action="inspect", path=path))
-            (self.root/"Flowers.mvpackage").write_bytes(b"test")
-            client.call("import_package",dict(revision=5,action="inspect",path="Flowers.mvpackage"))
-            self.assertEqual(self.commands[-1]["path"], "Flowers.mvpackage")
+            (self.root/"Flowers.rekalapackage").write_bytes(b"test")
+            client.call("import_package",dict(revision=5,action="inspect",path="Flowers.rekalapackage"))
+            self.assertEqual(self.commands[-1]["path"], "Flowers.rekalapackage")
             client.call("get_context", {})
             for row in (dict(action="add",pin="bud"), dict(action="clear",pin="bud"),
                         dict(action="key",pin="bud",points=[1]), dict(action="reset",name="Bud")):
@@ -496,7 +496,7 @@ class BridgeTests(unittest.TestCase):
         (self.root / path).write_bytes(b"")
         with contextlib.closing(studio.Link(self.root)) as client:
             client.call("get_context",{})
-            for name in ("../source.fbx", "Assets/../source.fbx", "/A.wav", "C:/A.wav", "A.exe", "Assets/Cast.vrm:stream", ".mvstudio/doc.py"):
+            for name in ("../source.fbx", "Assets/../source.fbx", "/A.wav", "C:/A.wav", "A.exe", "Assets/Cast.vrm:stream", ".rekala/doc.py"):
                 with self.assertRaises((ValueError,OSError)):
                     client.call("import_asset",dict(path=name,revision=5))
             with self.assertRaises(ValueError):
@@ -515,17 +515,32 @@ class BridgeTests(unittest.TestCase):
                 client.call(method, args)
                 self.assertEqual(self.commands[-1], dict(args, op=method, scene="shot"))
 
+    def test_previous_file_extensions_are_checked_inside_the_project(self):
+        for ext in (".mvfont", ".mvlook", ".mvmat", ".rekalafont", ".rekalalook", ".rekalamat"):
+            self.assertIn(ext, studio.MEDIA)
+        self.responses["get_context"] = {"workspace": True, "scene": "shot"}
+        with contextlib.closing(studio.Link(self.root)) as client:
+            for op, name, flags in (("import_package", "Cut.mvpackage", {"action":"inspect"}),
+                                    ("import_composition", "Shot.mvscene", {})):
+                (self.root / name).write_bytes(b"fixture")
+                client.call("get_context", {})
+                client.call(op, dict(revision=5, path=name, **flags))
+                self.assertEqual(self.commands[-1]["path"], name)
+                client.call("get_context", {})
+                with self.assertRaises(ValueError):
+                    client.call(op, dict(revision=5, path="../" + name, **flags))
+
     def test_project_scene_import(self):
         (self.root / "Stage").mkdir()
-        (self.root / "Stage/Card.mvscene").write_text("{}")
+        (self.root / "Stage/Card.rekalascene").write_text("{}")
         self.responses["get_context"] = {"workspace": True, "scene": "shot"}
         with contextlib.closing(studio.Link(self.root)) as client:
             client.call("get_context", {})
-            for name in ("Stage/Card.json", "../Card.mvscene", "/Card.mvscene", "Stage/Card.mvscene:extra"):
+            for name in ("Stage/Card.json", "../Card.rekalascene", "/Card.rekalascene", "Stage/Card.rekalascene:extra"):
                 with self.assertRaises(ValueError):
                     client.call("import_composition", dict(path=name, revision=5))
-            client.call("import_composition", dict(path=r"Stage\Card.mvscene", revision=5))
-            self.assertEqual(self.commands[-1], dict(op="import_composition", revision=5, scene="shot", path="Stage/Card.mvscene"))
+            client.call("import_composition", dict(path=r"Stage\Card.rekalascene", revision=5))
+            self.assertEqual(self.commands[-1], dict(op="import_composition", revision=5, scene="shot", path="Stage/Card.rekalascene"))
 
     def test_editor_view_never_ignores_other_mode_arguments(self):
         with contextlib.closing(studio.Link(self.root)) as client:
@@ -952,7 +967,7 @@ class BridgeTests(unittest.TestCase):
     def test_stdio_restart_after_writer_exit(self):
         # Abruptly exiting the helper must release both OS locks, even when
         # the Python finally blocks never run and a .writer file remains.
-        code = ("import os,sys; sys.path.insert(0,os.getcwd()); import mvstudio_mcp as m; c=m.Link(sys.argv[1]); "
+        code = ("import os,sys; sys.path.insert(0,os.getcwd()); import rekala_mcp as m; c=m.Link(sys.argv[1]); "
                 "c.call('get_context',{}); c.call('save_project',{'revision':5}); os._exit(0)")
         subprocess.run([sys.executable, "-B", "-c", code, str(self.root)], cwd=Path(__file__).parent,
                        capture_output=True, timeout=10, check=True)

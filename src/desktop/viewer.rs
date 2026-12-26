@@ -2,7 +2,7 @@
 use super::library::DropItem;
 use super::*;
 use glam::{Quat, Vec3};
-use mv_studio_2::render::CanvasItem;
+use rekala_studio::render::CanvasItem;
 mod crop;
 mod footer;
 mod handles;
@@ -210,7 +210,7 @@ impl App {
         }
         let (presented, display_tick) = if clean {
             let (parent, at) =
-                mv_studio_2::scope::outer_frame(&doc, &sc.id, self.e.focus.time, &self.e.focus.parents);
+                rekala_studio::scope::outer_frame(&doc, &sc.id, self.e.focus.time, &self.e.focus.parents);
             (doc.source(parent).unwrap_or(sc), at)
         } else {
             (sc, self.e.focus.time)
@@ -234,7 +234,7 @@ impl App {
                 pixels.y.round().clamp(2., 4320.) as u32,
             ];
             if self.e.quality == MonitorQuality::Draft {
-                mv_studio_2::media::fit(size, 640)
+                rekala_studio::media::fit(size, 640)
             } else {
                 size
             }
@@ -361,7 +361,7 @@ impl App {
             label(
                 painter,
                 area(bar, 31., 0., 158., 27.),
-                "Preparing MV Looks…",
+                "Preparing Rekala Looks…",
                 12.,
                 c.ink,
             );

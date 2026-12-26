@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 use super::*;
 use crate::desktop::Tab;
-use mv_studio_2::construct::kinds;
+use rekala_studio::construct::kinds;
 use std::collections::HashSet;
 
 fn editing() -> Context {

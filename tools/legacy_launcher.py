@@ -46,6 +46,6 @@ def prepare_launcher(verify, here, scratch):
     target = scratch / "launcher"
     target.mkdir()
     (target / "check_workspace.py").write_text(launch, encoding="utf-8")
-    sys.path[:0] = [str(target), str(here/"skills/mv-studio/scripts"), str(verify)]
+    sys.path[:0] = [str(target), str(here/"skills/rekala-studio/scripts"), str(verify)]
     # Load the shared wrapper before individual checks adjust module search paths.
     return importlib.import_module("check_workspace")

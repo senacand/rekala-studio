@@ -61,7 +61,7 @@ impl App {
         center(
             p,
             Rect::from_center_size(ctr + vec2(0., 4.), vec2(viewer.width() - 18., 32.)),
-            "Welcome to MV Studio",
+            "Welcome to Rekala Studio",
             23.,
             c.ink,
         );

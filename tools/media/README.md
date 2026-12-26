@@ -1,10 +1,10 @@
 # FFmpeg and ffprobe on Windows
 
-MV Studio calls two independent command-line programs. **ffprobe** reads stream details. **FFmpeg** decodes and converts media, creates previews and encodes exports. The Rust build runs without either tool. No FFmpeg library is linked into the editor.
+Rekala Studio calls two independent command-line programs. **ffprobe** reads stream details. **FFmpeg** decodes and converts media, creates previews and encodes exports. The Rust build runs without either tool. No FFmpeg library is linked into the editor.
 
 | Goal | What you need |
 | --- | --- |
-| Run a packaged copy | Both programs already sit beside `MV Studio.exe`. |
+| Run a packaged copy | Both programs already sit beside `Rekala Studio.exe`. |
 | Develop and test the editor | Put a Windows x64 pair on `PATH`. No cross compiler is required. |
 | Build a distributable package | Reuse a verified media kit or create one with the Linux recipe below. A release executable loads the programs beside it. |
 
@@ -25,7 +25,7 @@ The [tool resolver](../../src/media/tools.rs) checks the application directory f
 
 ## Package an existing media kit
 
-If you already have `media-kit.zip` from this recipe, put it at `.tools/media-kit.zip`. You can also pass `--media-kit PATH` to [bundle.py](../bundle.py) with a matching MV Studio portable ZIP. The packager checks both executable hashes and the exact contents of the source archive. It ignores other files in the portable ZIP.
+If you already have `media-kit.zip` from this recipe, put it at `.tools/media-kit.zip`. You can also pass `--media-kit PATH` to [bundle.py](../bundle.py) with a matching Rekala Studio portable ZIP. The packager checks both executable hashes and the exact contents of the source archive. It ignores other files in the portable ZIP.
 
 ## Create the kit from a clean clone
 
@@ -78,6 +78,6 @@ If your checksums differ, compare `$trial/out/tools.txt` with [the reference ver
 
 ## Distribution
 
-This recipe builds **FFmpeg and ffprobe 8.1.4** with `--enable-gpl --enable-version3 --disable-nonfree`. The two programs and their build scripts are licensed under [GPL-3.0-or-later](ffmpeg/COPYING.GPLv3). MV Studio’s own editor code uses [MPL 2.0](../../LICENSE).
+This recipe builds **FFmpeg and ffprobe 8.1.4** with `--enable-gpl --enable-version3 --disable-nonfree`. The two programs and their build scripts are licensed under [GPL-3.0-or-later](ffmpeg/COPYING.GPLv3). Rekala Studio’s own editor code uses [MPL 2.0](../../LICENSE).
 
 Keep the matching `ThirdParty/FFmpeg` directory with the programs. It includes the notices, license, source tarballs, compiler instructions and build scripts. The Windows packaging step also emits a standalone copy of the corresponding source ZIP. The [offline instructions](ffmpeg/README.md) apply after extracting that ZIP. [FFmpeg’s licensing page](https://ffmpeg.org/legal.html) describes the upstream licensing options.

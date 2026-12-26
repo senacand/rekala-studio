@@ -9,7 +9,7 @@ redistribute and modify them under the GNU General Public License version
 3 or, at your option, any later version. The full terms are in
 Notices/GPL-3.0.txt. They come without warranty, including any implied
 warranty of merchantability or fitness for a particular purpose. No terms
-for MV Studio limit the rights you receive under the media tools' licenses.
+for Rekala Studio limit the rights you receive under the media tools' licenses.
 
 Open FFmpeg-8.1.4-Windows-x64-Source.zip in this folder for their complete
 corresponding source, build scripts and instructions. The source is included
@@ -17,9 +17,9 @@ at no extra cost. Extract the ZIP and start with README.md. You can rebuild
 from the supplied source archives with a prepared Linux cross compiler.
 The reference folder records the exact program hashes and configure options.
 
-MV Studio calls these tools as separate processes for local media. You may
+Rekala Studio calls these tools as separate processes for local media. You may
 replace either executable in the application folder or run it on its own.
-The editor looks beside MV Studio.exe first. Reinstalling or upgrading can
+The editor looks beside Rekala Studio.exe first. Reinstalling or upgrading can
 replace files in that folder. Keep a copy of your own changes elsewhere.
 
 This software is based in part on the work of the Independent JPEG Group.

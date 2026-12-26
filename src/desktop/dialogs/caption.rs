@@ -45,7 +45,7 @@ pub(super) fn panel(ui: &mut Ui, kit: &Kit, value: &mut String, first: bool, clo
     let mut sub = ui.new_child(egui::UiBuilder::new().max_rect(clip));
     sub.set_clip_rect(clip);
     let id = ui.make_persistent_id("caption draft");
-    mv_studio_ui::scroll_body("scroll caption").show(&mut sub, |ui| {
+    rekala_ui::scroll_body("scroll caption").show(&mut sub, |ui| {
         let text = caption_editor(value)
             .id(id)
             .desired_rows(8)

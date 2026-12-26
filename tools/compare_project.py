@@ -26,15 +26,15 @@ def main():
         copy=(scratch/base.name).resolve()
         if scratch.parent!=prior or copy.parent!=scratch or copy.is_relative_to(base):
             raise ValueError("Expected a private test copy outside the original project")
-        src,=(x for x in base.glob("*.mvstudio") if x.is_file())
-        candidate,=(x for x in copy.glob("*.mvstudio") if x.is_file())
+        src,=(x for x in base.iterdir() if x.is_file() and x.suffix.lower() in ('.rekala', '.mvstudio'))
+        candidate,=(x for x in copy.iterdir() if x.is_file() and x.suffix.lower() in ('.rekala', '.mvstudio'))
         import filecmp
         if not candidate.resolve().is_relative_to(copy) or not filecmp.cmp(src,candidate,shallow=False):
             raise RuntimeError("Prior scratch project changed, make a fresh copy")
     else:
         scratch=Path(tempfile.mkdtemp(dir=out))
         copy=scratch/base.name;copy.mkdir()
-        src,=(x for x in base.glob('*.mvstudio') if x.is_file())
+        src,=(x for x in base.iterdir() if x.is_file() and x.suffix.lower() in ('.rekala', '.mvstudio'))
         shutil.copyfile(src,copy/src.name)
         for path in ['Assets','Source/Materials/Assets']:
             files=base/path

@@ -15,7 +15,8 @@ use std::{
     path::Path,
 };
 
-const VERSION: &str = "mvstudio-2/png-v1";
+const VERSION: &str = "rekala/png-v1";
+const PREVIOUS_VERSION: &str = "mvstudio-2/png-v1";
 const MIB: u64 = 1 << 20;
 const MAX_TEXTURE: u64 = 128 * MIB;
 const MAX_LOOK: u64 = 512 * MIB;
@@ -72,8 +73,10 @@ impl Bank {
             return Ok(Self::default());
         }
         ensure!(
-            framed && s(header, "kind") == "unity" && s(header, "materialFormat") == VERSION,
-            "Unsupported MV Look material format"
+            framed
+                && s(header, "kind") == "unity"
+                && matches!(s(header, "materialFormat"), VERSION | PREVIOUS_VERSION),
+            "Unsupported Rekala Look material format"
         );
         let data_start = file.stream_position()?;
         let file_len = file.metadata()?.len();
@@ -122,7 +125,7 @@ impl Bank {
             );
             r.offset = start;
             start = start.checked_add(r.length).context("Texture offset overflow")?;
-            ensure!(start <= file_len, "Truncated MV Look");
+            ensure!(start <= file_len, "Truncated Rekala Look");
             file.seek(SeekFrom::Start(r.offset))?;
             let mut prefix = [0; 24];
             file.read_exact(&mut prefix)?;
@@ -151,7 +154,7 @@ impl Bank {
         source.read_exact(&mut png)?;
         ensure!(
             format!("{:x}", Sha256::digest(&png)).eq_ignore_ascii_case(&r.sha256),
-            "Damaged MV Look texture {id}"
+            "Damaged Rekala Look texture {id}"
         );
         let dims = dimensions(&png)?;
         let mut limits = image::Limits::default();

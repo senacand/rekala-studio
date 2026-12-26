@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 //! Inspector workflow for the same measured paths exposed by track_video.
 use super::*;
-use mv_studio_2::{
+use rekala_studio::{
     render::source_uv,
     scope::Scope,
     tracking::{Binding, Method},

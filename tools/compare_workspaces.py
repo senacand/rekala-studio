@@ -26,7 +26,7 @@ def main():
     ap.add_argument("--size",nargs=2,type=int,default=[1500,940])
     ap.add_argument("--themes",nargs="+",default=["dark","light"],choices=["dark","light"])
     args=ap.parse_args()
-    if not (args.build/"MV Studio.exe").is_file():
+    if not (args.build/"Rekala Studio.exe").is_file():
         ap.error("This harness requires stage_checks.py. Use check_release.ps1 or --screenshot for a packaged build.")
     sys.path.insert(0, str(Path(__file__).resolve().parent))
     from legacy_launcher import workspace

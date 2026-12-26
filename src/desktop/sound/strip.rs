@@ -2,7 +2,7 @@
 //! A visible span is a single filtered image. Transport and hover redraws
 //! reuse the image. Only the source, time mapping, zoom and colours affect it.
 use super::*;
-use mv_studio_2::retime::Ramp;
+use rekala_studio::retime::Ramp;
 use std::{collections::VecDeque, ops::Range};
 
 const BLOCK: usize = 64;

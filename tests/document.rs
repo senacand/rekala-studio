@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 use anyhow::{Context, Result};
-use mv_studio_2::{documents::*, model::*};
+use rekala_studio::{documents::*, model::*};
 use serde_json::{Value, json};
 use std::path::Path;
 fn test_doc() -> Result<Value> {

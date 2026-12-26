@@ -10,7 +10,7 @@ impl App {
                 lib,
                 &f.source,
                 &asset,
-                mv_studio_2::clips::AudioPlacement {
+                rekala_studio::clips::AudioPlacement {
                     start: f.time,
                     offset: 0,
                     length: 0,
@@ -63,7 +63,7 @@ impl App {
     pub(super) fn pick_audio(&mut self) -> Result<()> {
         if let Some(file) = rfd::FileDialog::new()
             .set_title("Import audio")
-            .add_filter("Audio", mv_studio_2::media::formats::AUDIO)
+            .add_filter("Audio", rekala_studio::media::formats::AUDIO)
             .pick_file()
         {
             return self.import_sound(file);

@@ -176,7 +176,7 @@ impl App {
             } else {
                 "W   Move     E   Aim     R   Beam and range"
             }
-        } else if world && mv_studio_2::viewport::layout(&self.e).len() == 4 {
+        } else if world && rekala_studio::viewport::layout(&self.e).len() == 4 {
             "W   Move     E   Rotate     R   Scale     T   Object controls"
         } else if world {
             "RMB + WASD   Fly     Alt + drag   Orbit     F   Frame selection"

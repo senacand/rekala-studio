@@ -82,12 +82,12 @@ BEGIN
  BEGIN
   BLOCK "040904b0"
   BEGIN
-   VALUE "ProductName", "MV Studio"
-   VALUE "CompanyName", "MV Studio Development Team"
-   VALUE "FileDescription", "MV Studio"
-   VALUE "InternalName", "mvstudio"
-   VALUE "OriginalFilename", "MV Studio.exe"
-   VALUE "LegalCopyright", "© 2026 MV Studio Development Team"
+   VALUE "ProductName", "Rekala Studio"
+   VALUE "CompanyName", "Rekala Studio Development Team"
+   VALUE "FileDescription", "Rekala Studio"
+   VALUE "InternalName", "rekala"
+   VALUE "OriginalFilename", "Rekala Studio.exe"
+   VALUE "LegalCopyright", "© 2026 Rekala Studio Development Team"
    VALUE "FileVersion", "{version}"
    VALUE "ProductVersion", "{version}"
   END
@@ -108,7 +108,7 @@ END
         return Err(format!("Windows resources failed to compile ({status})").into());
     }
     println!(
-        "cargo:rustc-link-arg-bin=mv-studio-2={}",
+        "cargo:rustc-link-arg-bin=rekala-studio={}",
         out.join("studio.res").display()
     );
     Ok(())

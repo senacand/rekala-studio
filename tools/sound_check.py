@@ -56,7 +56,7 @@ def run(studio, example, package):
     else:
         check(not studio.start.get("dirty") and not studio.read()["document"]["scenes"],
               "Use an empty, saved destination")
-        dest = studio.project / "Incoming" / "Sound check.mvpackage"
+        dest = studio.project / "Incoming" / "Sound check.rekalapackage"
         dest.parent.mkdir()
         with package.open("rb") as src, dest.open("xb") as dst:
             shutil.copyfileobj(src, dst)
@@ -69,7 +69,7 @@ def run(studio, example, package):
         revision = studio.context()["revision"]
         after = review({"review": {"revision": revision}}, doc["scenes"][0]["source"])
         write("save_project")
-    check(len(list((studio.project / "Assets").rglob("*.mvmat"))) == 5, "Missing saved material files")
+    check(len(list((studio.project / "Assets").rglob("*.rekalamat"))) == 5, "Missing saved material files")
     print("Playback review", after)
 
 
@@ -80,6 +80,6 @@ if __name__ == "__main__":
     parser.add_argument("--import-package", type=Path)
     args = parser.parse_args()
     root = args.build.resolve(strict=True)
-    demo = read_example(root / "Skills/mv-studio")
+    demo = read_example(root / "Skills/rekala-studio")
     with demo.Session(args.project.resolve(strict=True), runtime=root / "Runtime") as client:
         run(client, demo, args.import_package)

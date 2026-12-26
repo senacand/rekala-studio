@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 use super::*;
-use mv_studio_2::{analysis::Analyzer, scope::Scope};
+use rekala_studio::{analysis::Analyzer, scope::Scope};
 
 pub(super) struct Measure {
     scan: Analyzer,
@@ -330,7 +330,7 @@ impl Measure {
                 0.,
                 y + 57.,
                 556.,
-                "MV Studio adds volume keyframes when you apply the result.",
+                "Rekala Studio adds volume keyframes when you apply the result.",
                 13.,
                 c.secondary,
             );

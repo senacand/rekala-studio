@@ -2,7 +2,7 @@
 //! Edit an artwork plane straight on while previewing its in-scene projection.
 use super::super::preview::Monitor;
 use super::*;
-use mv_studio_2::render::SurfaceTool;
+use rekala_studio::render::SurfaceTool;
 
 fn shade_crop(p: &Painter, r: Rect, bounds: [f32; 4]) {
     let [l, t, x, b] = bounds;
@@ -26,7 +26,7 @@ fn shade_crop(p: &Painter, r: Rect, bounds: [f32; 4]) {
 
 fn preview_size(ui: &Ui, bounds: Rect, draft: bool) -> [u32; 2] {
     let p = bounds.size() * ui.ctx().pixels_per_point();
-    mv_studio_2::media::fit(
+    rekala_studio::media::fit(
         [p.x.round().max(2.) as u32, p.y.round().max(2.) as u32],
         if draft { 640 } else { 2048 },
     )

@@ -4,9 +4,9 @@ using System.IO;
 using UnityEditor;
 using UnityEngine;
 
-namespace MVStudio.Creator {
+namespace RekalaStudio.Creator {
     public sealed class StudioExportWindow : EditorWindow {
-        const string FolderKey="MVStudio.Creator.LastExportFolder";
+        const string FolderKey="RekalaStudio.Creator.LastExportFolder";
         [SerializeField] GameObject root;
         [SerializeField] ExportOptions opts=new ExportOptions();
         [SerializeField] Vector2 scroll;
@@ -15,11 +15,11 @@ namespace MVStudio.Creator {
         static Color Orange=>EditorGUIUtility.isProSkin?new Color32(255,120,87,255):new Color32(185,51,20,255);
         static Color Teal=>EditorGUIUtility.isProSkin?new Color32(142,233,220,255):new Color32(0,87,79,255);
 
-        [MenuItem("Tools/MV Studio/Export model…")]
-        [MenuItem("GameObject/MV Studio/Export model…",false,49)]
+        [MenuItem("Tools/Rekala Studio/Export model…")]
+        [MenuItem("GameObject/Rekala Studio/Export model…",false,49)]
         public static void Open(){
             var window=GetWindow<StudioExportWindow>();
-            window.titleContent=new GUIContent("MV Studio");
+            window.titleContent=new GUIContent("Rekala Studio");
             window.root=Selection.activeGameObject;
             window.Refresh();
             window.Show();
@@ -41,8 +41,8 @@ namespace MVStudio.Creator {
         static void Info(string body){GUILayout.Label(body,EditorStyles.wordWrappedLabel);}
         void OnGUI(){
             using(var layout=new EditorGUILayout.VerticalScope(new GUIStyle{padding=new RectOffset(14,14,13,12)})){
-                Heading("Export model to MV Studio",Orange,18);
-                Info("Open the exported .mvscene in MV Studio to get an editable Scene with a camera, light and model.");
+                Heading("Export model to Rekala Studio",Orange,18);
+                Info("Open the exported .rekalascene in Rekala Studio to get an editable Scene with a camera, light and model.");
                 GUILayout.Space(11);
                 using(var panel=new EditorGUILayout.ScrollViewScope(scroll)){
                     scroll=panel.scrollPosition;
@@ -78,9 +78,9 @@ namespace MVStudio.Creator {
             }
             Info("Choose the object that contains the meshes and skeleton. Its pivot becomes the model’s origin.");
             GUILayout.Space(11);
-            opts.includeMaterials=EditorGUILayout.ToggleLeft("Include lilToon shading and textures (.mvlook)",opts.includeMaterials);
+            opts.includeMaterials=EditorGUILayout.ToggleLeft("Include lilToon shading and textures (.rekalalook)",opts.includeMaterials);
             opts.embedImages=EditorGUILayout.ToggleLeft("Embed base textures in the GLB",opts.embedImages);
-            if(opts.includeMaterials) Info("MV Studio reads supported lilToon settings. Other shaders use the base color and texture from the GLB.");
+            if(opts.includeMaterials) Info("Rekala Studio reads supported lilToon settings. Other shaders use the base color and texture from the GLB.");
             opts.includeHidden=EditorGUILayout.ToggleLeft("Include hidden meshes",opts.includeHidden);
             opts.seconds=EditorGUILayout.IntField("Scene duration (seconds)",opts.seconds);
             if(EditorGUI.EndChangeCheck())Refresh();
@@ -113,7 +113,7 @@ namespace MVStudio.Creator {
             try{
                 if(!Directory.Exists(folder)&&!PickFolder())return;
                 done=error=null;
-                report=StudioExporter.Export(root,folder,opts,(title,pct)=>EditorUtility.DisplayProgressBar("MV Studio",title,pct));
+                report=StudioExporter.Export(root,folder,opts,(title,pct)=>EditorUtility.DisplayProgressBar("Rekala Studio",title,pct));
                 done=report.folder;
                 scroll.y=float.MaxValue;
             }catch(Exception ex){

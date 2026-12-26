@@ -11,8 +11,8 @@ $root = Split-Path -Parent $PSScriptRoot
 $buildPath = (Resolve-Path -LiteralPath $Build).Path
 $runtime = Join-Path $buildPath "Runtime"
 $python = Join-Path $runtime "python.exe"
-$skill = if ($SkillPath) { (Resolve-Path -LiteralPath $SkillPath).Path } else { Join-Path $buildPath "Skills/mv-studio" }
-$exe = Join-Path $buildPath "MV Studio.exe"
+$skill = if ($SkillPath) { (Resolve-Path -LiteralPath $SkillPath).Path } else { Join-Path $buildPath "Skills/rekala-studio" }
+$exe = Join-Path $buildPath "Rekala Studio.exe"
 $scriptPath = Join-Path $PSScriptRoot ($Check + ".py")
 foreach ($item in @($python,$exe,$scriptPath,(Join-Path $skill 'SKILL.md'))) {
     if (!(Test-Path -LiteralPath $item -PathType Leaf)) { throw "Missing $item" }
@@ -42,7 +42,11 @@ try {
         -WindowStyle Hidden -PassThru -RedirectStandardOutput (Join-Path $lab.FullName 'output.log') `
         -RedirectStandardError $log
     # Wait for the public connection, independent of where private IPC is stored.
-    $adapter = Join-Path $runtime 'Tools/bridge/mvstudio_mcp.py'
+    $adapter = Join-Path $runtime 'Tools/bridge/rekala_mcp.py'
+    $priorAdapter = Join-Path $runtime 'Tools/bridge/mvstudio_mcp.py'
+    if ((Get-FileHash -LiteralPath $adapter).Hash -ne (Get-FileHash -LiteralPath $priorAdapter).Hash) {
+        throw 'The compatibility entry point and current MCP adapter must be identical'
+    }
     $timer = [Diagnostics.Stopwatch]::StartNew()
     do {
         if ($process.HasExited) { throw "Editor exited with code $($process.ExitCode)" }

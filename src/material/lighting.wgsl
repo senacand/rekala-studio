@@ -1,4 +1,4 @@
-// Light sampling for surface MV Looks. Shadow maps are individual views
+// Light sampling for surface Rekala Looks. Shadow maps are individual views
 // into the native depth atlas, with no readback or separate render.
 @group(0) @binding(7) var mv_depth0:texture_depth_2d;
 @group(0) @binding(8) var mv_depth1:texture_depth_2d;

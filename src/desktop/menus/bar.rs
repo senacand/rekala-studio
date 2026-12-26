@@ -103,7 +103,7 @@ impl HeaderActions {
     }
 }
 fn wordmark(w: f32) -> f32 {
-    if w < 1360. { 144. } else { 160. }
+    if w < 1360. { 105. } else { 119. }
 }
 
 impl App {
@@ -127,7 +127,7 @@ impl App {
         let actions = HeaderActions::new(r, self.e.mcp_visible, measure(p, "Connect MCP", 12.));
         fill(p, r, c.bar);
         let w = wordmark(r.width());
-        self.kit.logo(p, area(r, 16., 12., w, 28.));
+        self.kit.toolbar_logo(p, area(r, 16., 12., w, 28.));
         let y = r.top() + 10.;
         let divider = |x: f32, h: f32| {
             fill(

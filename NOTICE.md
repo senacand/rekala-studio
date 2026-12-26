@@ -1,9 +1,9 @@
-# MV Studio licensing
+# Rekala Studio licensing
 
 Copyright © 2026 Sena Cahya
 
-MV Studio is distributed under the [Mozilla Public License, version 2.0](LICENSE).
-The following notice applies to the original MV Studio source in this repository,
+Rekala Studio is distributed under the [Mozilla Public License, version 2.0](LICENSE).
+The following notice applies to the original Rekala Studio source in this repository,
 including its Rust crates, UI, shaders, editing tools, SDK, agent integration,
 examples and build scripts, except where a file or the list below specifies other terms.
 
@@ -30,4 +30,4 @@ media you include.
 | [FFmpeg toolchain](tools/media/ffmpeg) | The independent media build scripts are [GPL-3.0-or-later](tools/media/ffmpeg/COPYING.GPLv3). The included notices, reference files and upstream source archives retain their respective licenses. The Windows distribution supplies FFmpeg and ffprobe with their corresponding source and notices. |
 | Other dependencies | The Rust packages in `Cargo.lock`, Python runtime, Python packages, DXC and installer components retain their own terms. Bundles include the relevant license files under `ThirdParty` and `Runtime`. See the [ufbx notice](licenses/ufbx-LICENSE.txt). |
 
-The MPL does not grant trademark rights in the MV Studio name or logo.
+The MPL does not grant trademark rights in the Rekala Studio name or logo.

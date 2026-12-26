@@ -29,7 +29,7 @@ fn installed(bin: &str, app: &Path) -> Result<PathBuf> {
     let path = app.parent().context("Missing application folder")?.join(bin);
     ensure!(
         path.is_absolute() && path.symlink_metadata().is_ok_and(|md| md.is_file()),
-        "MV Studio cannot find {bin} beside the app. Restore the complete installation."
+        "Rekala Studio cannot find {bin} beside the app. Restore the complete installation."
     );
     Ok(path)
 }

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MPL-2.0
-"""Build first-party skies with the same shader ABI as imported MV Looks."""
+"""Build first-party skies with the same shader ABI as imported Rekala Looks."""
 import os, shutil, subprocess, tempfile, re, json, sys
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parent))

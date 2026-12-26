@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 use super::*;
-use mv_studio_2::{
+use rekala_studio::{
     link::Link,
     mcp::{EditorView, Session, ViewChange},
 };
@@ -34,7 +34,7 @@ impl Capture {
             self.reply["revision"].as_u64() == Some(e.revision)
                 && self.reply["sceneFrame"].as_i64() == Some(e.focus.time.into())
                 && self.reply["placement"].as_str()
-                    == Some(mv_studio_2::scope::Scope::current(e)?.path.as_str())
+                    == Some(rekala_studio::scope::Scope::current(e)?.path.as_str())
                 && self.reply["scene"].as_str() == Some(e.focus.source.as_str()),
             "The timeline changed before capture"
         );
@@ -43,12 +43,12 @@ impl Capture {
         }
         let (tx, rx) = crossbeam_channel::bounded(1);
         self.snapshot = Some(rx);
-        let base = mv_studio_2::mcp::review_dir(&e.root)?;
+        let base = rekala_studio::mcp::review_dir(&e.root)?;
         ctx.request_screenshot(move |img| {
             let write = (|| -> Result<PathBuf> {
                 let file = base.join(format!(
-                    "mvstudio-workspace-{}.png",
-                    mv_studio_2::link::session_id()
+                    "rekala-workspace-{}.png",
+                    rekala_studio::link::session_id()
                 ));
                 let bytes = img
                     .pixels
@@ -154,13 +154,13 @@ impl App {
                     "preview_frame" | "review_scene" | "review_set" | "render_range"
                 )
             {
-                link.write(&request.id,&json!({"ok":false,"error":"Preparing MV Looks. Retry when get_context reports preparingLooks = false.","retryable":true}))?;
+                link.write(&request.id,&json!({"ok":false,"error":"Preparing Rekala Looks. Retry when get_context reports preparingLooks = false.","retryable":true}))?;
                 return Ok(());
             }
             if self.dialogs.iter().any(|d| matches!(d, Dialog::Recover))
                 && s(&request.body, "op") != "get_context"
             {
-                link.write(&request.id,&json!({"ok":false,"error":"Choose whether to restore edits in MV Studio before continuing."}))?;
+                link.write(&request.id,&json!({"ok":false,"error":"Choose whether to restore edits in Rekala Studio before continuing."}))?;
                 return Ok(());
             }
             let response = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
@@ -387,10 +387,13 @@ impl App {
                     sheet::Choice::new(name, desc, Icon::Copy, false, Copy(f)).category(group)
                 }),
         );
-        if resources::folder("Skills/mv-studio").join("SKILL.md").is_file() {
+        if resources::folder("Skills/rekala-studio")
+            .join("SKILL.md")
+            .is_file()
+        {
             rows.push(
                 sheet::Choice::new(
-                    "Show MV Studio skill",
+                    "Show Rekala Studio skill",
                     "Open the skill folder",
                     Icon::Open,
                     false,
@@ -420,17 +423,17 @@ impl App {
                 self.connection = Connection::default();
                 self.notify("MCP disconnected", false);
             }
-            LinkAction::Skill => actions::open_folder(&resources::folder("Skills/mv-studio"), None)?,
+            LinkAction::Skill => actions::open_folder(&resources::folder("Skills/rekala-studio"), None)?,
             LinkAction::Copy(format) => {
                 let py = resources::folder("Runtime").join(if cfg!(windows) {
                     "python.exe"
                 } else {
                     "bin/python3"
                 });
-                let bridge = resources::folder("Runtime/Tools/bridge").join("mvstudio_mcp.py");
+                let bridge = resources::folder("Runtime/Tools/bridge").join("rekala_mcp.py");
                 ensure!(
                     format == Format::Project || py.is_file() && bridge.is_file(),
-                    "The local Python runtime or MCP adapter is missing. Reinstall MV Studio to restore it."
+                    "The local Python runtime or MCP adapter is missing. Reinstall Rekala Studio to restore it."
                 );
                 let cli = Config {
                     python: pretty_path(&py),
@@ -499,7 +502,7 @@ impl Config {
                 use sha2::{Digest, Sha256};
                 format!("{:x}", Sha256::digest(self.root.as_bytes()))
             });
-        let name = format!("mvstudio-{}", id.chars().take(8).collect::<String>());
+        let name = format!("rekala-{}", id.chars().take(8).collect::<String>());
         let args = ["-I", "-B", &self.bridge, "--project", &self.root];
         let mut entry = json!({"command":self.python,"args":args});
         let value = match format {
@@ -532,16 +535,16 @@ mod tests {
     #[test]
     fn client_formats_share_one_isolated_command() -> Result<()> {
         let c = Config {
-            python: "C:/MV Studio/Runtime/python.exe".into(),
-            bridge: "C:/MV Studio/Runtime/Tools/bridge/mvstudio_mcp.py".into(),
+            python: "C:/Rekala Studio/Runtime/python.exe".into(),
+            bridge: "C:/Rekala Studio/Runtime/Tools/bridge/rekala_mcp.py".into(),
             root: "C:/Data/Lia's video/動画".into(),
             id: "1234abcd-2334-4a33-8a33-123456789012".into(),
         };
         let entry: serde_json::Value = serde_json::from_str(&c.render(Format::Entry)?)?;
         let cfg: serde_json::Value = serde_json::from_str(&c.render(Format::Config)?)?;
         let vscode: serde_json::Value = serde_json::from_str(&c.render(Format::VsCode)?)?;
-        assert_eq!(entry, cfg["mcpServers"]["mvstudio-1234abcd"]);
-        assert_eq!(vscode["servers"]["mvstudio-1234abcd"]["type"], "stdio");
+        assert_eq!(entry, cfg["mcpServers"]["rekala-1234abcd"]);
+        assert_eq!(vscode["servers"]["rekala-1234abcd"]["type"], "stdio");
         assert_eq!(entry["command"], c.render(Format::Command)?);
         assert_eq!(
             entry["args"],

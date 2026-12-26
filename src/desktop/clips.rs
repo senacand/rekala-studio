@@ -8,7 +8,7 @@ pub(super) use mix::MixRows;
 mod ramp;
 mod sheet;
 use super::*;
-use mv_studio_2::{
+use rekala_studio::{
     audio::{self, settings},
     clips::{MediaEdit, streams},
     retime::{Ramp, SPEEDS},
@@ -148,7 +148,7 @@ impl App {
                     &f.source,
                     left,
                     right,
-                    mv_studio_2::clips::Fade {
+                    rekala_studio::clips::Fade {
                         kind: curve,
                         ticks: n,
                         align: 0,

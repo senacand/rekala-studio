@@ -96,11 +96,11 @@ impl Renderer {
         } else {
             return Ok(None);
         };
-        ensure!(program.kind == "surface", "Choose a Surface MV Look");
+        ensure!(program.kind == "surface", "Choose a Surface Rekala Look");
         let Some(schema) = &program.surface else {
             ensure!(
                 material.is_none(),
-                "Reimport this Surface MV Look to enable material controls"
+                "Reimport this Surface Rekala Look to enable material controls"
             );
             return Ok(None);
         };

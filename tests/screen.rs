@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 //! End-to-end coverage of a Scene assigned to a 3D material slot.
 use anyhow::{Context, Result, ensure};
-use mv_studio_2::{
+use rekala_studio::{
     editor::Editor,
     gpu::Gpu,
     model::{Catalog, Project},

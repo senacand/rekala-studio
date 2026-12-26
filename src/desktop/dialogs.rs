@@ -4,7 +4,7 @@
 use super::*;
 mod projects;
 mod sources;
-use mv_studio_2::export::{Progress, Replacement};
+use rekala_studio::export::{Progress, Replacement};
 mod caption;
 pub(super) mod format;
 pub(super) mod palette;
@@ -130,7 +130,7 @@ impl Dialog {
             Package(p) => p.title(),
             Marker(..) => "Review note",
             Scripts(..) => "Python scripts in this project",
-            Script(..) => "New script or MV Look",
+            Script(..) => "New script or Rekala Look",
             ReplacePack(..) => "Replace material?",
             Confirm(_) => "Save your changes?",
             Recover => "Restore unsaved edits?",
@@ -162,7 +162,7 @@ impl Dialog {
             Duration(_) => "Duration",
             Preferences(_) => "Preferences",
             Media(_) => "Media settings",
-            About(_) => "About MV Studio",
+            About(_) => "About Rekala Studio",
             ErrorDetails(..) => "Last error",
             Shortcuts(_) => "Keyboard shortcuts",
             Mcp(_) => "Connect an AI assistant",
@@ -250,7 +250,7 @@ impl App {
     }
 }
 pub(super) fn pretty_path(p: &Path) -> String {
-    mv_studio_2::project_io::display_path(p)
+    rekala_studio::project_io::display_path(p)
 }
 pub(super) fn display_rate(code: i32) -> String {
     if code > 1000 {

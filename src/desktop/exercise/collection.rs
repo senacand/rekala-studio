@@ -191,7 +191,7 @@ pub(super) fn check(_qa: &mut Exercise, app: &mut App, test: &'static str) -> Re
             app.e.focus.parents.len() == 1
                 && app.e.scene()?.name == "First scene"
                 && app.e.focus.time == 45
-                && mv_studio_2::scope::Scope::current(&app.e)?.first == 45,
+                && rekala_studio::scope::Scope::current(&app.e)?.first == 45,
             "Open the second trim of a linked Scene"
         ),
         "new scene" => app.dispatch(Action::NewSource(false))?,

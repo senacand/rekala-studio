@@ -2,11 +2,11 @@
 //! Resolve the submenu only when opening the context menu. Ordinary Inspector
 //! painting and timeline interaction should never walk the whole project.
 use super::*;
-use mv_studio_2::scope::{InstanceTarget, Scope};
+use rekala_studio::scope::{InstanceTarget, Scope};
 
 impl App {
     pub(in crate::desktop) fn append_uses(&self, rows: &mut Vec<Entry>, l: &Layer, property: Option<&str>) {
-        if self.e.focus.selected.len() != 1 || mv_studio_2::scope::template_count(&self.e.project, l) < 2 {
+        if self.e.focus.selected.len() != 1 || rekala_studio::scope::template_count(&self.e.project, l) < 2 {
             return;
         }
         match self.uses_menu(l, property) {

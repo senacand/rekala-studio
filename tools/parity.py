@@ -41,7 +41,7 @@ def run_fixture(key,build,scratch,extra):
             (mirror/"dist/downloads").mkdir(parents=True)
             import shutil
             shutil.copyfile(docs/"content/scene-documents.md",mirror/"content/declarative.md")
-            shutil.copyfile(docs/"dist/downloads/Wildflowers.mvpackage",mirror/"dist/downloads/Wildflowers.mvpackage")
+            shutil.copyfile(docs/"dist/downloads/Wildflowers.rekalapackage",mirror/"dist/downloads/Wildflowers.rekalapackage")
             importlib.import_module("check_puppet_skill").run(build,scratch,skill,mirror)
         elif key=="appearance":
             w=importlib.import_module("check_workspace")
@@ -116,7 +116,7 @@ def main():
     parser.add_argument("checks",nargs="*")
     parser.add_argument("--build",type=Path,default=here/"work"/"Studio2")
     parser.add_argument("--suite",action="store_true",help="Run all shared editor checks")
-    parser.add_argument("--overview-project", type=Path, help="Input .mvstudio for the large_overview fixture")
+    parser.add_argument("--overview-project", type=Path, help="Input .rekala for the large_overview fixture")
     args=parser.parse_args()
     if args.suite and args.checks:
         parser.error("Choose --suite or one or more specific checks")
@@ -124,18 +124,18 @@ def main():
     if not names or any(not name.replace('_','').isalnum() for name in names):
         parser.error("Name at least one check or choose --suite")
     if "large_overview" in names and (not args.overview_project or not args.overview_project.is_file()):
-        parser.error("The large_overview fixture requires --overview-project PATH to a test .mvstudio file.")
+        parser.error("The large_overview fixture requires --overview-project PATH to a test .rekala file.")
     build=args.build.resolve(strict=True)
-    if not (build/"MV Studio.exe").is_file():
+    if not (build/"Rekala Studio.exe").is_file():
         parser.error("Use a test build from tools/stage_checks.py")
     if (build / "SHA256SUMS.txt").is_file() and (build / "Runtime/Tools/Looks/validate_shader.exe").is_file():
         parser.error("The Windows package omits the -batchmode test interface. Stage a debug build with "
                      "tools/stage_checks.py or test the packaged app with tools/check_release.ps1.")
-    samples = {"display": "Dusk-FM.mvscene", "package_media": "ReviewSans.ttf", "puppet_skill": "Wildflowers.mvpackage"}
+    samples = {"display": "Dusk-FM.rekalascene", "package_media": "ReviewSans.ttf", "puppet_skill": "Wildflowers.rekalapackage"}
     missing = [asset for case, asset in samples.items() if case in names and not (build / "Guide" / asset).is_file()]
     if missing:
         parser.error("Missing legacy test files in Guide: " + ", ".join(missing) +
-                     ". Check the sibling mv-studio-docs downloads and rerun tools/stage_checks.py.")
+                     ". Check the sibling rekala-studio-docs downloads and rerun tools/stage_checks.py.")
     (here/"work").mkdir(exist_ok=True)
     scratch=Path(tempfile.mkdtemp(dir=here/"work",prefix="parity-"))
     original=args.original.resolve(strict=True)
@@ -145,7 +145,7 @@ def main():
     if "project_skill" in names:
         # The original assertion compares executable example code in the
         # downloaded archive to the version of the skill being tested.
-        importlib.import_module("check_project_skill").repo = here/"skills/mv-studio"
+        importlib.import_module("check_project_skill").repo = here/"skills/rekala-studio"
     print(scratch,flush=True)
     results={}
     for key in names:
@@ -157,13 +157,13 @@ def main():
                     extra=[]
                     if key=="packs":extra=[False]
                     elif key in ("document_skill","project_skill"):
-                        extra=[here.parent/"mv-studio-docs/dist/downloads/mv-studio-skill.zip"]
+                        extra=[here.parent/"rekala-studio-docs/dist/downloads/rekala-studio-skill.zip"]
                     else:
-                        docs=here.parent/"mv-studio-docs"
+                        docs=here.parent/"rekala-studio-docs"
                         downloads=docs/"dist"/"downloads"
-                        if key=="puppet_skill":extra=[downloads/"mv-studio-skill.zip",docs]
-                        elif key in ("wgpu_materials","project_look"):extra=[downloads/"Newsprint.mvlook"]
-                        elif key=="scene_file":extra=[downloads/"Daybreak.mvscene"]
+                        if key=="puppet_skill":extra=[downloads/"rekala-studio-skill.zip",docs]
+                        elif key in ("wgpu_materials","project_look"):extra=[downloads/"Newsprint.rekalalook"]
+                        elif key=="scene_file":extra=[downloads/"Daybreak.rekalascene"]
                         elif key=="large_overview":extra=[args.overview_project.resolve(strict=True)]
                     run_fixture(key,build,scratch,extra)
                     msg="passed"

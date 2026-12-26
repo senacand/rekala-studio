@@ -23,7 +23,7 @@ impl ReviewFile {
     fn create_in(dir: &Path, suffix: &'static str, data: &[u8]) -> Result<Self> {
         // A failed encoder or a full disk must not leave a partial handoff.
         let mut tmp = tempfile::Builder::new()
-            .prefix("mvstudio-")
+            .prefix("rekala-")
             .suffix(suffix)
             .tempfile_in(dir)?;
         tmp.write_all(data)?;

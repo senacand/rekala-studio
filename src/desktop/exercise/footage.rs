@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: MPL-2.0
 use super::*;
 use crate::desktop::clips::Command;
-use mv_studio_2::audio;
-use mv_studio_2::clips::streams;
+use rekala_studio::audio;
+use rekala_studio::clips::streams;
 
 pub(super) fn edit(q: &mut VecDeque<Step>) {
     use Step::*;

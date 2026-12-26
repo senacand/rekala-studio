@@ -162,7 +162,7 @@ impl Format {
         );
         let mut selected = false;
         for (i, base) in WIDTHS.into_iter().enumerate() {
-            if let Ok(target) = mv_studio_2::export::dimensions([w, h], base) {
+            if let Ok(target) = rekala_studio::export::dimensions([w, h], base) {
                 let active = current == Some(target) && !selected;
                 selected |= active;
                 let txt = format!("{}p", base * 9 / 16);
@@ -255,7 +255,7 @@ impl Format {
                 0.,
                 403.,
                 613.,
-                "Edit on the 60 Hz timeline. MV Studio samples it at the selected output rate.",
+                "Edit on the 60 Hz timeline. Rekala Studio samples it at the selected output rate.",
                 13.,
                 c.secondary,
             );

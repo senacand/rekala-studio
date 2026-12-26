@@ -36,7 +36,7 @@ fn analyze_with(file: &Path, poll: impl Fn() -> Result<()>) -> Result<Value> {
     let ext = extension(file);
     let mut data = json!({"name":file.file_stem().and_then(|s|s.to_str()).unwrap_or("Media")});
     let kind = match ext.as_str() {
-        formats::MATERIAL => return crate::surface::read_asset(file),
+        ext if formats::MATERIAL.accepts(ext) => return crate::surface::read_asset(file),
         ext if formats::IMAGE.contains(&ext) => {
             let (w, h) = image::image_dimensions(file)?;
             data["width"] = json!(w);
@@ -64,7 +64,7 @@ fn analyze_with(file: &Path, poll: impl Fn() -> Result<()>) -> Result<Value> {
             data["shapes"] = json!(rig.morphs.len());
             "model"
         }
-        "mvfont" => {
+        ext if formats::BITMAP.accepts(ext) => {
             crate::render::verify_bitmap(file)?;
             "font"
         }
@@ -78,7 +78,7 @@ fn analyze_with(file: &Path, poll: impl Fn() -> Result<()>) -> Result<Value> {
             data["size"] = json!(lut.size);
             "lut"
         }
-        formats::LOOK | formats::SCRIPT => {
+        ext if ext == formats::SCRIPT || formats::LOOK.accepts(ext) => {
             let mut extra = crate::extensions::metadata(file)?;
             data.as_object_mut()
                 .context("Invalid asset")?
@@ -196,7 +196,7 @@ fn bitmap_font(file: &Path) -> Result<tempfile::NamedTempFile> {
         image.metadata()?.len() <= 64 * 1024 * 1024,
         "Font image too large"
     );
-    let mut out = tempfile::Builder::new().suffix(".mvfont").tempfile()?;
+    let mut out = tempfile::Builder::new().suffix(".rekalafont").tempfile()?;
     out.write_all(b"MVF1")?;
     out.write_all(&u32::try_from(text.len())?.to_le_bytes())?;
     out.write_all(text.as_bytes())?;

@@ -192,7 +192,7 @@ impl App {
                     )
                     .help("Create a reusable material for one or more mesh slots"),
                     Entry::new(Icon::Script, "Script…", Action::NewScript)
-                        .help("Start a Scripted Object or MV Look"),
+                        .help("Start a Scripted Object or Rekala Look"),
                 ],
             )
         }
@@ -218,7 +218,7 @@ impl App {
                 area(top, 0., 0., w, 29.),
                 Button::new("import-script", "Import")
                     .icon(Icon::Import)
-                    .hint("Import a script or MV Look"),
+                    .hint("Import a script or Rekala Look"),
             )
             .clicked()
         {
@@ -231,7 +231,7 @@ impl App {
                 area(top, w + 5., 0., w, 29.),
                 Button::new("new-script", "New script")
                     .icon(Icon::Script)
-                    .hint("New MV Look or Python script"),
+                    .hint("New Rekala Look or Python script"),
             )
             .clicked()
         {
@@ -270,7 +270,7 @@ impl App {
                 );
                 choices.push(
                     Entry::new(Icon::Import, "Import scenes…", Action::ImportComposition)
-                        .info("Scene", "Add editable layers from a .mvscene file"),
+                        .info("Scene", "Add editable layers from a .rekalascene file"),
                 );
                 self.show_menu("Create scene", more.left_bottom(), choices);
             }

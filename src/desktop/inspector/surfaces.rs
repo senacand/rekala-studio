@@ -3,7 +3,7 @@
 //! (source, layer, slot) address, captured when the user opens a picker.
 use super::*;
 use crate::desktop::library::DropItem;
-use mv_studio_2::surface::{self, Input, Material, Slot, TextureInput};
+use rekala_studio::surface::{self, Input, Material, Slot, TextureInput};
 use serde_json::{Value, json};
 mod instance;
 mod shared;

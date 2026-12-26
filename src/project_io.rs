@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MPL-2.0
-//! Version 2 .mvstudio documents. Preserve unknown metadata around the editable model.
+//! Version 2 .rekala documents. Preserve unknown metadata around the editable model.
 use crate::{animation::*, model::*};
 use anyhow::{Context, Result, bail, ensure};
 use serde_json::{Value, json};
@@ -17,23 +17,25 @@ pub fn project_file(path: &Path) -> Result<PathBuf> {
     if path.is_file() {
         return Ok(path.canonicalize()?);
     }
-    let mut choices = vec![];
-    for entry in fs::read_dir(path).with_context(|| format!("Cannot access {}", path.display()))? {
+    let choices = project_choices(path)?;
+    match choices.as_slice() {
+        [] => bail!("This folder contains no Rekala Studio project."),
+        [p] => Ok(p.canonicalize()?),
+        _ => bail!("Multiple projects in this folder. Select the project file to open."),
+    }
+}
+/// The GUI and headless entry points must see the same projects, including
+/// mixed folders after an upgrade. Do not silently prefer one over another.
+pub fn project_choices(folder: &Path) -> Result<Vec<PathBuf>> {
+    let mut files = Vec::new();
+    for entry in fs::read_dir(folder).with_context(|| format!("Cannot access {}", folder.display()))? {
         let file = entry?;
-        if file.file_type()?.is_file()
-            && file
-                .path()
-                .extension()
-                .is_some_and(|ext| ext.eq_ignore_ascii_case("mvstudio"))
-        {
-            choices.push(file.path());
+        if file.file_type()?.is_file() && crate::media::formats::PROJECT.matches(file.path()) {
+            files.push(file.path());
         }
     }
-    match choices.as_slice() {
-        [] => bail!("This folder contains no MV Studio project."),
-        [p] => Ok(p.canonicalize()?),
-        _ => bail!("Multiple projects in this folder. Select a specific .mvstudio file."),
-    }
+    files.sort();
+    Ok(files)
 }
 pub fn atomic_write(path: &Path, bytes: &[u8]) -> Result<()> {
     let parent = path.parent().context("Choose a destination folder")?;
@@ -96,7 +98,7 @@ pub fn project_new(folder: &Path, title: &str, catalog: &Catalog) -> Result<(Pat
     let mut p = Project::blank(title);
     let starter = p.add_source(catalog, "Main scene", false, 600)?;
     Arc::make_mut(&mut p.meta)["starterScene"] = json!(starter);
-    let file = root.join(format!("{title}.mvstudio"));
+    let file = root.join(format!("{title}.{}", crate::media::formats::PROJECT.preferred));
     // A concurrent creation must never turn into an overwrite or a backup.
     let value = p.encode(0)?;
     let mut tmp = tempfile::NamedTempFile::new_in(&root)?;
@@ -481,7 +483,7 @@ impl Project {
         let _ =
             Self::decode(content).context("The new copy failed validation. Keeping the existing save.")?;
         if file.is_file() {
-            let previous = file.with_extension("mvstudio.bak");
+            let previous = file.with_added_extension("bak");
             atomic_write(&previous, &fs::read(file)?)?;
         }
         let pending = self.save_materials(file.parent().context("No project folder")?)?;
@@ -524,7 +526,7 @@ mod tests {
         }
         fs::create_dir(dir.join("Room"))?;
         let (path, _) = project_new(dir, "Room", &cat)?;
-        assert_eq!(path, dir.join("Room/Room.mvstudio"));
+        assert_eq!(path, dir.join("Room/Room.rekala"));
         let original = fs::read(&path)?;
         assert!(project_new(dir, "Room", &cat).is_err());
         assert_eq!(fs::read(&path)?, original);

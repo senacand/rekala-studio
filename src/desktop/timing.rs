@@ -2,7 +2,7 @@
 //! Timeline commands and beat editing. The inspector and the assistant use
 //! independent scan jobs, with shared revision and placement checks.
 use super::*;
-use mv_studio_2::{analysis::Analyzer, scope::Scope};
+use rekala_studio::{analysis::Analyzer, scope::Scope};
 use serde_json::{Value, json};
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -221,7 +221,7 @@ impl BeatEdit {
             rows.extend(
                 sc.layers
                     .iter()
-                    .filter(|l| mv_studio_2::audio::has_audio(&e.project, l))
+                    .filter(|l| rekala_studio::audio::has_audio(&e.project, l))
                     .map(|l| {
                         sheet::Choice::new(
                             &l.name,
@@ -433,7 +433,7 @@ impl App {
                 Ok(())
             })?,
             CloseGaps => self.e.edit("Close gaps", |p, f, _| {
-                p.edit_sequence(&f.source, mv_studio_2::timeline::SequenceEdit::CloseGaps)
+                p.edit_sequence(&f.source, rekala_studio::timeline::SequenceEdit::CloseGaps)
             })?,
             LeftCut | RightCut | PreviousBeat | NextBeat => {
                 let sc = self.e.scene()?;

@@ -132,7 +132,7 @@ fn catalog(p: &mut Project, root: &Path, doc: &Value, names: &mut Names) -> Resu
     let mut inputs = fields(doc, "assets")?.collect::<Vec<_>>();
     inputs.sort_by_key(|(_, v)| {
         v.as_str()
-            .is_some_and(|x| x.to_ascii_lowercase().ends_with(".mvmat"))
+            .is_some_and(|x| crate::media::formats::MATERIAL.matches(x))
     });
     for (key, path) in inputs {
         let key = alias(key)?;

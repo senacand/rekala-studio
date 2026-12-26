@@ -47,18 +47,18 @@ def markers(version: str) -> dict[str, list[str]]:
     short = version.rsplit(".", 1)[0]
     # Match complete release fields. Never replace historical notes, protocol
     # minimums, third-party versions or every occurrence in the lockfile.
-    crates = {"Cargo.toml": "mv-studio-2", "crates/mv-studio-ui/Cargo.toml": "mv-studio-ui"}
+    crates = {"Cargo.toml": "rekala-studio", "crates/rekala-ui/Cargo.toml": "rekala-ui"}
     packages = {path: f'name = "{name}"\nversion = "{version}"' for path, name in crates.items()}
     return {
         **{path: [field] for path, field in packages.items()},
         "Cargo.lock": [f"[[package]]\n{field}" for field in packages.values()],
-        "tools/bridge/mvstudio_mcp.py": ['_INFO = {"name": "mvstudio", "version": "' + version + '"}'],
+        "tools/bridge/rekala_mcp.py": ['_INFO = {"name": "rekala", "version": "' + version + '"}'],
         "sdk/unity/Editor/StudioExporter.cs": [f'public const string Version="{version}";'],
-        "README.md": [f"**MV Studio {version} · Windows x64**"],
+        "README.md": [f"**Rekala Studio {version} · Windows x64**"],
         "docs/guide/index.html": [
-            f"<title>MV Studio {short} · Desktop manual</title>",
+            f"<title>Rekala Studio {short} · Desktop manual</title>",
             f"<small>Version {version}</small>",
-            f'<h1 id="start">MV Studio <em>{short}</em></h1>',
+            f'<h1 id="start">Rekala Studio <em>{short}</em></h1>',
         ],
     }
 

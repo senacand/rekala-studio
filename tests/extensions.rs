@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 use anyhow::{Context, Result};
-use mv_studio_2::{extensions, geometry::Geometry, media, model::*};
+use rekala_studio::{extensions, geometry::Geometry, media, model::*};
 use serde_json::json;
 use std::sync::Arc;
 
@@ -93,7 +93,7 @@ fn file_review_is_atomic() -> Result<()> {
 
 #[test]
 fn scripted_properties_survive_typing_roundtrip_and_reload() -> Result<()> {
-    use mv_studio_2::{
+    use rekala_studio::{
         documents::{apply, read_scene},
         editor::Editor,
     };
@@ -103,7 +103,7 @@ fn scripted_properties_survive_typing_roundtrip_and_reload() -> Result<()> {
     let path = dir.path().join("controls.py");
     let body = |params: &serde_json::Value| {
         format!(
-            "# coding: utf-8\n# mvstudio: {}\nraise RuntimeError('Inspection must never execute a script')\n",
+            "# coding: utf-8\n# rekala: {}\nraise RuntimeError('Inspection must never execute a script')\n",
             json!({"kind":"2d","parameters":params})
         )
     };
@@ -183,7 +183,7 @@ fn fbx_asset() -> Result<()> {
 
 use anyhow::ensure;
 use glam::Vec3;
-use mv_studio_2::{
+use rekala_studio::{
     geometry::Lens,
     gpu::Gpu,
     render::{Renderer, View},

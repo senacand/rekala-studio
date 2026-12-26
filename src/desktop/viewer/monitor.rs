@@ -51,7 +51,7 @@ impl App {
                 } else {
                     2. * px
                 };
-            let dims = mv_studio_2::media::fit(
+            let dims = rekala_studio::media::fit(
                 [
                     (dst.width() * density).round().max(2.) as u32,
                     (dst.height() * density).round().max(2.) as u32,

@@ -120,8 +120,8 @@ impl Material {
         }
     }
     pub fn from_asset(a: &Value) -> Result<Self> {
-        ensure!(s(a, "kind") == "material", "Choose an MV material");
-        serde_json::from_value(a["material"].clone()).context("Invalid MV material")
+        ensure!(s(a, "kind") == "material", "Choose a material");
+        serde_json::from_value(a["material"].clone()).context("Invalid material")
     }
     pub fn value<'a>(&'a self, slot: &'a Slot, input: &'a Input) -> &'a Value {
         input.resolve(self.values.get(&input.id), slot)
@@ -276,7 +276,7 @@ impl Project {
         }
         self.surface_schema(&m.shader)?;
         let id = uid("material");
-        self.assets.push(Arc::new(json!({"id":id,"kind":"material","name":name,"path":format!("Assets/Materials/{id}.mvmat"),"material":m})));
+        self.assets.push(Arc::new(json!({"id":id,"kind":"material","name":name,"path":format!("Assets/Materials/{id}.rekalamat"),"material":m})));
         Ok(id)
     }
     /// Build all affected layer revisions privately. No half-migrated model

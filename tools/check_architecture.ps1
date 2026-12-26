@@ -12,10 +12,10 @@ $originalRustup = $env:RUSTUP_HOME
 function Test-UiBoundary {
     # The gallery can open a window via its dev-dependency. Editor controls
     # must remain testable without a window, renderer or project.
-    $tree = & $studio tree --locked -p mv-studio-ui --edges normal --prefix none
-    $forbidden = $tree | Where-Object { $_ -match '^(mv-studio-2|eframe|egui-wgpu|egui-winit|wgpu|rodio|rfd|winit) v' }
+    $tree = & $studio tree --locked -p rekala-ui --edges normal --prefix none
+    $forbidden = $tree | Where-Object { $_ -match '^(rekala-studio|eframe|egui-wgpu|egui-winit|wgpu|rodio|rfd|winit) v' }
     if ($forbidden) {
-        throw "Move the editor or platform dependency out of mv-studio-ui. $($forbidden -join ', ')"
+        throw "Move the editor or platform dependency out of rekala-ui. $($forbidden -join ', ')"
     }
 }
 
@@ -41,15 +41,15 @@ try {
     & $studio fmt --all '--' --check
     Write-Host 'Checking the independent UI components'
     Test-UiBoundary
-    & $studio clippy --locked -p mv-studio-ui --all-targets '--' '-Dwarnings'
-    & $studio test --locked -p mv-studio-ui '--' --quiet
+    & $studio clippy --locked -p rekala-ui --all-targets '--' '-Dwarnings'
+    & $studio test --locked -p rekala-ui '--' --quiet
     Test-HeadlessBuild -Name Core -Features @()
     Test-HeadlessBuild -Name MCP -Features @('--features', 'mcp')
     Write-Host 'Checking the desktop with shader tools'
     & $studio clippy --locked --all-targets --features shader-tools '--' '-Dwarnings'
     & $studio test --locked --features shader-tools --lib --bins --tests '--' --quiet
     # The release profile omits the debug capture/exercise switches.
-    & $studio clippy --locked --release --features shader-tools --bin mv-studio-2 '--' '-Dwarnings'
+    & $studio clippy --locked --release --features shader-tools --bin rekala-studio '--' '-Dwarnings'
 
     if ($WithBridge) {
         $python = $env:MV_STUDIO_TEST_PYTHON

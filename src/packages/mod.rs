@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MPL-2.0
-//! .mvpackage v1. Resolve the dependency graph before any files are written.
+//! .rekalapackage v1. Resolve the dependency graph before any files are written.
 //! UI and MCP use the same inspect, stage and commit operations.
 mod archive;
 mod contents;

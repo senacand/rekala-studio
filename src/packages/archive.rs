@@ -36,10 +36,14 @@ pub fn package_name(name: &str) -> Result<String> {
                 && stem.ends_with(|c: char| c.is_ascii_digit())),
         "Choose a simple filename without folders"
     );
-    if name.to_ascii_lowercase().ends_with(".mvpackage") {
-        Ok(name.into())
+    let format = media::formats::PACKAGE;
+    if format.matches(name) {
+        Ok(Path::new(name)
+            .with_extension(format.preferred)
+            .to_string_lossy()
+            .into_owned())
     } else {
-        Ok(format!("{name}.mvpackage"))
+        Ok(format!("{name}.{}", format.preferred))
     }
 }
 fn extension(a: &Value) -> String {
@@ -59,10 +63,10 @@ pub(super) fn check_asset(a: &Value, length: u64) -> Result<()> {
         "image" => formats::IMAGE.contains(&ext.as_str()),
         "font" => formats::FONT.contains(&ext.as_str()),
         "model" => formats::MODEL.contains(&ext.as_str()),
-        "material" => ext == formats::MATERIAL && length <= 4 * 1024 * 1024,
+        "material" => formats::MATERIAL.accepts(&ext) && length <= 4 * 1024 * 1024,
         "script" => {
             if b(a, "gpu") {
-                ext == formats::LOOK
+                formats::LOOK.accepts(&ext)
             } else {
                 ext == formats::SCRIPT
             }
@@ -98,12 +102,8 @@ pub(super) fn check_total(bytes: u64) -> Result<()> {
 
 fn open(path: &Path) -> Result<ZipArchive<File>> {
     ensure!(
-        !path.is_symlink()
-            && path.is_file()
-            && path
-                .extension()
-                .is_some_and(|ext| ext.eq_ignore_ascii_case("mvpackage")),
-        "Select a local .mvpackage"
+        !path.is_symlink() && path.is_file() && media::formats::PACKAGE.matches(path),
+        "Select a Rekala Studio package"
     );
     let file = File::open(path)?;
     ensure!(
@@ -143,7 +143,7 @@ impl Bundle {
             .iter()
             .map(|a| self.sizes.get(s(a, "id")).copied().context("Missing file size"))
             .collect::<Result<Vec<_>>>()?;
-        let mut body = json!({"format":"MV Studio Package","version":1,"createdWith":env!("CARGO_PKG_VERSION"),
+        let mut body = json!({"format":"Rekala Studio Package","version":1,"createdWith":env!("CARGO_PKG_VERSION"),
             "width":self.doc.width,"height":self.doc.height,"roots":self.pick.sources,"extras":self.pick.assets,"musicGuide":self.guide,"lengths":lengths});
         body["sources"] = Value::Array(sources);
         body["rigs"] = Value::Array(rigs);
@@ -176,8 +176,9 @@ pub fn inspect(path: &Path, choice: &Choice, lib: &Catalog) -> Result<Index> {
     let (buf, digest) = manifest(&mut zip)?;
     let mut v: Value = serde_json::from_slice(&buf).context("Invalid package manifest")?;
     ensure!(
-        s(&v, "format") == "MV Studio Package" && int(&v, "version", 0) == 1,
-        "Unsupported MV Studio package"
+        matches!(s(&v, "format"), "Rekala Studio Package" | "MV Studio Package")
+            && int(&v, "version", 0) == 1,
+        "Unsupported Rekala Studio package"
     );
     for k in [
         "sources", "roots", "extras", "rigs", "tracks", "assets", "lengths", "cuts", "folders",
@@ -384,14 +385,11 @@ pub(super) fn read_archive(
             copy.verify(entry, &mut payload, a, len)?;
             let file: Value = serde_json::from_slice(&payload)?;
             ensure!(
-                file["format"] == "MV Studio Material"
-                    && file["version"] == 1
-                    && file["material"] == a["material"]
-                    && file["id"] == id,
+                crate::surface::material_v1(&file) && file["material"] == a["material"] && file["id"] == id,
                 "Material does not match package"
             );
             let fresh = uid("material");
-            let info = json!({"kind":"material","name":a["name"],"id":fresh,"path":format!("Assets/Materials/{fresh}.mvmat"),"material":a["material"]});
+            let info = json!({"kind":"material","name":a["name"],"id":fresh,"path":format!("Assets/Materials/{fresh}.rekalamat"),"material":a["material"]});
             assets.push(StagedAsset {
                 old: id.into(),
                 info,

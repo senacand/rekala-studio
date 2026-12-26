@@ -3,7 +3,7 @@
 //! Expanding or collapsing the row never changes the underlying model.
 use super::super::inspector::rig;
 use super::*;
-use mv_studio_2::viewport::inspector::{PropertyGroup, is_shape, timeline_group};
+use rekala_studio::viewport::inspector::{PropertyGroup, is_shape, timeline_group};
 
 #[derive(Clone)]
 pub(super) struct Section {
@@ -45,8 +45,8 @@ impl Tracks {
                 continue;
             }
             if l.audio()
-                && ((!mix && mv_studio_2::audio::mix_field(key))
-                    || (self.filter == TrackFilter::Audio && !mv_studio_2::audio::mix_field(key)))
+                && ((!mix && rekala_studio::audio::mix_field(key))
+                    || (self.filter == TrackFilter::Audio && !rekala_studio::audio::mix_field(key)))
             {
                 continue;
             }

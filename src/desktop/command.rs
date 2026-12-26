@@ -208,7 +208,7 @@ pub(super) enum Action {
     Zoom(f32),
     AddToSource(String, String),
     OpenPlacement(String),
-    OpenUse(Box<mv_studio_2::scope::InstanceTarget>, bool),
+    OpenUse(Box<rekala_studio::scope::InstanceTarget>, bool),
     EditJoin(Box<super::timeline::JoinEdit>),
     RemoveCut,
 }

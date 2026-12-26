@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MPL-2.0
-//! Portable MV Look ABI 1. WGSL modules always pass through the safe wgpu API.
+//! Portable Rekala Look ABI 1. WGSL modules always pass through the safe wgpu API.
 //! The same table is used for custom materials, environments, 2D art and FX.
 use super::art;
 use super::{Frame, Renderer, View, pipeline::*};
@@ -180,9 +180,9 @@ impl Program {
             })
             .collect::<Result<Vec<_>>>()?;
         let device = &render.gpu.device;
-        let group = crate::gpu::checked(device, "MV Look controls", || {
+        let group = crate::gpu::checked(device, "Rekala Look controls", || {
             device.create_bind_group(&BindGroupDescriptor {
-                label: Some("MV Look controls"),
+                label: Some("Rekala Look controls"),
                 layout: &self.pipe.get_bind_group_layout(0),
                 entries: &entries,
             })
@@ -200,7 +200,7 @@ fn properties(meta: &Value, field: &str, prefix: &str) -> Result<Vec<(String, f3
         let id = value.as_str().context("Expected a parameter name")?;
         ensure!(
             !id.is_empty() && id.len() < 192 && list.len() < 128,
-            "Invalid MV Look parameters"
+            "Invalid Rekala Look parameters"
         );
         let default = props
             .iter()
@@ -222,7 +222,7 @@ impl Renderer {
         let asset = pack
             .as_ref()
             .or_else(|| v.project.asset(asset_id))
-            .context("Missing MV Look asset")?;
+            .context("Missing Rekala Look asset")?;
         let mut meta = match asset_id {
             id if crate::surface::builtin_source(id).is_some() => crate::material::portable::manifest(
                 crate::surface::builtin_source(id).context("Unknown Surface")?,
@@ -242,7 +242,7 @@ impl Renderer {
                 "Reimport this material to update its cache key"
             );
             let f=crate::material::legacy::compiled(v.root,digest)
-                .context("MV Look source missing. Restore Source/Materials and use File > Rebuild MV Looks, or import a portable .mvlook.")?;
+                .context("Rekala Look source missing. Restore Source/Materials and use File > Rebuild Rekala Looks, or import a portable .rekalalook.")?;
             meta = header(&f)?;
         }
         ensure!(int(&meta, "portable", 0) == 1, "Unsupported material version");
@@ -252,7 +252,7 @@ impl Renderer {
             "world" => PassType::Sky,
             "2d" | "effect" | "transition" => PassType::Canvas,
             "surface" => PassType::Mesh(meta.get("depthWrite").and_then(Value::as_bool).unwrap_or(true)),
-            _ => bail!("Unknown MV Look type {kind}"),
+            _ => bail!("Unknown Rekala Look type {kind}"),
         };
         let mut slots = BTreeSet::new();
         let translated = crate::material::legacy::shadow_samplers(s(&meta, "fs"));
@@ -267,7 +267,7 @@ impl Renderer {
         crate::material::portable::resources(vert, "vs_main", &mut slots)?;
         ensure!(
             slots.is_empty() || slots.contains(&0),
-            "Custom shaders must use the MV Look uniform"
+            "Custom shaders must use the Rekala Look uniform"
         );
         let samples = if ty == PassType::Canvas { 1 } else { self.msaa };
         let blend = b(&meta, "blend");
@@ -383,7 +383,7 @@ impl Renderer {
         let result = self.gpu.target(v.size[0], v.size[1]);
         let dest = result.create_view(&Default::default());
         let mut pass = f.cmd.begin_render_pass(&RenderPassDescriptor {
-            label: Some("Custom MV Look"),
+            label: Some("Custom Rekala Look"),
             color_attachments: &[attachment(&dest, Some(Color::TRANSPARENT))],
             ..Default::default()
         });

@@ -10,13 +10,13 @@ pub(super) fn folder(relative: &str) -> PathBuf {
     #[cfg(debug_assertions)]
     {
         let source = Path::new(env!("CARGO_MANIFEST_DIR"));
-        if relative == "Runtime/Tools/bridge" && !package.join("mvstudio_mcp.py").is_file() {
+        if relative == "Runtime/Tools/bridge" && !package.join("rekala_mcp.py").is_file() {
             return source.join("tools/bridge");
         }
         if !package.is_dir() {
             return match relative {
                 "Guide" => source.join("docs/guide"),
-                "Skills/mv-studio" => source.join("skills/mv-studio"),
+                "Skills/rekala-studio" => source.join("skills/rekala-studio"),
                 _ => source.join(relative),
             };
         }

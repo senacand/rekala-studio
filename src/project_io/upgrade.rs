@@ -131,7 +131,7 @@ mod tests {
     fn existing_type_gets_new_controls_exactly_once() -> Result<()> {
         let mut p = Project::blank("First");
         p.assets.push(Arc::new(
-            json!({"id":"custom","kind":"font","path":"Assets/type.mvfont"}),
+            json!({"id":"custom","kind":"font","path":"Assets/type.rekalafont"}),
         ));
         let mut l = Layer {
             kind: "text".into(),

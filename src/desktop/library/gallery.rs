@@ -2,7 +2,7 @@
 //! The preset shelf is a view of editable project operations. Dropping a
 //! preset supplies an explicit destination instead of using the selection.
 use super::*;
-use mv_studio_2::audio::{self, edges};
+use rekala_studio::audio::{self, edges};
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
 pub(super) enum Shelf {
     #[default]

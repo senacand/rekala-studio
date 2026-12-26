@@ -14,7 +14,7 @@ function Write-StudioPanel([bool]$Dark) {
     $brush = foreach ($hex in $palette) {
         [Drawing.SolidBrush]::new([Drawing.ColorTranslator]::FromHtml($hex))
     }
-    $logo = if ($Dark) { 'MV-Studio-on-dark.png' } else { 'MV-Studio.png' }
+    $logo = if ($Dark) { 'Rekala-Studio-on-dark.png' } else { 'Rekala-Studio.png' }
     $output = if ($Dark) { 'Timeline-dark.png' } else { 'Timeline-light.png' }
     $mark = [Drawing.Image]::FromFile((Join-Path $brand $logo))
     $bitmap = [Drawing.Bitmap]::new(656,1256)

@@ -9,7 +9,7 @@ use super::{CacheAction, Editor, Workspace, egui};
 use anyhow::{Context, Result};
 use crossbeam_channel::{Receiver, Sender, TrySendError, bounded};
 use eframe::egui_wgpu::RenderState;
-use mv_studio_2::{
+use rekala_studio::{
     geometry::Lens,
     gpu::Gpu,
     model::{Project, Source},
@@ -46,7 +46,7 @@ struct Signature {
     scene: String,
     // Keep cache positions in the open timeline's clock. Resolve each
     // requested frame independently, including frames prepared in advance.
-    placements: Vec<mv_studio_2::editor::Visit>,
+    placements: Vec<rekala_studio::editor::Visit>,
     size: [u32; 2],
     lens: Option<Lens>,
     selected: Vec<String>,

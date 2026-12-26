@@ -4,7 +4,7 @@
 mod list;
 use super::*;
 use list::List;
-use mv_studio_2::packages::{self, Bundle, Choice, Index};
+use rekala_studio::packages::{self, Bundle, Choice, Index};
 use serde_json::Value;
 use std::sync::mpsc;
 
@@ -453,9 +453,9 @@ impl App {
                 .find(|it| s.chosen.contains(&it.id))
                 .map_or("Collection", |it| &it.name);
             let suggested =
-                packages::package_name(&slug(name)).unwrap_or_else(|_| "Collection.mvpackage".into());
+                packages::package_name(&slug(name)).unwrap_or_else(|_| "Collection.rekalapackage".into());
             let Some(path) = rfd::FileDialog::new()
-                .add_filter("MV Studio package", &["mvpackage"])
+                .add_filter("Rekala Studio package", &["rekalapackage"])
                 .set_file_name(suggested)
                 .set_directory(&self.e.root)
                 .save_file()
@@ -463,7 +463,7 @@ impl App {
                 return Ok(());
             };
             let path = if path.extension().is_none() {
-                path.with_extension("mvpackage")
+                path.with_extension("rekalapackage")
             } else {
                 path
             };

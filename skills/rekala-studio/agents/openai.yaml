@@ -1,0 +1,4 @@
+interface:
+  display_name: "Rekala Studio"
+  short_description: "Create full editable films and direct live Rekala Studio scenes"
+  default_prompt: "Use $rekala-studio to inspect the open project and propose a gentle camera move at my active pin for A/B review."

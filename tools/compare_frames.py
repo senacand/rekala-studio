@@ -46,7 +46,7 @@ def capture(args):
     if prior.parent != work or target.parent != work or not prior.name.startswith(('rust-', 'unity-')):
         raise ValueError('Expected QA folders under work')
     scratch, = [p.resolve() for p in prior.glob('tmp*') if p.is_dir()]
-    path, = [p.resolve() for p in scratch.glob('*/*.mvstudio') if p.is_file()]
+    path, = [p.resolve() for p in scratch.glob('*/*') if p.is_file() and p.suffix.lower() in ('.rekala', '.mvstudio')]
     if scratch.parent != prior or path.parent.parent != scratch:
         raise ValueError('Expected a private copy created by compare_project.py')
     if any(not 0 <= f <= 1 for f in args.fraction):

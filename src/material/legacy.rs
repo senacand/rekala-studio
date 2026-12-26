@@ -11,7 +11,7 @@ use std::process::{Command, Stdio};
 /// Identify the entire file. Matching a file name, material path or declared
 /// project hash alone would replace a user's customized shader.
 pub(super) fn sdk_source(reader: &mut fs::File) -> Result<Option<&'static str>> {
-    const NEWS: &str = include_str!("../../sdk/mvlook/newsprint.mvlook");
+    const NEWS: &str = include_str!("../../sdk/looks/newsprint.rekalalook");
     // Filter by size before any extra read. Third-party AssetBundles can
     // contain many megabytes of textures.
     if reader.metadata()?.len() != 9349 {
@@ -28,13 +28,14 @@ pub(super) fn sdk_source(reader: &mut fs::File) -> Result<Option<&'static str>> 
     })
 }
 pub fn supported(a: &Value) -> bool {
-    b(a, "gpu") && s(a, "path").to_ascii_lowercase().ends_with(".mvlook") && s(a, "scriptType") != "unity"
+    b(a, "gpu") && crate::media::formats::LOOK.matches(s(a, "path")) && s(a, "scriptType") != "unity"
 }
 fn cache(root: &Path) -> Option<PathBuf> {
     let cache = std::env::var_os("MV_STUDIO_CACHE_DIR")
         .map(PathBuf::from)
         .or_else(|| {
-            directories::ProjectDirs::from("org", "MV Studio", "MV Studio").map(|d| d.cache_dir().into())
+            directories::ProjectDirs::from("org", "Rekala Studio", "Rekala Studio")
+                .map(|d| d.cache_dir().into())
         })?;
     let id = Sha256::digest(root.canonicalize().ok()?.as_os_str().as_encoded_bytes());
     Some(cache.join("looks-v3").join(format!("{id:x}")))
@@ -52,6 +53,7 @@ pub fn compiled(root: &Path, digest: &str) -> Option<PathBuf> {
         .or_else(|| {
             std::env::var_os("MV_STUDIO_SHADER_CACHE").and_then(|base| resolve(Path::new(&base), &key).ok())
         })
+        .or_else(|| resolve(root, &format!(".rekala/wgpu/{key}")).ok())
         .or_else(|| resolve(root, &format!(".mvstudio/wgpu/{key}")).ok())
 }
 struct Compiler {
@@ -94,7 +96,7 @@ impl Compiler {
                 return Ok(tools);
             }
         }
-        bail!("Reinstall the MV Look conversion tools or import a portable .mvlook")
+        bail!("Reinstall the Rekala Look conversion tools or import a portable .rekalalook")
     }
     fn available(&self) -> bool {
         [&self.python, &self.converter, &self.dxc, &self.validate]
@@ -134,7 +136,7 @@ impl Compiler {
                 msg
             };
             bail!(
-                "MV Look conversion · {}",
+                "Rekala Look conversion · {}",
                 detail.trim().chars().take(460).collect::<String>()
             );
         }
@@ -233,10 +235,10 @@ pub fn prepare(root: &Path, project: &Project, rebuild: bool) -> Result<usize> {
     if entries.is_empty() {
         return Ok(0);
     }
-    let output = cache(&folder).context("No local directory for compiled MV Looks")?;
+    let output = cache(&folder).context("No local directory for compiled Rekala Looks")?;
     ensure!(
         folder.join("Source/Materials").is_dir(),
-        "{} MV Looks need their original .shader and .mat sources in Source/Materials",
+        "{} Rekala Looks need their original .shader and .mat sources in Source/Materials",
         entries.len()
     );
     let files = entries.into_iter().collect::<Vec<_>>();
@@ -254,7 +256,7 @@ mod tests {
     use super::*;
     #[test]
     fn published_sdk_look_is_portable_and_uses_original_tracks() -> Result<()> {
-        let meta = super::super::portable::manifest(include_str!("../../sdk/mvlook/newsprint.mvlook"))?;
+        let meta = super::super::portable::manifest(include_str!("../../sdk/looks/newsprint.rekalalook"))?;
         assert_eq!(s(&meta, "kind"), "effect");
         assert_eq!(meta["inputs"], serde_json::json!(["mix", "frequency", "angle"]));
         let mut sample = tempfile::tempfile()?;

@@ -2,7 +2,7 @@
 //! Material preparation is independent of the timeline and document history.
 use super::*;
 use crossbeam_channel::{Receiver, TryRecvError, bounded};
-use mv_studio_2::material::legacy;
+use rekala_studio::material::legacy;
 
 #[derive(Default)]
 pub(super) struct Preparation {
@@ -26,7 +26,7 @@ impl App {
             return Ok(());
         }
         if self.shaders.busy() {
-            ensure!(!force, "MV Looks are already being prepared");
+            ensure!(!force, "Rekala Looks are already being prepared");
             return Ok(());
         }
         let assets = &self.e.project.assets;
@@ -59,7 +59,7 @@ impl App {
         }
         let (tx, rx) = bounded(1);
         std::thread::Builder::new()
-            .name("Prepare MV Looks".into())
+            .name("Prepare Rekala Looks".into())
             .spawn(move || {
                 let _ = tx.send(legacy::prepare(&folder, &project, force));
             })?;
@@ -74,7 +74,7 @@ impl App {
                     return;
                 }
                 Err(TryRecvError::Disconnected) => Err(anyhow::anyhow!(
-                    "MV Look preparation stopped. Choose File > Rebuild MV Looks to retry."
+                    "Rekala Look preparation stopped. Choose File > Rebuild Rekala Looks to retry."
                 )),
                 Ok(msg) => msg,
             };
@@ -94,9 +94,9 @@ impl App {
             match result {
                 Err(e) => self.notify(&format!("{e:#}"), true),
                 Ok(0) if !self.shaders.forced => (),
-                Ok(0) => self.notify("All MV Looks are ready", false),
-                Ok(1) => self.notify("Prepared 1 MV Look", false),
-                Ok(n) => self.notify(&format!("Prepared {n} MV Looks"), false),
+                Ok(0) => self.notify("All Rekala Looks are ready", false),
+                Ok(1) => self.notify("Prepared 1 Rekala Look", false),
+                Ok(n) => self.notify(&format!("Prepared {n} Rekala Looks"), false),
             }
         }
         if self.e.is_open() && (self.shaders.revision != self.e.revision || self.shaders.root != self.e.root)

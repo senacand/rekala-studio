@@ -3,7 +3,7 @@
 //! alters the visual transition or seeks the user's playhead.
 use super::*;
 use crate::desktop::library::DropItem;
-use mv_studio_2::audio::edges;
+use rekala_studio::audio::edges;
 impl App {
     pub(in crate::desktop) fn current_sound_edge(&self) -> Option<Cut> {
         if let Some((_, edge)) = self.active_join().filter(|(k, _)| k.is_sound()) {
@@ -38,7 +38,7 @@ impl App {
                 &f.source,
                 &edge.outgoing,
                 &edge.incoming,
-                mv_studio_2::clips::Fade {
+                rekala_studio::clips::Fade {
                     kind: curve,
                     ticks: length,
                     align: edge.align,

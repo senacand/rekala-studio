@@ -12,8 +12,8 @@ import re
 import zipfile
 from pathlib import Path
 
-SKILL = Path(__file__).resolve().parents[1] / "skills/mv-studio"
-ALLOWED = {".md", ".yaml", ".json", ".py", ".mvlook", ".cs", ".asmdef", ".shader", ".txt"}
+SKILL = Path(__file__).resolve().parents[1] / "skills/rekala-studio"
+ALLOWED = {".md", ".yaml", ".json", ".py", ".rekalalook", ".mvlook", ".cs", ".asmdef", ".shader", ".txt"}
 
 
 def read_tree(root: Path):
@@ -56,8 +56,8 @@ def combine(files: dict[str, bytes], previous: Path):
     routing = (
         "Check §get_context§ on the connected project first. For the Unity player (0.9), "
         "use the [0.9 workflow](references/player09/index.md), including its Unity shader instructions. "
-        "For MV Studio 0.10 (§previewBackend§ is §wgpu§), follow the instructions below. "
-        "Check §supportsSurfaceMaterials§ before using §.mvmat§ or §inspect_materials§. "
+        "For Rekala Studio 0.10 (§previewBackend§ is §wgpu§), follow the instructions below. "
+        "Check §supportsSurfaceMaterials§ before using §.rekalamat§ or §inspect_materials§. "
         "Keep the original project intact when comparing editions."
     ).replace("§", chr(96))
     files["SKILL.md"] = (head[:start] + routing + head[end:]).encode("utf-8")
@@ -66,7 +66,7 @@ def combine(files: dict[str, bytes], previous: Path):
 def check(files: dict[str, bytes]):
     required = {"SKILL.md", "scripts/author.py", "scripts/studio.py", "references/surfaces.md",
                 "examples/materials/pair.json", "examples/materials/preview.py",
-                "examples/materials/geometry.py", "examples/materials/Signal.mvlook"}
+                "examples/materials/geometry.py", "examples/materials/Signal.rekalalook"}
     if not required.issubset(files):
         raise ValueError(f"Missing files: {required.difference(files.keys())}")
     for name, data in files.items():
@@ -95,12 +95,12 @@ def bundle(previous: Path | None):
     data = io.BytesIO()
     with zipfile.ZipFile(data, "w") as z:
         for name, content in sorted(files.items()):
-            item = zipfile.ZipInfo("mv-studio/" + name, (2026, 12, 21, 0, 0, 0))
+            item = zipfile.ZipInfo("rekala-studio/" + name, (2026, 12, 21, 0, 0, 0))
             item.create_system = 3
             item.external_attr = 0o100644 << 16
             z.writestr(item, content, compress_type=zipfile.ZIP_DEFLATED, compresslevel=9)
     with zipfile.ZipFile(data) as z:
-        if z.testzip() or any(z.read("mv-studio/" + f) != b for f,b in files.items()):
+        if z.testzip() or any(z.read("rekala-studio/" + f) != b for f,b in files.items()):
             raise ValueError("Skill verification failed")
     return data.getvalue()
 

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MPL-2.0
-"""Optional CPU-only helpers for MV Studio. No scene, camera, compositor, window or GL context.
+"""Optional CPU-only helpers for Rekala Studio. No scene, camera, compositor, window or GL context.
 
 An approved project callback can supply one local surface or some geometry.
 FBX and WebP are one-time decodes. Serialized jobs are length-delimited so
@@ -89,7 +89,7 @@ def module(path, expected):
         source = path.read_bytes()
         if hashlib.sha256(source).hexdigest() != expected:
             raise ValueError('Reload and review changes to ' + path.name + ' in Scripts')
-        scope = {'__name__': 'mvstudio_object', '__file__': str(path)}
+        scope = {'__name__': 'rekala_object', '__file__': str(path)}
         exec(compile(source, str(path), 'exec'), scope)
         _modules[key] = scope
     return _modules[key]

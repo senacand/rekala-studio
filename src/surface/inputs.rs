@@ -291,7 +291,7 @@ impl Schema {
         }
         ensure!(
             arr(meta, "textures").len() <= LIMIT,
-            "A Surface MV Look can declare up to {LIMIT} textures"
+            "A Surface Rekala Look can declare up to {LIMIT} textures"
         );
         for item in arr(meta, "textures") {
             let map = TextureInput::parse(item)?;

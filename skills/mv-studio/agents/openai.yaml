@@ -1,4 +1,0 @@
-interface:
-  display_name: "MV Studio"
-  short_description: "Create full editable films and direct live MV Studio scenes"
-  default_prompt: "Use $mv-studio to inspect the open project and propose a gentle camera move at my active pin for A/B review."

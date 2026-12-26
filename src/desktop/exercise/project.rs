@@ -204,7 +204,7 @@ pub(super) fn check(qa: &mut Exercise, app: &mut App, test: &'static str) -> Res
             );
         }
         "make drop" => {
-            let ok = mv_studio_2::media::ffmpeg()?
+            let ok = rekala_studio::media::ffmpeg()?
                 .args([
                     "-loglevel",
                     "error",
@@ -310,7 +310,7 @@ pub(super) fn check(qa: &mut Exercise, app: &mut App, test: &'static str) -> Res
         ),
         "project choice" => {
             let path = app.e.file.as_ref().context("Project missing")?;
-            std::fs::copy(path, path.with_file_name("Second take.mvstudio"))?;
+            std::fs::copy(path, path.with_file_name("Second take.rekala"))?;
             app.pending(Pending::Open(app.e.root.clone()))?;
         }
         "opened second" => {
@@ -318,7 +318,7 @@ pub(super) fn check(qa: &mut Exercise, app: &mut App, test: &'static str) -> Res
                 app.e
                     .file
                     .as_ref()
-                    .is_some_and(|p| p.ends_with("Second take.mvstudio")),
+                    .is_some_and(|p| p.ends_with("Second take.rekala")),
                 "Filter did not open the chosen project"
             );
             app.tracks.snap = true;

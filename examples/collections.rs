@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 //! Render actual editable examples and verify scene changes without loading a user project.
 use anyhow::{Context, Result, ensure};
-use mv_studio_2::{
+use rekala_studio::{
     documents::recipe::{ImportMode, import},
     editor::Focus,
     gpu::Gpu,
@@ -64,7 +64,7 @@ fn main() -> Result<()> {
                 println!("{} · {} layers", coll.name, sc.layers.len());
                 let dir = folder.join(coll.id);
                 std::fs::create_dir_all(&dir)?;
-                p.save(&dir.join(format!("{}.mvstudio", coll.id)), 1)?;
+                p.save(&dir.join(format!("{}.rekala", coll.id)), 1)?;
             }
         }
     }

@@ -26,7 +26,7 @@ impl App {
                 format!(
                     "{}{}",
                     timecode(int(x, "frames", 0)),
-                    if mv_studio_2::audio::guide(doc, &self.e.focus).is_some_and(|(l, _)| l.asset == id) {
+                    if rekala_studio::audio::guide(doc, &self.e.focus).is_some_and(|(l, _)| l.asset == id) {
                         "   Guide"
                     } else {
                         ""

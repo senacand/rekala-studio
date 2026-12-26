@@ -44,7 +44,7 @@ impl Default for Prefs {
             quality: MonitorQuality::Auto,
             guide: "Safe margins".into(),
             show_guides: false,
-            projects: docs.join("MV Studio Projects"),
+            projects: docs.join("Rekala Studio Projects"),
             recent: vec![],
             sizes: Default::default(),
             encoder: "Auto".into(),
@@ -95,18 +95,30 @@ impl Prefs {
         self.store()
     }
 
-    fn path() -> Option<PathBuf> {
-        directories::ProjectDirs::from("org", "MV Studio", "MV Studio")
+    fn path_for(name: &str) -> Option<PathBuf> {
+        directories::ProjectDirs::from("org", name, name)
             .map(|dirs| dirs.config_dir().join("preferences.json"))
     }
     pub(super) fn load() -> Self {
-        Self::path()
-            .and_then(|path| std::fs::read(path).ok())
-            .and_then(|data| serde_json::from_slice(&data).ok())
+        let Some(path) = Self::path_for("Rekala Studio") else {
+            return Self::default();
+        };
+        Self::read(&path, Self::path_for("MV Studio").as_deref())
+    }
+    fn read(current: &Path, previous: Option<&Path>) -> Self {
+        // Import recent projects, theme and layout once. Only write the new profile.
+        let data = match std::fs::read(current) {
+            Ok(data) => Some(data),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
+                previous.and_then(|p| std::fs::read(p).ok())
+            }
+            Err(_) => None,
+        };
+        data.and_then(|data| serde_json::from_slice(&data).ok())
             .unwrap_or_default()
     }
     pub(super) fn store(&self) -> Result<()> {
-        let path = Self::path().context("Preferences path missing")?;
+        let path = Self::path_for("Rekala Studio").context("Preferences path missing")?;
         std::fs::create_dir_all(path.parent().context("Missing preferences folder")?)?;
         atomic_write(&path, &serde_json::to_vec_pretty(self)?)
     }
@@ -115,6 +127,23 @@ impl Prefs {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn previous_settings_are_read_only_and_new_settings_take_priority() -> Result<()> {
+        let dir = tempfile::tempdir()?;
+        let old = dir.path().join("old.json");
+        let current = dir.path().join("current.json");
+        let before = br#"{"light":true,"recent":["a.mvstudio"],"volume":0.125}"#;
+        std::fs::write(&old, before)?;
+        let prefs = Prefs::read(&current, Some(&old));
+        assert!(prefs.light);
+        assert_eq!(prefs.volume, 0.125);
+        assert_eq!(prefs.recent, [PathBuf::from("a.mvstudio")]);
+        assert!(!current.exists());
+        std::fs::write(&current, br#"{"light":false}"#)?;
+        assert!(!Prefs::read(&current, Some(&old)).light);
+        assert_eq!(std::fs::read(old)?, before);
+        Ok(())
+    }
     #[test]
     fn layout_round_trips_in_existing_preferences() -> Result<()> {
         let old = serde_json::json!({"left":416.0, "bottom":308.0, "show_mcp":false, "light":true});

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 use super::*;
-use mv_studio_2::audio;
+use rekala_studio::audio;
 
 pub(super) fn effects(q: &mut VecDeque<Step>) {
     use Step::*;
@@ -126,11 +126,12 @@ pub(super) fn check(qa: &mut Exercise, app: &mut App, test: &'static str) -> Res
         "beat effect" => {
             app.e.add_source("Beat timing", false, 180)?;
             app.e.edit("Grid", |p, f, _| {
-                p.source_mut(&f.source)?.put_beats(mv_studio_2::rhythm::BeatGrid {
-                    ticks: vec![8, 38, 68, 98, 128, 158],
-                    anchor: 8,
-                    bpm: 120.,
-                })
+                p.source_mut(&f.source)?
+                    .put_beats(rekala_studio::rhythm::BeatGrid {
+                        ticks: vec![8, 38, 68, 98, 128, 158],
+                        anchor: 8,
+                        bpm: 120.,
+                    })
             })?;
             app.e.seek(41);
             app.e.add_effect("", "jjBass")?;

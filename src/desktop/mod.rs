@@ -60,7 +60,7 @@ use egui::{
 };
 use kit::*;
 use menus::*;
-use mv_studio_2::{
+use rekala_studio::{
     animation::{self, parse_duration, timecode},
     construct::*,
     editor::*,
@@ -81,8 +81,8 @@ use std::{
     time::{Duration, Instant},
 };
 
-use mv_studio_2::viewport::LibraryTab as Tab;
-use mv_studio_2::viewport::{
+use rekala_studio::viewport::LibraryTab as Tab;
+use rekala_studio::viewport::{
     self, CacheAction, CacheBudget, PropertyView, TrackFilter, TrackView, Transform,
 };
 pub struct App {
@@ -92,7 +92,7 @@ pub struct App {
     inject_error: bool,
     incident: Option<recover_ui::Incident>,
     last_error: Option<String>,
-    recovery: mv_studio_2::recovery::Recovery,
+    recovery: rekala_studio::recovery::Recovery,
     watcher: watch::Watch,
     e: Editor,
     kit: Kit,
@@ -103,7 +103,7 @@ pub struct App {
     shaders: shaders::Preparation,
     connection: connect::Connection,
     sound: sound::Soundtrack,
-    job: mv_studio_2::export::Job,
+    job: rekala_studio::export::Job,
     user_export: String,
     panels: panels::State,
     menu: Option<Menu>,

@@ -81,7 +81,7 @@ impl Preview {
         out["viewportUpdates"] = json!(if self.shown.is_some() { self.updates } else { 0 });
         out["embeddedTextures"] = json!(self.counts.embedded);
         out["textureReuses"] = json!(self.counts.texture_reuses);
-        out["assetBudget"] = json!(mv_studio_2::render::ASSET_BUDGET);
+        out["assetBudget"] = json!(rekala_studio::render::ASSET_BUDGET);
         out["cachedAssets"] = json!(self.counts.cached);
         out["residentAssetBytes"] = json!(self.counts.resident);
         out["assetEvictions"] = json!(self.counts.evictions);
@@ -91,7 +91,7 @@ impl Preview {
                 && e.project
                     .assets
                     .iter()
-                    .any(|a| mv_studio_2::extensions::scripted(a))
+                    .any(|a| rekala_studio::extensions::scripted(a))
         );
         out["videoPending"] = json!(usize::from(
             !ready
@@ -127,7 +127,8 @@ impl Preview {
             "live"
         });
         if let (Some(key), Some(tick)) = (&self.signature, self.tick) {
-            let (source, t) = mv_studio_2::scope::outer_frame(&e.project, &key.scene, tick, &key.placements);
+            let (source, t) =
+                rekala_studio::scope::outer_frame(&e.project, &key.scene, tick, &key.placements);
             out["displayScene"] = json!(source);
             out["displayFrame"] = json!(t);
         }

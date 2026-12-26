@@ -222,7 +222,7 @@ impl App {
 fn configure_graphics(_graphics: &mut eframe::egui_wgpu::WgpuConfiguration) {
     #[cfg(windows)]
     if let eframe::egui_wgpu::WgpuSetup::CreateNew(setup) = &mut _graphics.wgpu_setup {
-        mv_studio_2::gpu::configure_windows(&mut setup.instance_descriptor);
+        rekala_studio::gpu::configure_windows(&mut setup.instance_descriptor);
     }
 }
 
@@ -235,9 +235,9 @@ pub fn start(launch: Launch) -> Result<()> {
     };
     let viewport = egui::ViewportBuilder::default()
         .with_visible(!launch.test_session)
-        .with_title("MV Studio")
+        .with_title("Rekala Studio")
         .with_icon(icon)
-        .with_app_id("MV Studio")
+        .with_app_id("Rekala Studio")
         .with_inner_size([
             if launch.width > 0 {
                 launch.width as f32
@@ -263,7 +263,7 @@ pub fn start(launch: Launch) -> Result<()> {
         ..Default::default()
     };
     eframe::run_native(
-        "MV Studio",
+        "Rekala Studio",
         options,
         Box::new(move |cc| Ok(Box::new(App::new(cc, launch)?))),
     )

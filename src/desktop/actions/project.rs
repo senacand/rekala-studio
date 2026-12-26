@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 //! Project lifecycle, file pickers, imports and export requests.
 use super::*;
+use rekala_studio::media::formats;
 
 impl App {
     pub(in crate::desktop) fn opened_document(&mut self) {
@@ -15,7 +16,7 @@ impl App {
         #[cfg(not(debug_assertions))]
         let exercise = false;
         if !self.isolated || exercise {
-            match mv_studio_2::recovery::Recovery::attach(&self.e) {
+            match rekala_studio::recovery::Recovery::attach(&self.e) {
                 Ok(journal) => self.recovery = journal,
                 Err(error) => self.notify(&format!("Recovery unavailable · {error:#}"), true),
             }
@@ -48,12 +49,7 @@ impl App {
             }
             Pending::Open(path) => {
                 let options = if path.is_dir() {
-                    std::fs::read_dir(&path)?
-                        .filter_map(|entry| entry.ok().map(|f| f.path()))
-                        .filter(|p| {
-                            p.is_file() && p.extension().is_some_and(|v| v.eq_ignore_ascii_case("mvstudio"))
-                        })
-                        .collect::<Vec<_>>()
+                    rekala_studio::project_io::project_choices(&path)?
                 } else {
                     Vec::new()
                 };
@@ -100,7 +96,7 @@ impl App {
 
     pub(super) fn choose_project(&mut self) -> Result<()> {
         if let Some(path) = rfd::FileDialog::new()
-            .set_title("Open MV Studio project folder")
+            .set_title("Open Rekala Studio project folder")
             .set_directory(&self.prefs.projects)
             .pick_folder()
         {
@@ -116,7 +112,6 @@ impl App {
     }
 
     pub(super) fn pick_font(&mut self) -> Result<()> {
-        use mv_studio_2::media::formats;
         let mut fonts = formats::FONT.to_vec();
         fonts.push(formats::BITMAP_SOURCE);
         if let Some(path) = rfd::FileDialog::new()
@@ -145,7 +140,7 @@ impl App {
 
     pub(super) fn pick_package(&mut self) -> Result<()> {
         if let Some(path) = rfd::FileDialog::new()
-            .add_filter("MV Studio package", &["mvpackage"])
+            .add_filter("Rekala Studio package", &formats::PACKAGE.extensions())
             .pick_file()
         {
             self.show_package(Some(path), "")?;
@@ -156,7 +151,7 @@ impl App {
     pub(super) fn pick_composition(&mut self) -> Result<()> {
         if let Some(path) = rfd::FileDialog::new()
             .set_title("Import scenes")
-            .add_filter("MV Studio scene", &["mvscene"])
+            .add_filter("Rekala Studio scene", &formats::SCENE.extensions())
             .pick_file()
         {
             self.import_recipe(&path)?;
@@ -175,15 +170,12 @@ impl App {
             && let Some(ext) = path.extension().and_then(|ext| ext.to_str())
         {
             match ext.to_ascii_lowercase().as_str() {
-                "mvscene" => return self.import_recipe(path),
+                ext if formats::SCENE.accepts(ext) => return self.import_recipe(path),
                 "srt" | "vtt" | "lrc" => return self.add_captions(path),
                 _ => {}
             }
         }
-        if paths
-            .iter()
-            .any(|p| p.extension().is_some_and(|v| v.eq_ignore_ascii_case("mvpackage")))
-        {
+        if paths.iter().any(|p| formats::PACKAGE.matches(p)) {
             ensure!(paths.len() == 1, "Import one package at a time");
             return self.show_package(paths.into_iter().next(), "");
         }
@@ -200,7 +192,7 @@ impl App {
         let path = resources::folder("Guide").join("index.html");
         ensure!(
             path.is_file(),
-            "The offline manual is missing. Reinstall MV Studio to restore it."
+            "The offline manual is missing. Reinstall Rekala Studio to restore it."
         );
         open_folder(&path, None)?;
         Ok(())
@@ -210,7 +202,7 @@ impl App {
         ensure!(!self.at_overview(), "Add a scene or a clip before exporting");
         ensure!(
             !self.shaders.busy(),
-            "MV Looks are still loading. Wait until the preview is ready."
+            "Rekala Looks are still loading. Wait until the preview is ready."
         );
         self.export_dialog(image)?;
         Ok(())
@@ -225,7 +217,7 @@ impl App {
     }
 
     pub(super) fn open_example(&mut self) -> Result<()> {
-        self.import_recipe(&resources::folder("Guide").join("Daybreak.mvscene"))?;
+        self.import_recipe(&resources::folder("Guide").join("Daybreak.rekalascene"))?;
         self.notify(
             &format!(
                 "Daybreak · Press {} to play. {} removes the example.",

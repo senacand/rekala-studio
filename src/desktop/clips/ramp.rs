@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 use super::*;
-use mv_studio_2::retime::{average, weight};
+use rekala_studio::retime::{average, weight};
 
 pub(super) struct Edit {
     mode: String,

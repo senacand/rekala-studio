@@ -22,7 +22,7 @@ def main():
         preview=demo.build(session)
         token=preview["proposal"]
         assert not session.read()["document"]["scenes"]
-        assert not list(opt.project.rglob("*.mvmat"))
+        assert not list(opt.project.rglob("*.rekalamat"))
         ids=preview["created"]
         m=ids["materials"]["@hoodie"]
         sc=ids["sources"]["@duo"]
@@ -71,7 +71,7 @@ def main():
         write("history",action="redo")
         assert session.materials(material=m)["total"]==2
         write("save_project")
-        assert len(list(opt.project.rglob("*.mvmat")))==5
+        assert len(list(opt.project.rglob("*.rekalamat")))==5
         # Migrate aliases by semantic role, then restore a previous layout.
         mat="edit_material"
         draft=write(mat,action="edit_shared",material=m,patch={"shader":"toon"},preview=True)

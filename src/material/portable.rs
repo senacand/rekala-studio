@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MPL-2.0
-//! WGSL authoring surface for MV Look files. Append the ABI so diagnostic
+//! WGSL authoring surface for Rekala Look files. Append the ABI so diagnostic
 //! coordinates for user code still refer to the original file and line.
 use crate::model::{arr, s};
 use anyhow::{Context, Result, bail, ensure};
@@ -12,12 +12,12 @@ use wgpu::naga::{
 
 pub fn template(kind: &str) -> Result<&'static str> {
     Ok(match kind {
-        "effect" => include_str!("../../sdk/mvlook/effect.mvlook"),
-        "transition" => include_str!("../../sdk/mvlook/transition.mvlook"),
-        "surface" => include_str!("../../sdk/mvlook/surface.mvlook"),
-        "world" => include_str!("../../sdk/mvlook/world.mvlook"),
-        "2d" => include_str!("../../sdk/mvlook/2d.mvlook"),
-        _ => bail!("Choose 2d, effect, transition, surface or world for an MV Look"),
+        "effect" => include_str!("../../sdk/looks/effect.rekalalook"),
+        "transition" => include_str!("../../sdk/looks/transition.rekalalook"),
+        "surface" => include_str!("../../sdk/looks/surface.rekalalook"),
+        "world" => include_str!("../../sdk/looks/world.rekalalook"),
+        "2d" => include_str!("../../sdk/looks/2d.rekalalook"),
+        _ => bail!("Choose 2d, effect, transition, surface or world for a Rekala Look"),
     })
 }
 
@@ -37,7 +37,7 @@ pub fn resources(code: &str, entry: &str, out: &mut BTreeSet<u32>) -> Result<()>
         if let Some(binding) = global.binding {
             ensure!(
                 binding.group == 0 && binding.binding <= 18 && binding.binding != 6,
-                "Invalid MV Look binding {}",
+                "Invalid Rekala Look binding {}",
                 binding.binding
             );
             // Automatic wgpu layouts omit resources referenced only by dead helpers.
@@ -54,13 +54,17 @@ pub fn manifest(source: &str) -> Result<Value> {
     let line = source
         .lines()
         .take(10)
-        .find_map(|line| line.trim().strip_prefix("// mvstudio:"))
-        .context("Add a // mvstudio: header in the first ten lines")?;
-    let mut meta: Value = serde_json::from_str(line).context("Invalid MV Look header")?;
+        .find_map(|line| {
+            let line = line.trim();
+            line.strip_prefix("// rekala:")
+                .or_else(|| line.strip_prefix("// mvstudio:"))
+        })
+        .context("Add a // rekala: header in the first ten lines")?;
+    let mut meta: Value = serde_json::from_str(line).context("Invalid Rekala Look header")?;
     let kind = s(&meta, "kind");
     ensure!(
         matches!(kind, "surface" | "world" | "2d" | "effect" | "transition"),
-        "Choose an MV Look type"
+        "Choose a Rekala Look type"
     );
     for key in [
         "inputs",
@@ -73,7 +77,7 @@ pub fn manifest(source: &str) -> Result<Value> {
         "portable",
         "surfaceInputs",
     ] {
-        ensure!(meta.get(key).is_none(), "Reserved MV Look key {key}");
+        ensure!(meta.get(key).is_none(), "Reserved Rekala Look key {key}");
     }
     for key in ["timeDependent", "depthWrite", "blend", "mipmaps", "subjectMatte"] {
         if let Some(value) = meta.get(key) {
@@ -90,7 +94,7 @@ pub fn manifest(source: &str) -> Result<Value> {
     let mesh = kind == "surface";
     ensure!(
         mesh || meta.get("textures").is_none(),
-        "Only a Surface MV Look can declare material textures"
+        "Only a Surface Rekala Look can declare material textures"
     );
     let mut surface = if mesh {
         Some(crate::surface::declare(&mut meta, &mut code)?)

@@ -2,7 +2,7 @@
 //! The caption list edits real text layers. Display the placement's clock
 //! while keeping every edit in the local time of the open source.
 use super::*;
-use mv_studio_2::{
+use rekala_studio::{
     captions::{self, Cue, Edit, Timing},
     scope::Scope,
 };

@@ -73,7 +73,7 @@ pub(super) fn library(ui: &mut Ui, rect: Rect, rows: usize, line: f32, draw: imp
     } else {
         egui::scroll_area::ScrollBarVisibility::VisibleWhenNeeded
     };
-    mv_studio_ui::scroll_body("graph presets")
+    rekala_ui::scroll_body("graph presets")
         .scroll_bar_visibility(visibility)
         .show(&mut sub, draw);
 }

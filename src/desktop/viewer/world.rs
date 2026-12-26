@@ -17,7 +17,7 @@ impl Overlay<'_> {
             .map(|m| m.row.name.as_str())
     }
 }
-use mv_studio_2::{geometry::rotation, skeleton::Joint};
+use rekala_studio::{geometry::rotation, skeleton::Joint};
 #[derive(Clone)]
 pub(super) struct Gizmo {
     joint: Option<Arc<Joint>>,
@@ -102,7 +102,7 @@ impl Gizmo {
     }
 }
 impl App {
-    pub(in crate::desktop) fn focus_plane(&mut self, plane: mv_studio_2::geometry::CanvasPlane) {
+    pub(in crate::desktop) fn focus_plane(&mut self, plane: rekala_studio::geometry::CanvasPlane) {
         let eye = &mut self.e.focus.inspect;
         let dir = plane.down.cross(plane.across).normalize_or_zero();
         let up = -plane.down.normalize_or_zero();

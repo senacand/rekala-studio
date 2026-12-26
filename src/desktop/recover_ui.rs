@@ -102,7 +102,7 @@ impl App {
                     0.,
                     74.,
                     568.,
-                    "MV Studio ran into a problem. Your project is still open.",
+                    "Rekala Studio ran into a problem. Your project is still open.",
                     15.,
                     c.ink,
                 );
@@ -117,7 +117,7 @@ impl App {
                     0.,
                     74.,
                     568.,
-                    "MV Studio ran into a problem opening this view.",
+                    "Rekala Studio ran into a problem opening this view.",
                     15.,
                     c.ink,
                 );
@@ -169,7 +169,7 @@ impl App {
                 ui.scope_builder(
                     egui::UiBuilder::new().max_rect(f.at(9., 229., 550., 119.)),
                     |ui| {
-                        mv_studio_ui::scroll_body("error details")
+                        rekala_ui::scroll_body("error details")
                             .max_height(119.)
                             .show(ui, |ui| {
                                 ui.add(

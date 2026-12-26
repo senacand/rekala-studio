@@ -1,5 +1,5 @@
 [workspace]
-members = ["crates/mv-studio-ui"]
+members = ["crates/rekala-ui"]
 default-members = ["."]
 resolver = "3"
 
@@ -8,21 +8,21 @@ eframe = { version = "=0.37.0", default-features = false, features = ["wgpu", "c
 egui = "=0.37.0"
 
 [package]
-name = "mv-studio-2"
+name = "rekala-studio"
 version = "0.10.0"
 edition = "2024"
 license = "MPL-2.0"
 authors = ["Sena Cahya <senacandrampc@gmail.com>"]
-repository = "https://github.com/senacand/mvstudio"
+repository = "https://github.com/senacand/rekala-studio"
 rust-version = "1.95"
 publish = false
-default-run = "mv-studio-2"
+default-run = "rekala-studio"
 
 [dependencies]
 anyhow = "1"
 eframe = { workspace = true, optional = true }
 egui = { workspace = true, optional = true }
-mv-studio-ui = { path = "crates/mv-studio-ui", optional = true }
+rekala-ui = { path = "crates/rekala-ui", optional = true }
 wgpu = { version = "30", features = ["naga-ir"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["preserve_order"] }
@@ -57,13 +57,13 @@ optional = true
 features = ["spv-in","wgsl-out"]
 
 [[bin]]
-name = "mv-studio-2"
+name = "rekala-studio"
 path = "src/main.rs"
 required-features = ["desktop"]
 
 [features]
 default = ["desktop"]
-desktop = ["mcp", "dep:mv-studio-ui", "dep:eframe", "dep:egui", "dep:rfd", "dep:rodio", "dep:windows-registry"]
+desktop = ["mcp", "dep:rekala-ui", "dep:eframe", "dep:egui", "dep:rfd", "dep:rodio", "dep:windows-registry"]
 mcp = ["dep:base64"]
 shader-tools = ["dep:naga"]
 

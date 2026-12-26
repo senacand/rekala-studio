@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MPL-2.0
-//! Model coordinates follow MV Studio (Y up, forward +Z). glTF mirrors Z at the root.
+//! Model coordinates follow Rekala Studio (Y up, forward +Z). glTF mirrors Z at the root.
 mod sheet;
 use crate::model::*;
 use anyhow::{Context, Result, bail, ensure};

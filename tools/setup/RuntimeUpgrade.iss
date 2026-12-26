@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 // Remove an obsolete module only if this installer knows its exact bytes
-// AND the previous MV Studio installation lists that same file. An old
+// AND the previous Rekala Studio installation lists that same file. An old
 // manifest is evidence of ownership, never a source of paths to remove.
 type
   TRetiredFile = record
@@ -90,13 +90,16 @@ begin
   begin
     Path := RuntimeFile(Folder, I);
     if not FileOrDirExists(Path) then Continue;
-    Result := 'Setup could not verify this file as part of the previous version of MV Studio.' + #13#10 +
+    Result := 'Setup could not verify this file as part of the previous version of Rekala Studio.' + #13#10 +
       Path + #13#10#13#10 + 'Back up the file and move it out of this folder, or choose another installation folder.';
     if (Retired[I].Hash = '-') or not PlainPath(Folder, Path) or not FileExists(Path) then Exit;
     if GetArrayLength(Lines) = 0 then
     begin
       Manifest := AddBackslash(Folder) + 'SHA256SUMS.txt';
-      Exe := AddBackslash(Folder) + 'MV Studio.exe';
+      Exe := AddBackslash(Folder) + 'Rekala Studio.exe';
+      // Existing installations predate the product rename. Keep all manifest,
+      // plain-path and exact retired-file hash checks for both executable names.
+      if not FileOrDirExists(Exe) then Exe := AddBackslash(Folder) + 'MV Studio.exe';
       if not PlainPath(Folder, Exe) or not FileExists(Exe) or
          not PlainPath(Folder, Manifest) or not FileSize64(Manifest, Size) or
          (Size > 8388608) or not LoadStringsFromFile(Manifest, Lines) then Exit;
@@ -155,11 +158,11 @@ begin
     begin
       Path := RuntimeFile(Folder, I);
       if not FileExists(Path) then Continue;
-      Backup := Path + '.mvstudio-' + GetDateTimeString('yyyymmddhhnnsszzz', '-', ':') + '.bak';
+      Backup := Path + '.rekala-' + GetDateTimeString('yyyymmddhhnnsszzz', '-', ':') + '.bak';
       if not PlainPath(Folder, Path) or FileOrDirExists(Backup) then
         RaiseException('Setup could not safely back up ' + Path);
       if not RenameFile(Path, Backup) then
-        RaiseException('Close MV Studio and try the update again. Setup could not move ' + Path);
+        RaiseException('Close Rekala Studio and try the update again. Setup could not move ' + Path);
       Retired[I].Backup := Backup;
       if not PlainPath(Folder, Backup) or (CompareText(GetSHA256OfFile(Backup), Retired[I].Hash) <> 0) then
         RaiseException('A file changed during setup. Try the update again. ' + Path);

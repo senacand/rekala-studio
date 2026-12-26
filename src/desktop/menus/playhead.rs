@@ -2,7 +2,7 @@
 //! The Timeline and layer menus share actions and eligibility. Keep unavailable
 //! entries visible in the main menu and omit them from compact context menus.
 use super::*;
-pub(super) use mv_studio_2::timeline::PlayheadEdits;
+pub(super) use rekala_studio::timeline::PlayheadEdits;
 
 impl App {
     pub(super) fn playhead_edits(&self) -> PlayheadEdits {

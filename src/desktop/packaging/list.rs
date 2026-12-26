@@ -175,7 +175,7 @@ impl Sheet {
             let mut rows = ui.new_child(egui::UiBuilder::new().max_rect(list));
             rows.set_clip_rect(list);
             rows.spacing_mut().item_spacing.y = 1.;
-            let mut area_rows = mv_studio_ui::scroll_body(("package items", self.list.tab));
+            let mut area_rows = rekala_ui::scroll_body(("package items", self.list.tab));
             if reveal {
                 let y = (self.list.cursor as f32 * 34. - list.height() * 0.5).max(0.);
                 area_rows = area_rows.vertical_scroll_offset(y);

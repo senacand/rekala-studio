@@ -4,7 +4,7 @@
 //! when it opens so another client's selection can't redirect an edit.
 use super::graph::diamond;
 use super::*;
-use mv_studio_2::keyframes::KeyEdit;
+use rekala_studio::keyframes::KeyEdit;
 
 pub(super) struct Curve {
     source: String,

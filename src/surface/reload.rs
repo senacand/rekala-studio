@@ -12,7 +12,7 @@ fn keep_values<T>(data: &mut BTreeMap<String, T>, pairs: &Correspondence<'_>) ->
             .iter()
             .find(|(from, _)| from.id == id)
             .with_context(|| {
-                format!("Keep input {id}, its type and options, or import the changed MV Look separately")
+                format!("Keep input {id}, its type and options, or import the changed Rekala Look separately")
             })?;
         out.insert(to.id.clone(), value);
     }

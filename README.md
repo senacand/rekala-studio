@@ -1,20 +1,22 @@
-# MV Studio
+# Rekala Studio
 
 A standalone video editor with a 2D canvas, a 3D workspace and a shared timeline. The editor and renderer run in Rust. The desktop UI uses egui, and wgpu renders both the live view and exported frames.
 
-**MV Studio 0.10.0 · Windows x64**
+**Rekala Studio 0.10.0 · Windows x64**
 
 [Build from source](#build-from-this-checkout) · [Windows builds and releases](docs/releases.md) · [Media tools](tools/media/README.md) · [Developer documentation](docs/architecture.md) · [0.10.0 notes](docs/build-0.10.0.md) · [License](#license)
 
-![MV Studio with the REWIND title selected on the 2D canvas, the Effects gallery on the left, text controls on the right and animation keyframes below](docs/images/mv-studio-editor.png)
+![Rekala Studio with the REWIND title selected on the 2D canvas, the Effects gallery on the left, text controls on the right and animation keyframes below](docs/images/rekala-studio-editor.png)
 
 ## Run the app
 
 1. Open an installed or extracted Windows build. For a source checkout, start with the [build instructions](#build-from-this-checkout).
-2. Run **MV Studio.exe**. Choose **New project** for an empty timeline or **Open project** for an existing project folder.
+2. Run **Rekala Studio.exe**. Choose **New project** for an empty timeline or **Open project** for an existing project folder.
 3. The offline manual is in `Guide/index.html`. The optional Unity exporter is in `SDK`.
 
-To edit with an agent, open the project, choose **Connect MCP**, and copy the local stdio configuration into your client. Give the agent the included `Skills/mv-studio` folder. It contains the command reference, project and Scene examples, and templates for GPU effects. The tools act on the running editor. Confirm the path and the `wgpu` backend in `get_context` before editing.
+**Opening an older project** — Choose its folder as usual. Rekala Studio saves existing `.mvstudio` projects in place and creates new projects as `.rekala`. You can import older packages, scenes, materials, bitmap fonts and Looks without renaming them. If you use MCP, copy the current configuration from **Connect MCP** after upgrading.
+
+To edit with an agent, open the project, choose **Connect MCP**, and copy the local stdio configuration into your client. Give the agent the included `Skills/rekala-studio` folder. It contains the command reference, project and Scene examples, and templates for GPU effects. The tools act on the running editor. Confirm the path and the `wgpu` backend in `get_context` before editing.
 
 A project may contain executable Python. Only enable scripts you trust. Approval applies to the open session. The worker has the current user’s permissions.
 
@@ -22,18 +24,18 @@ A project may contain executable Python. Only enable scripts you trust. Approval
 
 Create a material under **Assets → Create → Material**. Select a model and use its **Materials** tab to assign the asset by slot. Edit shared values on the material itself or add keyframes under **This slot only** on a placement.
 
-For an agent, start with `get_context` and `inspect_materials`. Include the Surface MV Look, images, material definitions, Sets, Scenes and slot overrides in one `compose_project` document. The [material reference](skills/mv-studio/references/surfaces.md) includes a [runnable example](skills/mv-studio/examples/materials/preview.py).
+For an agent, start with `get_context` and `inspect_materials`. Include the Surface Rekala Look, images, material definitions, Sets, Scenes and slot overrides in one `compose_project` document. The [material reference](skills/rekala-studio/references/surfaces.md) includes a [runnable example](skills/rekala-studio/examples/materials/preview.py).
 
 ## Contributing
 
 Open the checkout at this folder when using a coding agent. [AGENTS.md](AGENTS.md) lists the development rules and links to the [UI checklist](.agents/ui-kit.md), [integration notes](.agents/development.md) and [test commands](.agents/verification.md).
 
-Start with [How MV Studio fits together](docs/architecture.md). It traces a timeline edit through the desktop and MCP, explains which state belongs in the project and shows where to extend panels, commands and tests.
+Start with [How Rekala Studio fits together](docs/architecture.md). It traces a timeline edit through the desktop and MCP, explains which state belongs in the project and shows where to extend panels, commands and tests.
 
 For UI work, start with the [design system](docs/design-system.md). Run the live component gallery independently of the editor. It uses the same theme, widgets and icons as the desktop.
 
 ```powershell
-.\studio.ps1 run --locked -p mv-studio-ui --example gallery
+.\studio.ps1 run --locked -p rekala-ui --example gallery
 ```
 
 ## Build from this checkout
@@ -41,8 +43,8 @@ For UI work, start with the [design system](docs/design-system.md). Run the live
 Use **Windows x64**, PowerShell 7, Git, [Rust](https://rustup.rs/) 1.95 or newer with the MSVC toolchain, Visual Studio C++ Build Tools and a Windows SDK. The desktop needs a Direct3D 12 or Vulkan driver. The build helper uses Cargo on your `PATH` unless you have a local Rust toolchain under `.tools`.
 
 ```powershell
-git clone https://github.com/senacand/mvstudio.git
-Set-Location mvstudio
+git clone https://github.com/senacand/rekala-studio.git
+Set-Location rekala
 .\studio.ps1 run --locked
 ```
 
@@ -69,7 +71,7 @@ To enable shader conversion, run these commands.
 
 ```powershell
 .\tools\setup_dev.ps1 -WithDxc
-.\studio.ps1 build --locked --features shader-tools --bin mv-studio-2 --example validate_shader
+.\studio.ps1 build --locked --features shader-tools --bin rekala-studio --example validate_shader
 ```
 
 This adds the verified [Microsoft DirectX Shader Compiler](https://github.com/microsoft/DirectXShaderCompiler/releases/tag/v1.10.2611) under `.tools/dxc`. The editor also accepts an absolute `DXC` environment variable for development. The Windows packager uses the local compiler, libraries and notices.
@@ -82,7 +84,7 @@ Run `.\tools\check_architecture.ps1 -WithBridge` to check the component library,
 
 ```powershell
 .\studio.ps1 test --locked
-.\studio.ps1 test --locked -p mv-studio-ui
+.\studio.ps1 test --locked -p rekala-ui
 .\studio.ps1 fmt --all '--' --check
 .\studio.ps1 clippy --locked --all-targets --features shader-tools '--' '-Dwarnings'
 ```
@@ -91,11 +93,11 @@ See [Parity checks](docs/parity.md) for the GPU tests, desktop exercises, visual
 
 ### Assemble a Windows build
 
-Run these commands in the Windows checkout. First [prepare a media kit](tools/media/README.md) at `.tools/media-kit.zip`. You can build it from the scripts here without an older copy of MV Studio. Keep Cargo and Git on `PATH`. The optional Creator SDK archive is only needed if you want the importable Unity package.
+Run these commands in the Windows checkout. First [prepare a media kit](tools/media/README.md) at `.tools/media-kit.zip`. You can build it from the scripts here without an older copy of Rekala Studio. Keep Cargo and Git on `PATH`. The optional Creator SDK archive is only needed if you want the importable Unity package.
 
 ```powershell
 .\tools\setup_dev.ps1 -WithDxc
-.\studio.ps1 build --locked --release --features shader-tools --bin mv-studio-2 --example validate_shader
+.\studio.ps1 build --locked --release --features shader-tools --bin rekala-studio --example validate_shader
 .\Runtime\python.exe -I -B -X utf8 tools\bundle.py --name "My local build"
 ```
 
@@ -113,7 +115,7 @@ $compiler = Read-Host "Full path to the reviewed Inno Setup 7.1.1 x64 ISCC.exe"
 .\tools\verify_setup.ps1 -Release dist\Windows-local
 ```
 
-The default install path is `%LOCALAPPDATA%\Programs\MV Studio`. Updates reuse the existing installation folder. The Start menu and desktop shortcuts use **MV Studio**.
+The default install path is `%LOCALAPPDATA%\Programs\Rekala Studio`. Updates reuse the existing installation folder. The Start menu and desktop shortcuts use **Rekala Studio**.
 
 Run the verification script only on a build you created here. It starts Setup in its extraction check, compares every file with the ZIP manifest and exits before installation. It does not test the installation wizard, shortcuts or uninstall process.
 
@@ -121,7 +123,7 @@ Run the verification script only on a build you created here. It starts Setup in
 
 | Area | Start here |
 | --- | --- |
-| [Controls, icons, type and color roles](docs/design-system.md) | `crates/mv-studio-ui/src`, `crates/mv-studio-ui/examples/gallery.rs` |
+| [Controls, icons, type and color roles](docs/design-system.md) | `crates/rekala-ui/src`, `crates/rekala-ui/examples/gallery.rs` |
 | Desktop screens, commands and selection | `src/desktop` |
 | Shared document, edits and undo | `src/model.rs`, `src/editor.rs`, `src/project_io.rs` |
 | Declarative Scene and project operations | `src/documents` |
@@ -130,10 +132,10 @@ Run the verification script only on a build you created here. It starts Setup in
 | Timeline, keys and retiming | `src/timeline.rs`, `src/keyframes.rs`, `src/retime.rs` |
 | Playback, monitoring and cache | `src/desktop/preview.rs`, `src/desktop/sound`, `src/media.rs` |
 | Audio mix and export | `src/audio.rs`, `src/export.rs`, `src/encode.rs` |
-| Agent skill and offline manual | `skills/mv-studio`, `docs/guide` |
+| Agent skill and offline manual | `skills/rekala-studio`, `docs/guide` |
 
 Keep project operations in the shared editing code so UI and MCP edits follow the same validation, time mapping and undo rules. Workspace state such as monitor volume, 3D inspection angles and library filters belongs outside the exported composition.
 
 ## License
 
-Copyright © 2026 Sena Cahya. MV Studio’s own source is licensed under the [Mozilla Public License 2.0](LICENSE). See [licensing and third-party notices](NOTICE.md) for exceptions. The independent FFmpeg and ffprobe programs in the Windows package have their own [GPL terms and corresponding source](tools/media/README.md#distribution).
+Copyright © 2026 Sena Cahya. Rekala Studio’s own source is licensed under the [Mozilla Public License 2.0](LICENSE). See [licensing and third-party notices](NOTICE.md) for exceptions. The independent FFmpeg and ffprobe programs in the Windows package have their own [GPL terms and corresponding source](tools/media/README.md#distribution).

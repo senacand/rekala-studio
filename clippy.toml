@@ -1,4 +1,4 @@
-# The application consumes mv-studio-ui. Only the kit builds native controls.
+# The application consumes rekala-ui. Only the kit builds native controls.
 # Core, tests and build scripts can compile without egui, hence allow-invalid.
 # Keep entries in step with egui upgrades. See .agents/ui-kit.md.
 disallowed-methods = [

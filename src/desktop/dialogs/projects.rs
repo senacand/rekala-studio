@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 //! Projects are folders. File selection is reserved for ambiguous folders.
 use super::*;
-use mv_studio_2::project_io::project_target;
+use rekala_studio::project_io::project_target;
 use std::time::SystemTime;
 
 pub(in crate::desktop) struct Create {
@@ -277,7 +277,7 @@ impl Picker {
         }
         let mut sub = ui.new_child(egui::UiBuilder::new().max_rect(body));
         sub.spacing_mut().item_spacing = Vec2::ZERO;
-        mv_studio_ui::scroll_body("project choices").show(&mut sub, |ui| {
+        rekala_ui::scroll_body("project choices").show(&mut sub, |ui| {
             for (i, row) in rows.iter().enumerate() {
                 let r = ui
                     .allocate_exact_size(vec2(ui.available_width(), 42.), Sense::hover())

@@ -40,9 +40,9 @@ macro_rules! collection {
             hint: $hint,
             cover: include_bytes!(concat!("../assets/packs/", $id, ".png")),
             recipes: [
-                include_str!(concat!("../assets/packs/", $id, ".mvscene")),
-                include_str!(concat!("../assets/packs/", $id, "-square.mvscene")),
-                include_str!(concat!("../assets/packs/", $id, "-tall.mvscene")),
+                include_str!(concat!("../assets/packs/", $id, ".rekalascene")),
+                include_str!(concat!("../assets/packs/", $id, "-square.rekalascene")),
+                include_str!(concat!("../assets/packs/", $id, "-tall.rekalascene")),
             ],
         }
     };
@@ -137,7 +137,7 @@ impl Project {
                 builtin
                     .as_ref()
                     .or_else(|| self.asset(id))
-                    .context("Choose a built-in material or imported MV Look")?,
+                    .context("Choose a built-in material or imported Rekala Look")?,
             )
         };
         l.set_material(asset)
@@ -594,7 +594,7 @@ pub(crate) fn swatch(lib: &Catalog, code: &str, tick: i32) -> Result<(Project, S
     }
     request.target = &target;
     if kind == "type" {
-        request.content = "MV";
+        request.content = "Aa";
     }
     let id = insert(&mut p, &mut focus, lib, &request)?;
     if code == "pack_voiceNote" {

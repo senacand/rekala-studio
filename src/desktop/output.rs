@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 use super::*;
-use mv_studio_2::{
+use rekala_studio::{
     animation::Rate,
     captions,
     export::{Progress, Replacement, Spec},
@@ -244,7 +244,7 @@ impl Subtitles {
             &mut self.nested,
         );
         if let Some([a, b]) = e.focus.range {
-            let offset = mv_studio_2::scope::Scope::current(e).map_or(0, |q| q.origin);
+            let offset = rekala_studio::scope::Scope::current(e).map_or(0, |q| q.origin);
             let (a, b) = (a.saturating_add(offset), b.saturating_add(offset));
             f.kit.checkbox(
                 ui,
@@ -266,7 +266,7 @@ impl Subtitles {
     }
     pub(super) fn save(&self, e: &mut Editor) -> Result<bool> {
         let sc = e.scene()?;
-        let scope = mv_studio_2::scope::Scope::current(e)?;
+        let scope = rekala_studio::scope::Scope::current(e)?;
         let all = [scope.local(scope.first), scope.local(scope.last)];
         let [a, b] = if self.range {
             e.focus.range.unwrap_or(all)
@@ -297,7 +297,7 @@ impl Subtitles {
         e.note = format!(
             "Exported {} captions  ·  {}",
             cues.len(),
-            mv_studio_2::project_io::display_path(&path)
+            rekala_studio::project_io::display_path(&path)
         );
         Ok(true)
     }

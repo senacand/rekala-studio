@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MPL-2.0
-"""MV Look migration tool. Run explicitly on your own Studio 1 HLSL sources.
+"""Rekala Look migration tool. Run explicitly on your own Studio 1 HLSL sources.
 
 This compiler never mounts an AssetBundle. It compiles the portable Studio
 shader contract and passes the output through the same validator as the
@@ -149,7 +149,7 @@ def build(args,file):
         else:
             meta,key=parse(file)
         if args.manifest:
-            ensure(args.expected.get(file)==key, "The MV Look changed. Reload this asset before converting.")
+            ensure(args.expected.get(file)==key, "The Rekala Look changed. Reload this asset before converting.")
         if meta['kind']=='unity':return 'material'
         ensure(len(meta['materials'])==1,'Only single-pass shaders can use this converter')
         if args.shader:
@@ -159,7 +159,7 @@ def build(args,file):
             shader=below(args.source,path.with_suffix('.shader'))
         source,vertex=setup(read(shader),meta)
         dest=args.output/(key+'.json')
-        with tempfile.TemporaryDirectory(prefix='mvlook-',dir=args.output) as tmp:
+        with tempfile.TemporaryDirectory(prefix='rekalalook-',dir=args.output) as tmp:
             tmp=Path(tmp)
             hlsl=tmp/'main.hlsl';hlsl.write_text(source,encoding='utf-8')
             for stage in (['vs','fs'] if vertex else ['fs']):
@@ -173,11 +173,11 @@ def build(args,file):
             meta['portable']=1
             tmpfile=tmp/'ready.json'
             tmpfile.write_text(json.dumps(meta,ensure_ascii=False),encoding='utf-8')
-            ensure(tmpfile.stat().st_size<=2*1024*1024,'Compiled MV Look exceeds the loading limit')
+            ensure(tmpfile.stat().st_size<=2*1024*1024,'Compiled Rekala Look exceeds the loading limit')
             if args.save:
                 # Keep source and destination separate, even on case-insensitive filesystems.
-                ensure(args.save.suffix.lower()=='.mvlook','Use the .mvlook extension')
-                ensure(args.save.resolve()!=file.resolve(),'Choose a new filename for the portable MV Look')
+                ensure(args.save.suffix.lower()=='.rekalalook','Use the .rekalalook extension')
+                ensure(args.save.resolve()!=file.resolve(),'Choose a new filename for the portable Rekala Look')
                 with args.save.open('xb') as out:out.write(tmpfile.read_bytes())
             else:
                 tmpfile.replace(dest)
@@ -186,9 +186,9 @@ def build(args,file):
         print(file.name,ex);return 'error'
 def main():
     p=argparse.ArgumentParser(description=__doc__)
-    p.add_argument('project',type=Path,help='Project folder, legacy .mvlook, or SDK .mvlook.json')
-    p.add_argument('--shader',type=Path,help='Single source file for the supplied MV Look')
-    p.add_argument('--save',type=Path,help='Write a standalone portable .mvlook (new file)')
+    p.add_argument('project',type=Path,help='Project folder, legacy .mvlook, or SDK .rekalalook.json')
+    p.add_argument('--shader',type=Path,help='Single source file for the supplied Rekala Look')
+    p.add_argument('--save',type=Path,help='Write a standalone portable .rekalalook (new file)')
     p.add_argument('--output',type=Path,help='Folder for the compiled copies. Defaults to the project cache.')
     p.add_argument('--dxc',default=os.getenv('DXC') or shutil.which('dxc'))
     p.add_argument('--validate',type=Path,default=ROOT/'target/debug/examples'/('validate_shader.exe' if os.name=='nt' else 'validate_shader'))
@@ -198,17 +198,17 @@ def main():
     ensure(args.dxc and args.validate.is_file(),'Build the shader-tools validator and set DXC')
     if args.project.is_file():
         ensure(args.shader and args.shader.is_file(),'Supply the original SDK shader with --shader')
-        ensure(args.save or args.output,'Use --save for a new MV Look, or --output for a shader cache')
+        ensure(args.save or args.output,'Use --save for a new Rekala Look, or --output for a shader cache')
         args.output=(args.output or args.save.parent).resolve()
         args.output.mkdir(exist_ok=True,parents=True)
         state=build(args,args.project)
         if state=='material':print('This Unity material set needs the original textures and material settings.')
         if state=='compiled':print('Compiled',args.save or args.output)
         return int(state!='compiled')
-    ensure(not args.shader and not args.save,'Use --shader with an individual MV Look file')
+    ensure(not args.shader and not args.save,'Use --shader with an individual Rekala Look file')
     args.source=(args.project/'Source/Materials').resolve(strict=True)
     ensure(args.source.is_relative_to(args.project),'The material directory is outside this project')
-    args.output=(args.output or args.project/'.mvstudio'/'wgpu').resolve()
+    args.output=(args.output or args.project/'.rekala'/'wgpu').resolve()
     args.output.mkdir(exist_ok=True,parents=True)
     if args.manifest:
         args.expected={}
@@ -216,11 +216,11 @@ def main():
         ensure(isinstance(entries,list) and 0<len(entries)<=512,'Invalid file list')
         for key,path in entries:
             f=below(args.project,path)
-            ensure(f.suffix.lower()=='.mvlook' and re.fullmatch('[a-f0-9]{64}',key),'Invalid MV Look path or hash')
+            ensure(f.suffix.lower() in ('.rekalalook', '.mvlook') and re.fullmatch('[a-f0-9]{64}',key),'Invalid Rekala Look path or hash')
             args.expected[f]=key
         files=sorted(args.expected)
     else:
-        files=sorted((args.project/'Assets').rglob('*.mvlook'))
+        files=sorted(f for f in (args.project/'Assets').rglob('*') if f.is_file() and f.suffix.lower() in ('.rekalalook', '.mvlook'))
     def legacy(file):
         with file.open('rb') as source:return source.read(4)==b'MVL1'
     files=[f for f in files if f.resolve().is_relative_to(args.project) and legacy(f)]

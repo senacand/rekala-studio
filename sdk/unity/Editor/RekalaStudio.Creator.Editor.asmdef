@@ -1,0 +1,9 @@
+{
+    "name": "RekalaStudio.Creator.Editor",
+    "rootNamespace": "RekalaStudio.Creator",
+    "includePlatforms": [
+        "Editor"
+    ],
+    "autoReferenced": true,
+    "allowUnsafeCode": false
+}

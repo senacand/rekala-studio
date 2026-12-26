@@ -84,7 +84,7 @@ pub(super) fn handle(e: &mut Editor, a: &Value) -> Result<Value> {
         "edit_text_style" => "Text style",
         "apply_grade" => "Color grade",
         "set_font" => "Font",
-        "set_material" => "MV Look",
+        "set_material" => "Rekala Look",
         _ => "Motion preset",
     };
     e.edit(label, |p, f, lib| {

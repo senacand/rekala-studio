@@ -1,6 +1,6 @@
-# How MV Studio fits together
+# How Rekala Studio fits together
 
-MV Studio uses an **immediate-mode desktop UI over a shared editing library**. The desktop and the MCP adapter both call the library. A project can be edited, validated and rendered without starting a window.
+Rekala Studio uses an **immediate-mode desktop UI over a shared editing library**. The desktop and the MCP adapter both call the library. A project can be edited, validated and rendered without starting a window.
 
 If you are fixing an edit, start with the [worked example](#follow-a-trim). For a new control, start with the [design system and gallery](design-system.md). For a new screen or command, see [extending the editor](#extending-the-editor).
 
@@ -21,7 +21,7 @@ The project plays the part of a model. The desktop and MCP each translate input 
 
 Keep that design. A video editor already has several useful copies of a value, including the original key, an in-progress drag and a frame that is still being rendered. A separate observable copy for each widget would give the editor another value to reconcile on seek, undo and external edits. For a complex panel, borrow the data needed for this frame, as the [material slot Inspector](../src/desktop/inspector/surfaces/instance.rs) does.
 
-Explicit actions borrow an idea from the [model, update and view pattern](https://book.iced.rs/architecture.html). MV Studio applies many edits synchronously. During a drag the UI can sample the pointer and request a new preview in the same frame. There is no global event queue that every pointer movement needs to pass through.
+Explicit actions borrow an idea from the [model, update and view pattern](https://book.iced.rs/architecture.html). Rekala Studio applies many edits synchronously. During a drag the UI can sample the pointer and request a new preview in the same frame. There is no global event queue that every pointer movement needs to pass through.
 
 ## Follow a trim
 
@@ -44,7 +44,7 @@ The three paths below share the rules for moving the cut, preserving source time
 
 ## The desktop component boundary
 
-The [component library](../crates/mv-studio-ui/src/lib.rs) is a separate Cargo package. The desktop and the standalone gallery depend on it. Components receive values, draw with egui and return a response or a typed choice. They have no access to the open project, filesystem, MCP server or application renderer. A desktop adapter in [kit.rs](../src/desktop/kit.rs) supplies domain-specific colors and icons.
+The [component library](../crates/rekala-ui/src/lib.rs) is a separate Cargo package. The desktop and the standalone gallery depend on it. Components receive values, draw with egui and return a response or a typed choice. They have no access to the open project, filesystem, MCP server or application renderer. A desktop adapter in [kit.rs](../src/desktop/kit.rs) supplies domain-specific colors and icons.
 
 Use the kit for all desktop UI. If a control could work in a different screen, put it in the kit from the start. Keep feature-specific behavior with its domain owner. [Clippy checks](../clippy.toml) catch direct construction of standard controls in application code. The [review checklist](../.agents/ui-kit.md) covers the design decisions a lint cannot make.
 
@@ -74,7 +74,7 @@ A submenu keeps its parent entries, search and scroll position. Use the [popup c
 | Viewport tool | [Transform and layout](../src/viewport.rs) and [tool keys](../src/viewport/workspace.rs) | Compare toolbar order, keyboard selection and MCP for a camera, a light and a mesh. |
 | New layer type | [Kind and Family](../src/construct/kinds.rs) and [Add menu](../src/desktop/menus/add.rs) | Include its stable ID in `ALL`. Verify creation, serialization, rendering, picking and whether the type is legal in a Set. |
 
-Draw a tab strip with [segments](../crates/mv-studio-ui/src/segments.rs). Use [ToolRow](../crates/mv-studio-ui/src/tool_row.rs) when a toolbar needs space reserved on the right. Use [Kit](../crates/mv-studio-ui/src/lib.rs) for colors, icons and common controls. If you add a row with a variable height, have [sections](../src/desktop/inspector/sections.rs) measure and draw from the same list. Otherwise the last row can become unreachable after a resize.
+Draw a tab strip with [segments](../crates/rekala-ui/src/segments.rs). Use [ToolRow](../crates/rekala-ui/src/tool_row.rs) when a toolbar needs space reserved on the right. Use [Kit](../crates/rekala-ui/src/lib.rs) for colors, icons and common controls. If you add a row with a variable height, have [sections](../src/desktop/inspector/sections.rs) measure and draw from the same list. Otherwise the last row can become unreachable after a resize.
 
 Keep transient state beside the panel that owns it. A selection or a shader input can change while a picker is open. Store IDs for commands that survive the frame and recheck that their targets still exist when invoked. [Target](../src/desktop/inspector/surfaces.rs) captures a source, layer and material slot. The current pointer position and current selection can both change without retargeting that command.
 
@@ -84,11 +84,11 @@ Keep transient state beside the panel that owns it. A selection or a shader inpu
 2. For a new operation, add its wire name, access class and clock to [the registry](../src/mcp/operations.rs). `Guarded` requires a fresh project context and matching revision. [Session::call](../src/mcp/mod.rs) rejects guarded writes during a drag and consumes the context after a successful guarded operation.
 3. Select the clock deliberately. `Handler` leaves timing with the handler, `Frame` translates frame and key times, and `Range` also translates inclusive first and last frames. Test a trimmed placement of a nested Scene with a nonzero offset.
 4. Add the handler to [dispatch](../src/mcp/dispatch.rs). Validate arguments before changing state. Use the same project operation as the desktop. Keep details of egui widgets and keyboard focus out of the wire protocol.
-5. Update the [stdio bridge](../tools/bridge/mvstudio_mcp.py), [bridge tests](../tools/bridge/test_bridge.py) and [agent skill](../skills/mv-studio/SKILL.md). The contract check compares the version, operation names, access policy and supported import formats. It cannot establish that every argument does what the client expects. Exercise the public call on a disposable project and review the resulting frames.
+5. Update the [stdio bridge](../tools/bridge/rekala_mcp.py), [bridge tests](../tools/bridge/test_bridge.py) and [agent skill](../skills/rekala-studio/SKILL.md). The contract check compares the version, operation names, access policy and supported import formats. It cannot establish that every argument does what the client expects. Exercise the public call on a disposable project and review the resulting frames.
 
 ### MCP files and user decisions
 
-The [private mailbox](../src/link/mailbox.rs) and [stdio adapter](../tools/bridge/mvstudio_mcp.py) derive the same folder name from the canonical project path. On Windows it lives under `%LOCALAPPDATA%\MV Studio MCP`. A lease prevents two editors on the same account from owning that connection. Other processes running as that account are inside the trust boundary. A revision check protects the user from stale edits. It cannot authenticate a client.
+The [private mailbox](../src/link/mailbox.rs) and [stdio adapter](../tools/bridge/rekala_mcp.py) derive the same folder name from the canonical project path. On Windows it lives under `%LOCALAPPDATA%\Rekala Studio MCP`. A lease prevents two editors on the same account from owning that connection. Other processes running as that account are inside the trust boundary. A revision check protects the user from stale edits. It cannot authenticate a client.
 
 Review images, requested WAV files and workspace captures use a checked `reviews` subfolder in that account. This keeps drafts out of a shared project. [Temporary files](../src/mcp/review/files.rs) belong to review records. Closing the link or evicting the review triggers best-effort cleanup. [Workspace captures](../src/desktop/connect.rs) are explicit saves. They remain available at the returned path.
 
@@ -118,7 +118,7 @@ Choose the [lighting pass](../src/render/pipeline/lighting.rs) from the material
 
 Project titles and review images share text layout. Buttons and menus belong to the desktop [design system](design-system.md). Keep editor chrome out of exported frames.
 
-* For a missing family in the font picker, start at [device_fonts](../src/appearance.rs). The catalog indexes system fonts and the bundled face. A project font goes through [media import](../src/media.rs) and the renderer's [face reader](../src/render/typography/faces.rs). Import and reopen enforce the same size limit of 64 MiB per outline font. The [bitmap font reader](../src/render/typography/bitmap.rs) handles `.mvfont` separately.
+* For a missing family in the font picker, start at [device_fonts](../src/appearance.rs). The catalog indexes system fonts and the bundled face. A project font goes through [media import](../src/media.rs) and the renderer's [face reader](../src/render/typography/faces.rs). Import and reopen enforce the same size limit of 64 MiB per outline font. The [bitmap font reader](../src/render/typography/bitmap.rs) handles `.rekalafont` separately.
 * For spacing, wrapping or a reveal that splits a glyph cluster, check [layout](../src/render/typography/layout.rs) and the shaped runs from the face reader. For a weight or outline that looks wrong, compare the variation coordinates with [coverage](../src/render/typography/coverage.rs). The atlas can reuse a glyph mask when only the fill changes.
 * For missing characters in an agent review, check [review labels](../src/mcp/review/labels.rs). They use the renderer's fallback fonts and fit the heading and timestamps into the sheet margins. Test a long name on the narrowest tile. The sampled image must be unchanged.
 

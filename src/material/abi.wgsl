@@ -1,5 +1,5 @@
 
-// MV Look ABI 1. Shader code sees a top-left UV origin and premultiplied RGBA.
+// Rekala Look ABI 1. Shader code sees a top-left UV origin and premultiplied RGBA.
 struct Look {
   size:vec4f, clock:vec4f, eye:vec4f, tint:vec4f,
   lens:mat4x4f, unproject:mat4x4f, world:mat4x4f, layer:mat4x4f, inverse:mat4x4f,

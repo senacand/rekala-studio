@@ -114,7 +114,7 @@ impl App {
                     add(&asset, "Built-in");
                 }
             }
-            choices.push(Entry::new(Icon::Import, "Import MV Look…", Action::Import));
+            choices.push(Entry::new(Icon::Import, "Import Rekala Look…", Action::Import));
             self.show_menu("Material", field.left_bottom(), choices);
         }
         width

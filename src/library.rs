@@ -224,7 +224,7 @@ impl Project {
         let old = self.asset(id).context("Asset not found")?;
         ensure!(
             s(old, "kind") != "material",
-            "Edit the material in the Inspector. Use Import to add a changed .mvmat as a new material."
+            "Edit the material in the Inspector. Use Import to add a changed .rekalamat as a new material."
         );
         let path = resolve(root, s(old, "path"))?;
         let mut updated = media::analyze(&path)?;
@@ -286,7 +286,7 @@ impl Project {
             "Choose a valid file name"
         );
         let text = crate::material::portable::template(kind)?;
-        self.create_source(root, title, "Looks", "mvlook", text.as_bytes())
+        self.create_source(root, title, "Looks", "rekalalook", text.as_bytes())
     }
     fn create_source(
         &mut self,

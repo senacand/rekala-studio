@@ -4,7 +4,7 @@
 use super::{Binding, Chord, Endpoint, Scope};
 use crate::desktop::{Action::*, NoteAction, Tab, timing::Command as Time};
 use eframe::egui::Key;
-use mv_studio_2::{construct::kinds, timeline::Edge, viewport::TOOL_KEYS};
+use rekala_studio::{construct::kinds, timeline::Edge, viewport::TOOL_KEYS};
 use std::sync::LazyLock;
 
 pub(super) static BINDINGS: LazyLock<Vec<Binding>> = LazyLock::new(|| {
@@ -154,7 +154,7 @@ pub(super) static BINDINGS: LazyLock<Vec<Binding>> = LazyLock::new(|| {
                 Binding::new(
                     "3D",
                     C::plain(k),
-                    mv_studio_2::viewport::default_tool_hint(slot),
+                    rekala_studio::viewport::default_tool_hint(slot),
                     Endpoint::Tool(slot),
                 )
                 .when(Scope::World),

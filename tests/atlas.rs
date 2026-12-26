@@ -3,7 +3,7 @@
 //! shapes so accidental outline dilation or missing timing is easy to detect.
 use anyhow::{Context, Result, ensure};
 use image::{ImageFormat, Rgba, RgbaImage};
-use mv_studio_2::{
+use rekala_studio::{
     gpu::Gpu,
     model::*,
     render::{Renderer, View},
@@ -28,10 +28,21 @@ fn page() -> Result<Vec<u8>> {
 }
 
 #[test]
+fn bitmap_font_extensions_use_the_same_decoder() -> Result<()> {
+    let dir = tempfile::tempdir()?;
+    for file in ["atlas.rekalafont", "atlas.MVFONT"] {
+        let path = dir.path().join(file);
+        std::fs::write(&path, page()?)?;
+        assert_eq!(rekala_studio::media::analyze(&path)?["kind"], "font");
+    }
+    Ok(())
+}
+
+#[test]
 #[ignore = "Requires a hardware adapter"]
 fn bitmap_uses_ink_embedded_border_highlight_and_pen_order() -> Result<()> {
     let root = tempfile::tempdir()?;
-    let file = "type.mvfont";
+    let file = "type.rekalafont";
     std::fs::write(root.path().join(file), page()?)?;
     let lib = Catalog::load()?;
     let mut doc = Project::blank("Lettering");

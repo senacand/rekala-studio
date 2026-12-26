@@ -2,7 +2,7 @@
 //! Library rows come from a frozen project view. Search and range selection
 //! operate on this same ordered list. Only materialize cards in the viewport.
 use super::*;
-use mv_studio_2::folders::Collection;
+use rekala_studio::folders::Collection;
 mod card;
 mod menu;
 mod metadata;
@@ -201,7 +201,7 @@ impl App {
             )),
             Tab::Scripts => Some((
                 "No scripts yet",
-                "Create a Python script or import a script or MV Look. Review it before enabling.",
+                "Create a Python script or import a script or Rekala Look. Review it before enabling.",
             )),
             Tab::Sets => Some((
                 "No Sets yet",

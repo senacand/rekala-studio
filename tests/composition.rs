@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 use anyhow::{Context, Result};
-use mv_studio_2::{
+use rekala_studio::{
     animation::Key,
     audio::{mix_mut, settings},
     editor::Editor,
@@ -99,7 +99,7 @@ fn shared_set_and_independent_copy() -> Result<()> {
 #[test]
 fn key_multiedit_rolls_back_conflicts_and_preserves_easing() -> Result<()> {
     let mut e = Editor::empty(Arc::new(Catalog::load()?));
-    e.file = Some("test.mvstudio".into());
+    e.file = Some("test.rekala".into());
     e.add_source("Animated", false, 180)?;
     let id = e.add("cube", "Block", "", "", 0)?;
     e.edit("Keys", |p, f, _| {
@@ -145,13 +145,13 @@ fn key_multiedit_rolls_back_conflicts_and_preserves_easing() -> Result<()> {
 
 #[test]
 fn picture_audio_and_back_share_the_trimmed_placement_clock() -> Result<()> {
-    use mv_studio_2::{
+    use rekala_studio::{
         audio::playback_origin,
         scope::{Scope, outer_frame},
     };
     let lib = Arc::new(Catalog::load()?);
     let mut e = Editor::empty(lib.clone());
-    e.file = Some("nested.mvstudio".into());
+    e.file = Some("nested.rekala".into());
     let mut p = Project::blank("Preview");
     let parent = p.add_source(&lib, "Program", false, 480)?;
     let child = p.add_source(&lib, "Product", false, 300)?;
@@ -194,7 +194,7 @@ fn picture_audio_and_back_share_the_trimmed_placement_clock() -> Result<()> {
     mix_mut(&mut song)["guide"] = json!(true);
     Arc::make_mut(&mut e.project).source_mut(&parent)?.insert(song);
     let (_, origin) =
-        mv_studio_2::audio::guide(&e.project, &e.focus).context("Guide missing from mapped Scene")?;
+        rekala_studio::audio::guide(&e.project, &e.focus).context("Guide missing from mapped Scene")?;
     assert_eq!(origin, 115);
     e.seek(9);
     assert_eq!(resolve(&e), (inner.clone(), 9));
@@ -239,7 +239,7 @@ fn fit_duration_uses_source_time_and_keeps_review_notes() -> Result<()> {
 
 #[test]
 fn reverse_slow_motion_and_linked_in_points() -> Result<()> {
-    use mv_studio_2::clips::MediaEdit;
+    use rekala_studio::clips::MediaEdit;
     let mut p = Project::blank("Retiming");
     let lib = Catalog::load()?;
     let sid = p.add_source(&lib, "Picture", false, 600)?;
@@ -287,7 +287,7 @@ fn reverse_slow_motion_and_linked_in_points() -> Result<()> {
 
 #[test]
 fn loop_button_and_explicit_trim_have_distinct_endpoints() -> Result<()> {
-    use mv_studio_2::clips::MediaEdit;
+    use rekala_studio::clips::MediaEdit;
     let mut p = Project::blank("Clip timing");
     let lib = Catalog::load()?;
     let sid = p.add_source(&lib, "Scene", false, 600)?;
@@ -325,7 +325,7 @@ fn loop_button_and_explicit_trim_have_distinct_endpoints() -> Result<()> {
 
 #[test]
 fn starting_a_scene_claims_one_timeline_and_survives_reopen() -> Result<()> {
-    use mv_studio_2::documents::pristine;
+    use rekala_studio::documents::pristine;
     let temp = tempfile::tempdir()?;
     let mut editor = Editor::empty(Arc::new(Catalog::load()?));
     editor.create(temp.path(), "Blank")?;
@@ -353,7 +353,7 @@ fn starting_a_scene_claims_one_timeline_and_survives_reopen() -> Result<()> {
     Ok(())
 }
 fn ensure_pristine(editor: &Editor) -> Result<()> {
-    assert!(mv_studio_2::documents::pristine(&editor.project));
+    assert!(rekala_studio::documents::pristine(&editor.project));
     assert_eq!(editor.project.sources.len(), 1);
     assert_eq!(editor.scene()?.layers.len(), 1);
     Ok(())

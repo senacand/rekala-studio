@@ -1,4 +1,4 @@
-// Creator SDK | compact GLB 2.0 writer for MV Studio. No glTF or JSON package required.
+// Creator SDK | compact GLB 2.0 writer for Rekala Studio. No glTF or JSON package required.
 #if UNITY_EDITOR
 using System;
 using System.Collections;
@@ -10,7 +10,7 @@ using System.Text;
 using UnityEngine;
 using UnityEngine.Rendering;
 
-namespace MVStudio.Creator {
+namespace RekalaStudio.Creator {
     // A small output-only writer. Strings are escaped, numeric arrays go in the binary chunk.
     internal sealed class Doc : Dictionary<string,object> {
         public Doc(params object[] pairs) {
@@ -217,7 +217,7 @@ namespace MVStudio.Creator {
                 }
                 for(int i=0;i<ix.Length;i+=3)(ix[i+1],ix[i+2])=(ix[i+2],ix[i+1]);
                 int[] map=remap.ToArray();int size=map.Length;
-                if((count+=size)>5000000)throw new InvalidDataException("Split the model. MV Studio accepts five million vertices across material slots.");
+                if((count+=size)>5000000)throw new InvalidDataException("Split the model. Rekala Studio accepts five million vertices across material slots.");
                 foreach(int k in map){
                     var v=world.MultiplyPoint3x4(pos[k]);
                     if(!hasBounds){bounds=new Bounds(v,Vector3.zero);hasBounds=true;}else bounds.Encapsulate(v);
@@ -282,14 +282,14 @@ namespace MVStudio.Creator {
         }
         internal void Write(string file){
             Align();long n=buffer.Length;
-            Doc gltf=new Doc("asset",new Doc("version","2.0","generator","MV Studio Creator SDK"),
+            Doc gltf=new Doc("asset",new Doc("version","2.0","generator","Rekala Studio Creator SDK"),
                 "scene",0,"scenes",new[]{new Doc("nodes",roots)},"nodes",nodes,"meshes",meshes,
                 "materials",mats,"buffers",new[]{new Doc("byteLength",(int)n)},"bufferViews",views,"accessors",access);
             if(skins.Count>0)gltf["skins"]=skins;
             if(images.Count>0){gltf["images"]=images;gltf["textures"]=textures;}
             byte[] json=Encoding.UTF8.GetBytes(gltf.ToString());
             int length=(json.Length+3)&~3;
-            if(length>64*1024*1024||length+28+n>512L*1024*1024)throw new IOException("Model exceeds MV Studio size limits.");
+            if(length>64*1024*1024||length+28+n>512L*1024*1024)throw new IOException("Model exceeds Rekala Studio size limits.");
             using(var output=new BinaryWriter(File.Open(file,FileMode.CreateNew))){
                 output.Write(0x46546c67);output.Write(2);output.Write((int)(28+length+n));
                 output.Write(length);output.Write(0x4e4f534a);output.Write(json);

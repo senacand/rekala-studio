@@ -2,11 +2,11 @@
 //! Real glTF fixture with two independently addressable mesh regions.
 use anyhow::{Context, Result, ensure};
 use image::{Rgba, RgbaImage};
-use mv_studio_2::{documents::*, model::*};
+use rekala_studio::{documents::*, model::*};
 use serde_json::{Value, json};
 use std::{fs, io::Cursor, path::Path};
 
-const INK: &str = r#"// mvstudio: {"kind":"surface","timeDependent":false,"textures":[{"id":"cloth","role":"baseColorTexture"},{"id":"decals","default":"black"}],"parameters":[{"id":"glow","role":"emission","default":0,"min":0,"max":16}]}
+const INK: &str = r#"// rekala: {"kind":"surface","timeDependent":false,"textures":[{"id":"cloth","role":"baseColorTexture"},{"id":"decals","default":"black"}],"parameters":[{"id":"glow","role":"emission","default":0,"min":0,"max":16}]}
 fn shade(v:Surface)->vec4f {
     return vec4f(tex_cloth(v.uv).rgb+tex_decals(v.uv).rgb*param_glow(),1.);
 }
@@ -90,9 +90,9 @@ fn glb(dir: &Path) -> Result<()> {
 fn pair(dir: &Path) -> Result<Outcome> {
     glb(dir)?;
     fs::write(dir.join("Red.png"), png([245, 0, 0, 255])?)?;
-    fs::write(dir.join("Ink.mvlook"), INK)?;
+    fs::write(dir.join("Ink.rekalalook"), INK)?;
     let doc = json!({"version":2,
-        "assets":{"model":"Model.glb","red":"Red.png","ink":"Ink.mvlook"},
+        "assets":{"model":"Model.glb","red":"Red.png","ink":"Ink.rekalalook"},
         "materials":[{"new":"tee","name":"Shared shirt","shader":"toon","values":{"rimStrength":0.18,"emissiveFactor":[1,1,1],"emission":0}}],
         "scenes":[{"new":"shot","name":"Two models","duration":90,"layers":[
             {"new":"cam","kind":"camera","values":{"z":-4,"y":0.8,"aimY":0.8,"fov":31}},
@@ -252,7 +252,7 @@ fn material_failure_is_atomic_and_specific() -> Result<()> {
 #[test]
 #[ignore = "Requires a hardware adapter"]
 fn gpu_slot_isolation_and_original_maps() -> Result<()> {
-    use mv_studio_2::{
+    use rekala_studio::{
         gpu::Gpu,
         render::{Renderer, View},
     };
@@ -344,6 +344,39 @@ fn gpu_slot_isolation_and_original_maps() -> Result<()> {
 }
 
 #[test]
+fn previous_material_sidecars_keep_their_path_and_edit_protection() -> Result<()> {
+    let dir = tempfile::tempdir()?;
+    let edit = pair(dir.path())?;
+    let [_, _, _, id] = ids(&edit)?;
+    let mut project = edit.project.as_ref().clone();
+    let old = format!("Assets/Materials/{id}.mvmat");
+    for item in &mut project.assets {
+        if s(item, "id") == id {
+            std::sync::Arc::make_mut(item)["path"] = json!(old);
+        }
+    }
+    let file = dir.path().join("Cast.mvstudio");
+    project.save(&file, 1)?;
+    let sidecar = dir.path().join(&old);
+    let bytes = fs::read(&sidecar)?;
+    assert_eq!(
+        serde_json::from_slice::<Value>(&bytes)?["format"],
+        "MV Studio Material"
+    );
+    let (mut restored, _) = Project::open(&file)?;
+    restored.save(&file, 2)?;
+    assert_eq!(fs::read(&sidecar)?, bytes);
+    restored.edit_material(&id, &json!({"values":{"rimStrength":0.5}}))?;
+    restored.save(&file, 3)?;
+    assert!(!sidecar.with_extension("rekalamat").exists());
+    assert_ne!(fs::read(&sidecar)?, bytes);
+    fs::write(&sidecar, b"edited outside the application")?;
+    assert!(restored.save(&file, 4).is_err());
+    assert_eq!(Project::open(&file)?.1, 3);
+    Ok(())
+}
+
+#[test]
 fn sidecar_follows_save_and_imports_without_overwriting() -> Result<()> {
     let dir = tempfile::tempdir()?;
     let edit = pair(dir.path())?;
@@ -351,7 +384,7 @@ fn sidecar_follows_save_and_imports_without_overwriting() -> Result<()> {
     let mut p = edit.project.as_ref().clone();
     let red = alias(&edit.created["assets"], "@red")?;
     let ink = alias(&edit.created["assets"], "@ink")?;
-    let path = dir.path().join("Surfaces.mvstudio");
+    let path = dir.path().join("Surfaces.rekala");
     let file = dir.path().join(s(p.asset(&id).context("asset")?, "path"));
     p.edit_material(&id, &json!({"shader":ink,"textures":{"cloth":red}}))?;
     assert!(p.forget(&ink).is_err());
@@ -376,7 +409,7 @@ fn sidecar_follows_save_and_imports_without_overwriting() -> Result<()> {
         "Do not accept dangling material references"
     );
     let red2 = copy.import_asset(&dir.path().join("Red.png"), root)?;
-    let ink2 = copy.import_asset(&dir.path().join("Ink.mvlook"), root)?;
+    let ink2 = copy.import_asset(&dir.path().join("Ink.rekalalook"), root)?;
     let other = copy.import_asset(&file, root)?;
     let material = copy.material(&other)?;
     assert_ne!(id, other);
@@ -397,7 +430,7 @@ fn sidecar_follows_save_and_imports_without_overwriting() -> Result<()> {
 }
 #[test]
 fn unsaved_material_package_remaps_active_and_retained_assets() -> Result<()> {
-    use mv_studio_2::{
+    use rekala_studio::{
         editor::Editor,
         packages::{self, Bundle, Choice, Transfers},
     };
@@ -434,7 +467,7 @@ fn unsaved_material_package_remaps_active_and_retained_assets() -> Result<()> {
         assets: vec![],
     };
     let package = Bundle::from_project(&e.project, &e.root, &roots, &e.lib)?;
-    let name = dir.path().join("Merged.mvpackage");
+    let name = dir.path().join("Merged.rekalapackage");
     let mut jobs = Transfers::default();
     jobs.launch_export(&e, package, name.clone())?;
     complete(&mut jobs, &mut e)?;
@@ -514,7 +547,7 @@ fn older_project_discovers_slots_without_editing_model() -> Result<()> {
         .as_object_mut()
         .context("Model asset")?
         .remove("materialSlots");
-    let file = dir.path().join("Old.mvstudio");
+    let file = dir.path().join("Old.rekala");
     let bytes = serde_json::to_vec(&source)?;
     fs::write(&file, &bytes)?;
     let (p, _) = Project::open(&file)?;
@@ -529,7 +562,7 @@ fn narrower_shader_does_not_discard_a_wider_value_or_its_animation() -> Result<(
     let edit = pair(dir.path())?;
     let [source, a, _, mat] = ids(&edit)?;
     let mut p = edit.project.as_ref().clone();
-    let short = dir.path().join("Short.mvlook");
+    let short = dir.path().join("Short.rekalalook");
     fs::write(&short, INK.replace(r#""max":16"#, r#""max":0.4"#))?;
     let narrow = p.import_asset(&short, dir.path())?;
     p.edit_material(&mat, &json!({"values":{"emission":2.75}}))?;

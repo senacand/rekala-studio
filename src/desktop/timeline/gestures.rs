@@ -251,7 +251,7 @@ impl App {
                 self.e.gesture(|p, _| item.resize(p, &lib, raw))
             }
             Drag::Clips(edge) => {
-                use mv_studio_2::timeline::{ClipDrag, Snap};
+                use rekala_studio::timeline::{ClipDrag, Snap};
                 let snap = self.tracks.snap && !mods.alt;
                 let before = if edge.is_none() && (point.y - pos.y).abs() > 16. {
                     rows.iter()

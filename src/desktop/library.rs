@@ -402,7 +402,7 @@ pub(super) fn cut_targets(sc: &Source, f: &Focus) -> Result<(String, String)> {
 }
 impl App {
     pub(super) fn use_pack(&mut self, code: &str) -> Result<()> {
-        use mv_studio_2::packs::Request;
+        use rekala_studio::packs::Request;
         let project = self.e.project.clone();
         let mut action = Request {
             code,

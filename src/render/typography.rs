@@ -203,7 +203,7 @@ impl Fonts {
         self.render_at(key, root, 192.)
     }
     fn render_at(&mut self, key: &Key, root: &std::path::Path, max_em: f32) -> Result<Mask> {
-        if key.path.to_ascii_lowercase().ends_with(".mvfont") {
+        if crate::media::formats::BITMAP.matches(&key.path) {
             return self.bitmap(key, root)?.render(key);
         }
         self.load_project_font(&key.path, root)?;

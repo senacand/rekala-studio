@@ -3,7 +3,7 @@
 //! Edits to these options are temporary until the user presses Export MP4.
 use super::*;
 use crate::desktop::sheet::{Choice, List, ratio};
-use mv_studio_2::{audio, export, scope::Scope};
+use rekala_studio::{audio, export, scope::Scope};
 #[derive(Clone)]
 pub(super) enum Field {
     Scene(String),

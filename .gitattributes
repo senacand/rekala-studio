@@ -3,7 +3,9 @@
 *.jpg binary
 *.ttf binary
 *.alpha binary
+*.rekalascene text eol=lf
 *.mvscene text eol=lf
+*.rekalalook text eol=lf
 *.mvlook text eol=lf
 # These upstream files have byte-level checksums, including original line endings.
 tools/media/ffmpeg/** -text linguist-vendored=true

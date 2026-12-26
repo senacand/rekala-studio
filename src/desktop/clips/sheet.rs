@@ -383,7 +383,7 @@ impl Fade {
             sid,
             from,
             to,
-            mv_studio_2::clips::Fade {
+            rekala_studio::clips::Fade {
                 kind: if self.remove { "cut" } else { &self.curve },
                 ticks: self.length,
                 align: self.align,

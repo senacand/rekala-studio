@@ -16,18 +16,18 @@ Use Windows PowerShell from the [workspace root](../README.md). The `studio.ps1`
 ## Desktop and controls
 
 ```powershell
-.\studio.ps1 test --locked -p mv-studio-ui
+.\studio.ps1 test --locked -p rekala-ui
 .\studio.ps1 clippy --locked --all-targets --features shader-tools '--' '-Dwarnings'
-.\studio.ps1 run --locked -p mv-studio-ui --example gallery
+.\studio.ps1 run --locked -p rekala-ui --example gallery
 ```
 
 The gallery opens a window. Pass `'--' --light --settings`, `'--' --narrow` or `'--' --picker` to check variants. For a local screenshot, append `--capture` and a new PNG path after the separator. Use fresh paths under `work`. See [the gallery guide](../docs/design-system.md#verify-a-change).
 
 ```powershell
-.\studio.ps1 build --locked --features shader-tools --bin mv-studio-2 --example validate_shader
+.\studio.ps1 build --locked --features shader-tools --bin rekala-studio --example validate_shader
 New-Item -ItemType Directory -Force -Path work | Out-Null
 $trial = Join-Path $PWD ('work\layout-' + [guid]::NewGuid().ToString('N'))
-$p = Start-Process -FilePath '.\target\debug\mv-studio-2.exe' -ArgumentList "--check-layout `"$trial`"" -PassThru -WindowStyle Hidden -Wait
+$p = Start-Process -FilePath '.\target\debug\rekala-studio.exe' -ArgumentList "--check-layout `"$trial`"" -PassThru -WindowStyle Hidden -Wait
 if ($p.ExitCode -ne 0 -or !(Test-Path -LiteralPath "$trial\passed.txt")) { throw "Inspect $trial" }
 .\Runtime\python.exe -I -B -X utf8 tools\native_window.py
 ```
@@ -54,7 +54,7 @@ Run the [GPU checks](../docs/parity.md#verify-gpu-rendering) on DirectX 12 and V
 For hosted builds, see [Windows builds and releases](../docs/releases.md). Use the manual `verify` task to test without uploading a package. Never push a version bump, create a tag or draft a release without an explicit request. Keep [the version fields](../tools/release_version.py) and [workflow tests](../tools/ci/test_release.py) in sync with any release changes.
 
 1. Follow the [build instructions](../README.md#build-from-this-checkout) and use new staging directories. Inspect the actual version, dependency pins, runtime and third-party notices. Never make an installer depend on a developer's PATH, local Python, game editor, personal project or identity.
-2. Build an optimized executable and validator before bundling. Use the paired FFmpeg and FFprobe binaries and corresponding source and build scripts. Preserve the portable runtime, templates, offline help, skill and SDK. Keep the product's installer name, upgrade identity and default `MV Studio` directory. The runtime builder and installer share [the retired module list](../tools/setup/RetiredPython.txt). Review it when updating Python packages. Take hashes from verified, archived releases. Mark files that were never shipped with a dash. Test a clean payload and a disposable copy of the previous release. Check rollback, a locked file, a modified file and a repeat upgrade. Never delete user content to pass an upgrade check.
+2. Build an optimized executable and validator before bundling. Use the paired FFmpeg and FFprobe binaries and corresponding source and build scripts. Preserve the portable runtime, templates, offline help, skill and SDK. Keep the product's installer name, upgrade identity and default `Rekala Studio` directory. The runtime builder and installer share [the retired module list](../tools/setup/RetiredPython.txt). Review it when updating Python packages. Take hashes from verified, archived releases. Mark files that were never shipped with a dash. Test a clean payload and a disposable copy of the previous release. Check rollback, a locked file, a modified file and a repeat upgrade. Never delete user content to pass an upgrade check.
 3. Run [release checks](../docs/parity.md#verify-the-distributed-folder) on the staged directory with its own runtime. Inspect at least one review image and the export probe. A successful debug build does not verify the installed toolchain.
 4. Verify the setup payload and hashes against the archive. Record the tested artifact and checksum. Distinguish extraction verification from a genuine install, upgrade and uninstall. After signing or rebuilding, verify the exact final files again. Never claim signing, publication, installation or external testing without evidence.
 5. For a requested local update, preserve the previous verified build and confirm the target path and any untracked files. Check the open project first. Respect a request to let the user close it. Use normal close, keep unsaved work and project files safe, replace only intended build outputs, reopen the same project when appropriate and check the window. Reconnect stdio if needed.

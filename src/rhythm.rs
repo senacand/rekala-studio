@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MPL-2.0
-//! Port of MV Studio's BeatSpectrum, BeatDetector and BeatGrid.
+//! Port of Rekala Studio's BeatSpectrum, BeatDetector and BeatGrid.
 //! Keep just 120 spectral changes per second. Each 48 kHz PCM block is
 //! downsampled, and the left and right channels share one complex FFT.
 use crate::{

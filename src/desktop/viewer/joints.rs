@@ -3,7 +3,7 @@
 //! undo, keyframe, and selection behaviour with the Inspector.
 use super::super::inspector::rig;
 use super::*;
-use mv_studio_2::skeleton::Joint;
+use rekala_studio::skeleton::Joint;
 
 impl App {
     pub(in crate::desktop) fn pose_index(&self) -> Option<usize> {

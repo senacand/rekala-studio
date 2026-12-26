@@ -2,7 +2,7 @@
 //! Shared commands for the inspector and the timeline. Actions on a key
 //! target the selected keys. Actions on a row target the entire property.
 use super::*;
-use mv_studio_2::audio::{
+use rekala_studio::audio::{
     automation::{MusicKeys, MusicRequest},
     guide,
 };

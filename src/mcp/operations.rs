@@ -229,7 +229,9 @@ mod tests {
                 formats::MODEL,
                 formats::FONT,
                 &[formats::BITMAP_SOURCE],
-                &[formats::SCRIPT, formats::LOOK, formats::LUT, formats::MATERIAL],
+                &[formats::SCRIPT, formats::LUT],
+                &formats::LOOK.extensions(),
+                &formats::MATERIAL.extensions(),
             ]))
         );
         Ok(())

@@ -103,7 +103,7 @@ impl App {
     }
 
     pub(super) fn open_placement(&mut self, path: String) -> Result<()> {
-        mv_studio_2::scope::Scope::resolve(&self.e.project, &path)?.enter(&mut self.e)?;
+        rekala_studio::scope::Scope::resolve(&self.e.project, &path)?.enter(&mut self.e)?;
         self.entered_source();
         Ok(())
     }

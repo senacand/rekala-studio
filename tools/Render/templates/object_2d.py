@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MPL-2.0
-# mvstudio: {"kind":"2d","description":"A pair of orbiting dots. Animate the controls directly or edit this shared source.","parameters":[{"id":"phase","label":"Phase","kind":"angle","min":-3600,"max":3600,"step":0.6,"default":0},{"id":"size","label":"Dot size","min":0.02,"max":0.25,"default":0.09},{"id":"motion","label":"Auto orbit","kind":"toggle","min":0,"max":1,"default":0}]}
+# rekala: {"kind":"2d","description":"A pair of orbiting dots. Animate the controls directly or edit this shared source.","parameters":[{"id":"phase","label":"Phase","kind":"angle","min":-3600,"max":3600,"step":0.6,"default":0},{"id":"size","label":"Dot size","min":0.02,"max":0.25,"default":0.09},{"id":"motion","label":"Auto orbit","kind":"toggle","min":0,"max":1,"default":0}]}
 """The first line declares Inspector controls. The scene owns the transform.
 Keep draw() deterministic. The editor may jump to any frame in any order.
 """

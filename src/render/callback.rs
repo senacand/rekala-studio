@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 //! Python draws on straight-alpha byte images. Only effect and transition callbacks
-//! need to flush and read GPU work. Ordinary MV Looks never enter this module.
+//! need to flush and read GPU work. Ordinary Rekala Looks never enter this module.
 use super::*;
 use crate::{extensions, geometry::Geometry};
 use serde_json::{Value, json};

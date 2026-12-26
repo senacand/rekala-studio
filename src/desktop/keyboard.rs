@@ -354,7 +354,7 @@ fn is_double(last: &mut Option<Instant>, now: Instant) -> bool {
 
 impl App {
     pub(super) fn shortcuts(&mut self, ctx: &egui::Context) {
-        if mv_studio_ui::popup_open(ctx) {
+        if rekala_ui::popup_open(ctx) {
             return;
         }
         if self.fields.scrubbing() {
@@ -370,7 +370,7 @@ impl App {
             self.tracks.stop_search();
             return;
         }
-        if ctx.egui_wants_keyboard_input() || mv_studio_ui::dragging_slider(ctx) {
+        if ctx.egui_wants_keyboard_input() || rekala_ui::dragging_slider(ctx) {
             return;
         }
 

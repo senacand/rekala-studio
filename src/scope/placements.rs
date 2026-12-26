@@ -207,7 +207,7 @@ mod tests {
         let scope = Scope::resolve(&p, &path)?;
         let mut editor = Editor::empty(lib);
         editor.project = Arc::new(p);
-        editor.file = Some("test.mvstudio".into());
+        editor.file = Some("test.rekala".into());
         editor.open_source(&main, None)?;
         editor.seek(500);
         scope.enter(&mut editor)?;
@@ -250,7 +250,7 @@ mod tests {
         }
         let mut e = Editor::empty(lib);
         e.project = Arc::new(p);
-        e.file = Some("test.mvstudio".into());
+        e.file = Some("test.rekala".into());
         e.open_source(&main, None)?;
         e.seek(81);
         let q = Scope::resolve(&e.project, &format!("{main}/{root}/{a}"))?;

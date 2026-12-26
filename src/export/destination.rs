@@ -55,11 +55,13 @@ pub(super) fn check(doc: &Project, root: &Path, spec: &Spec) -> Result<()> {
     );
     let parent = folder.canonicalize()?;
     let base = root.canonicalize()?;
-    let cache = base.join(".mvstudio");
-    ensure!(
-        !parent.starts_with(cache.canonicalize().unwrap_or(cache)),
-        "Choose a location outside the project cache"
-    );
+    for name in [".rekala", ".mvstudio"] {
+        let cache = base.join(name);
+        ensure!(
+            !parent.starts_with(cache.canonicalize().unwrap_or(cache)),
+            "Choose a location outside the project cache"
+        );
+    }
     if let Some(grant) = &spec.replacement {
         for asset in &doc.assets {
             let name = s(asset, "path");

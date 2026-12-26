@@ -185,7 +185,7 @@ impl Access {
         let mut sub = ui.new_child(egui::UiBuilder::new().max_rect(body));
         sub.spacing_mut().item_spacing = Vec2::ZERO;
         let mut view = None;
-        mv_studio_ui::scroll_body("permission files").show(&mut sub, |ui| {
+        rekala_ui::scroll_body("permission files").show(&mut sub, |ui| {
             for i in 0..total {
                 let Some(entry) = self.entries.get_mut(i) else {
                     continue;
@@ -308,7 +308,7 @@ impl Access {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use mv_studio_2::media;
+    use rekala_studio::media;
     use serde_json::json;
 
     #[test]

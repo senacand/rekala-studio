@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 use super::*;
 mod review;
-use mv_studio_2::extensions::scripted;
+use rekala_studio::extensions::scripted;
 pub(super) use review::Access;
 use serde_json::Value;
 
@@ -108,20 +108,15 @@ impl App {
     }
 }
 pub(in crate::desktop) fn has_source(asset: &Value) -> bool {
-    let ext = Path::new(s(asset, "path"))
-        .extension()
-        .and_then(|x| x.to_str())
-        .unwrap_or("");
-    s(asset, "kind") == "script" && (ext.eq_ignore_ascii_case("py") || ext.eq_ignore_ascii_case("mvlook"))
+    s(asset, "kind") == "script" && rekala_studio::media::formats::is_source(s(asset, "path"))
 }
 
 pub(super) fn source_path(root: &Path, asset: &Value) -> Result<PathBuf> {
-    ensure!(has_source(asset), "Select a project script or MV Look");
+    ensure!(has_source(asset), "Select a project script or Rekala Look");
     let path = resolve(root, s(asset, "path"))?;
     ensure!(
-        path.extension()
-            .is_some_and(|ext| ext.eq_ignore_ascii_case("py") || ext.eq_ignore_ascii_case("mvlook")),
-        "Choose a Python or MV Look source file"
+        rekala_studio::media::formats::is_source(&path),
+        "Choose a Python or Rekala Look source file"
     );
     Ok(path)
 }
@@ -131,9 +126,7 @@ pub(in crate::desktop) fn launch_editor(e: &mut Editor, file: &Path) -> Result<(
     ensure!(
         file.is_file()
             && file.starts_with(e.root.canonicalize()?)
-            && file
-                .extension()
-                .is_some_and(|ext| ext.eq_ignore_ascii_case("py") || ext.eq_ignore_ascii_case("mvlook")),
+            && rekala_studio::media::formats::is_source(&file),
         "This source file is no longer part of the project"
     );
     // Never hand a project script to the OS file association. It may run Python.
@@ -142,7 +135,7 @@ pub(in crate::desktop) fn launch_editor(e: &mut Editor, file: &Path) -> Result<(
     let base = exe.parent().context("No installation directory")?;
     let mut child = std::process::Command::new(&exe)
         .current_dir(base)
-        .arg(mv_studio_2::project_io::display_path(&file))
+        .arg(rekala_studio::project_io::display_path(&file))
         .spawn()
         .with_context(|| format!("Could not open {label}"))?;
     std::thread::spawn(move || {

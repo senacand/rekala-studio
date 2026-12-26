@@ -1,6 +1,6 @@
-# Building a screen in MV Studio
+# Building a screen in Rekala Studio
 
-MV Studio has one desktop component library, [`mv-studio-ui`](../crates/mv-studio-ui/src/lib.rs). It draws controls and reports interaction. A screen chooses the controls and turns the responses into editor commands. Project changes go through the [editor](../src/editor.rs) so the desktop and MCP share the same editing rules.
+Rekala Studio has one desktop component library, [`rekala-ui`](../crates/rekala-ui/src/lib.rs). It draws controls and reports interaction. A screen chooses the controls and turns the responses into editor commands. Project changes go through the [editor](../src/editor.rs) so the desktop and MCP share the same editing rules.
 
 Use the kit for every desktop control. Start with an existing component, extend it for reusable behavior, and keep the part that requires project or editor data in the screen. See the [UI checklist](../.agents/ui-kit.md) and [application Clippy rules](../clippy.toml).
 
@@ -9,11 +9,11 @@ Use the kit for every desktop control. Start with an existing component, extend 
 Run these commands from the repository root. The first opens a standalone window. The second opens its settings dialog in the light theme.
 
 ```powershell
-.\studio.ps1 run --locked -p mv-studio-ui --example gallery
-.\studio.ps1 run --locked -p mv-studio-ui --example gallery '--' --light --settings
+.\studio.ps1 run --locked -p rekala-ui --example gallery
+.\studio.ps1 run --locked -p rekala-ui --example gallery '--' --light --settings
 ```
 
-The [gallery](../crates/mv-studio-ui/examples/gallery.rs) uses the production controls with local sample values. Click **Play**, change the title and open **Format**. Click a color to copy its hex value or search the icons and click one to copy its Rust name. Resize the window to see the [narrow layout](images/ui-narrow.png).
+The [gallery](../crates/rekala-ui/examples/gallery.rs) uses the production controls with local sample values. Click **Play**, change the title and open **Format**. Click a color to copy its hex value or search the icons and click one to copy its Rust name. Resize the window to see the [narrow layout](images/ui-narrow.png).
 
 ![Dark theme with buttons, fields, color roles and searchable icons](images/ui-dark.png)
 
@@ -23,7 +23,7 @@ The [gallery](../crates/mv-studio-ui/examples/gallery.rs) uses the production co
 | --- | --- | --- |
 | An Inspector page | [Asset details](../src/desktop/inspector/asset.rs) | The host gathers data and previews. The view takes only the fields it displays and returns an optional action. |
 | Another type of asset | [Placement](../src/desktop/library/placement.rs) | Describe the available actions once. The Inspector, library menu and double-click handler each choose how to present them. Dragging waits for the drop target to supply timing and placement. |
-| A preference | [Gallery settings](../crates/mv-studio-ui/examples/gallery/settings.rs) and [app settings](../src/desktop/dialogs/settings.rs) | A typed field ID, a row description and a control that writes into a draft. |
+| A preference | [Gallery settings](../crates/rekala-ui/examples/gallery/settings.rs) and [app settings](../src/desktop/dialogs/settings.rs) | A typed field ID, a row description and a control that writes into a draft. |
 | A resizable panel | [Panel layout](../src/desktop/panels.rs) and [shell](../src/desktop/shell.rs) | The layout owns the dividers and bounds. The panel lays out controls inside those bounds. |
 | A command with a shortcut | [Add a command](architecture.md#add-a-command-shortcut-or-menu-item) | Connect a button and a menu item to one action. Give the action a binding in the keyboard catalog. |
 
@@ -35,7 +35,7 @@ Use `kit.add_button` in a flowing layout. In a toolbar with measured rectangles,
 
 ```rust
 use egui::Ui;
-use mv_studio_ui::{Button, Icon, Kit};
+use rekala_ui::{Button, Icon, Kit};
 
 fn play_button(ui: &mut Ui, kit: &Kit, playing: bool, ready: bool) -> bool {
     let (icon, label) = if playing {
@@ -64,7 +64,7 @@ Here is a complete row that can be drawn in a scroller, a panel or a dialog. The
 
 ```rust
 use egui::{Rect, Ui};
-use mv_studio_ui::{Button, Icon, Kit, metrics};
+use rekala_ui::{Button, Icon, Kit, metrics};
 
 enum FileRequest {
     Reveal,
@@ -87,18 +87,18 @@ For a screen with several rows, build a small view of the selected item, render 
 
 | Need | Component | What the screen owns |
 | --- | --- | --- |
-| A toolbar with actions on the right | [ToolRow](../crates/mv-studio-ui/src/tool_row.rs) | Call `tail` to reserve the trailing buttons, then `take` for the leading group. Let the middle use the remaining width. |
-| A row of tabs or choices | [segments](../crates/mv-studio-ui/src/segments.rs), `kit.segmented` or [navigation_tab](../crates/mv-studio-ui/src/button/navigation.rs) | Supply the available width and a stable ID for each choice. Use `Navigation::for_width` for the library's inline and stacked presentations. |
-| A list with a fixed header | [ScrollPanel](../crates/mv-studio-ui/src/panel.rs) and `full_row` | Pass only the body rectangle. Key it by the page or object that should retain its scroll position. Use `.gutter(width)` for a fixed-width body with a reserved scrollbar. |
-| Expandable groups | [DisclosureState](../crates/mv-studio-ui/src/disclosure.rs) | Use a typed group ID. The group title can change independently. Share the list of visible rows between measurement and painting. |
-| Single-line text or search | [TextField](../crates/mv-studio-ui/src/field.rs) and `kit.input` | Keep the buffer in the panel or dialog. Request focus on entry. Handle commit and cancellation at the screen level. |
-| A numeric value with a range | [NumberField](../crates/mv-studio-ui/src/number.rs) and `kit.number` | Supply the range, speed, suffix and precision. Keep the same ID throughout a drag or text edit. |
-| A slider or a scrubber | [Slider](../crates/mv-studio-ui/src/slider.rs) | Map the value to the unit interval and back. The control supports pointer input, arrow steps and cancellation. The host decides how to record the gesture in undo. |
-| A numeric value with a slider | [Kit::adjustment](../crates/mv-studio-ui/src/number.rs) | Pass the same `NumberField` as for the editable value. Arrow keys use one unit for integers and the field's speed for floating-point values. |
-| A short list of choices | [Kit::select](../crates/mv-studio-ui/src/select.rs) | Pass a `Dropdown`, the current ID and an iterator of `(ID, label)` pairs. Only accepting a different choice returns a new ID. |
-| A scrollable list in an existing layout | [scroll_body](../crates/mv-studio-ui/src/panel.rs) | Give it a stable key. Use `show_rows` for long, uniform rows. |
-| Work in progress | [Kit::progress and Kit::task_status](../crates/mv-studio-ui/src/status.rs) | Turn completed work into a fraction. The status window returns a cancel request to the job owner. |
-| A picker | [Dropdown](../crates/mv-studio-ui/src/dropdown.rs) and [List](../crates/mv-studio-ui/src/picker.rs) | Keep the selected value and the lifetime of the popup in the screen. A dropdown reports a press. It cannot open a second popup by itself. |
+| A toolbar with actions on the right | [ToolRow](../crates/rekala-ui/src/tool_row.rs) | Call `tail` to reserve the trailing buttons, then `take` for the leading group. Let the middle use the remaining width. |
+| A row of tabs or choices | [segments](../crates/rekala-ui/src/segments.rs), `kit.segmented` or [navigation_tab](../crates/rekala-ui/src/button/navigation.rs) | Supply the available width and a stable ID for each choice. Use `Navigation::for_width` for the library's inline and stacked presentations. |
+| A list with a fixed header | [ScrollPanel](../crates/rekala-ui/src/panel.rs) and `full_row` | Pass only the body rectangle. Key it by the page or object that should retain its scroll position. Use `.gutter(width)` for a fixed-width body with a reserved scrollbar. |
+| Expandable groups | [DisclosureState](../crates/rekala-ui/src/disclosure.rs) | Use a typed group ID. The group title can change independently. Share the list of visible rows between measurement and painting. |
+| Single-line text or search | [TextField](../crates/rekala-ui/src/field.rs) and `kit.input` | Keep the buffer in the panel or dialog. Request focus on entry. Handle commit and cancellation at the screen level. |
+| A numeric value with a range | [NumberField](../crates/rekala-ui/src/number.rs) and `kit.number` | Supply the range, speed, suffix and precision. Keep the same ID throughout a drag or text edit. |
+| A slider or a scrubber | [Slider](../crates/rekala-ui/src/slider.rs) | Map the value to the unit interval and back. The control supports pointer input, arrow steps and cancellation. The host decides how to record the gesture in undo. |
+| A numeric value with a slider | [Kit::adjustment](../crates/rekala-ui/src/number.rs) | Pass the same `NumberField` as for the editable value. Arrow keys use one unit for integers and the field's speed for floating-point values. |
+| A short list of choices | [Kit::select](../crates/rekala-ui/src/select.rs) | Pass a `Dropdown`, the current ID and an iterator of `(ID, label)` pairs. Only accepting a different choice returns a new ID. |
+| A scrollable list in an existing layout | [scroll_body](../crates/rekala-ui/src/panel.rs) | Give it a stable key. Use `show_rows` for long, uniform rows. |
+| Work in progress | [Kit::progress and Kit::task_status](../crates/rekala-ui/src/status.rs) | Turn completed work into a fraction. The status window returns a cancel request to the job owner. |
+| A picker | [Dropdown](../crates/rekala-ui/src/dropdown.rs) and [List](../crates/rekala-ui/src/picker.rs) | Keep the selected value and the lifetime of the popup in the screen. A dropdown reports a press. It cannot open a second popup by itself. |
 
 Use egui's normal layout for simple rows of kit components. In a measured panel, allocate the row once. The measured kit controls draw into that rectangle without advancing the layout again. Inside the kit, use `ui.place` when adapting a native widget to an allocated rectangle.
 
@@ -109,7 +109,7 @@ A timeline trim grip, a keyframe and a camera gizmo need their own hit testing. 
 This example uses a local draft. The screen decides when to commit it. The choice ID stays the same when the display name changes.
 
 ```rust
-use mv_studio_ui::{Dropdown, Kit, NumberField};
+use rekala_ui::{Dropdown, Kit, NumberField};
 
 fn size_row(ui: &mut egui::Ui, kit: &Kit, size: &mut i32, fit: &mut bool) {
     let caption = if *fit { "Fit" } else { "Custom" };
@@ -126,27 +126,31 @@ fn size_row(ui: &mut egui::Ui, kit: &Kit, size: &mut i32, fit: &mut bool) {
 ## Add a setting
 
 1. Add a field to the dialog draft and a variant to its field enum.
-2. Add `Setting::new(field, title)` to the [SettingsPage](../crates/mv-studio-ui/src/settings.rs) row list. Add `.note(...)` only when the label leaves something unclear.
+2. Add `Setting::new(field, title)` to the [SettingsPage](../crates/rekala-ui/src/settings.rs) row list. Add `.note(...)` only when the label leaves something unclear.
 3. Draw the field in the page's match on the field enum. Read and write the draft. The page measures the rows it draws, keeps the footer in view and scrolls the body when space runs out.
 4. On **Apply**, validate and dispatch a single change. On **Cancel** or closing the dialog, discard the draft. If a child picker is open, Escape should close that picker first.
 
 ![Gallery settings in the light theme with a section, button groups, slider and fixed footer](images/ui-light-settings.png)
 
+## Product name and logo
+
+Use **Rekala Studio** in window titles, Help, the installer and product copy. The editor toolbar uses `Kit::toolbar_logo` for the compact **Rekala** wordmark. Use `Kit::logo` for the full name and `Kit::mark` for the symbol alone. The kit chooses the light or dark lettering. Keep the intrinsic aspect ratio of the [vector artwork](../assets/Rekala-Studio.svg).
+
 ## Change the design system
 
-* Define shared sizes in [metrics](../crates/mv-studio-ui/src/metrics.rs) and color roles in [Palette](../crates/mv-studio-ui/src/palette.rs). Use `ink` and `secondary` for text. Pair `accent` with `on_accent`. The active state has both a color change and a marker.
-* [Add an icon](../crates/mv-studio-ui/icons/README.md) by name. The build generates the enum and atlas. Click the icon in the gallery to copy the expression.
+* Define shared sizes in [metrics](../crates/rekala-ui/src/metrics.rs) and color roles in [Palette](../crates/rekala-ui/src/palette.rs). Use `ink` and `secondary` for text. Pair `accent` with `on_accent`. The active state has both a color change and a marker.
+* [Add an icon](../crates/rekala-ui/icons/README.md) by name. The build generates the enum and atlas. Click the icon in the gallery to copy the expression.
 * Use the kit for every control. If an interaction could work in another screen, build it in the kit with a focused test, even for the first caller. Keep feature drawing with the screen and project rules in the editor. Implement any necessary native widgets inside the kit.
 
 ## Verify a change
 
 ```powershell
-.\studio.ps1 test --locked -p mv-studio-ui
-.\studio.ps1 run --locked -p mv-studio-ui --example gallery '--' --narrow
+.\studio.ps1 test --locked -p rekala-ui
+.\studio.ps1 run --locked -p rekala-ui --example gallery '--' --narrow
 .\tools\check_architecture.ps1 -WithBridge
 ```
 
-The first command checks the components, icon registry and Rust snippets on this page. [Component tests](../crates/mv-studio-ui/src/tests.rs) send real egui events without opening a window. For a new control, test disabled and keyboard behavior, focus, resizing and changes to nearby rows. Check both themes. Test a long name and a name with combining characters.
+The first command checks the components, icon registry and Rust snippets on this page. [Component tests](../crates/rekala-ui/src/tests.rs) send real egui events without opening a window. For a new control, test disabled and keyboard behavior, focus, resizing and changes to nearby rows. Check both themes. Test a long name and a name with combining characters.
 
 Use the [desktop checks](parity.md#reproduce-the-desktop-checks) when a change involves a popup, panel, drag gesture or shortcut. The [architecture check](../tools/check_architecture.ps1) also rejects a dependency from the component library back into the editor or window system.
 

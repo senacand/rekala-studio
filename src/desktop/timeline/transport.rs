@@ -243,7 +243,7 @@ impl App {
     fn transport_meter(&mut self, ui: &Ui, sc: &Source, mut bar: ToolRow) -> bool {
         let c = self.kit.colors;
         let p = ui.painter();
-        let sound = |l: &Layer| mv_studio_2::audio::has_audio(&self.e.project, l);
+        let sound = |l: &Layer| rekala_studio::audio::has_audio(&self.e.project, l);
         if bar.remaining() >= 24. && self.e.project.has_solos() {
             let wide = bar.remaining() >= 69.;
             let badge = bar.take(if wide { 66. } else { 24. }, 8.).shrink2(vec2(0., 1.));

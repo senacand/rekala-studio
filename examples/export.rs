@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 use anyhow::{Context, Result, ensure};
-use mv_studio_2::{
+use rekala_studio::{
     export::{Job, Spec},
     gpu::Gpu,
     media,

@@ -31,11 +31,11 @@ fn open(file: &Path) -> Result<(Value, images::Bank)> {
         let mut n = [0; 4];
         f.read_exact(&mut n)?;
         let n = u32::from_le_bytes(n);
-        ensure!((1..=MAX as u32).contains(&n), "Invalid MV Look header");
+        ensure!((1..=MAX as u32).contains(&n), "Invalid Rekala Look header");
         bytes.resize(n as usize, 0);
         f.read_exact(&mut bytes)?;
     } else {
-        ensure!(f.metadata()?.len() <= MAX, "Oversized MV Look file");
+        ensure!(f.metadata()?.len() <= MAX, "Oversized Rekala Look file");
         f.rewind()?;
         f.read_to_end(&mut bytes)?;
     }
@@ -43,7 +43,7 @@ fn open(file: &Path) -> Result<(Value, images::Bank)> {
     if &magic != b"MVL1" && raw.trim_start().starts_with("//") {
         return Ok((portable::manifest(raw)?, images::Bank::default()));
     }
-    let value: Value = serde_json::from_str(raw).context("Invalid MV Look manifest")?;
+    let value: Value = serde_json::from_str(raw).context("Invalid Rekala Look manifest")?;
     ensure!(value.is_object(), "Missing look manifest");
     let images = images::Bank::read(&mut f, &value, &magic == b"MVL1")?;
     Ok((value, images))
@@ -278,7 +278,7 @@ impl Library {
         if s(&header, "kind") == "unity" || s(&header, "kind") == "lilToon" {
             ensure!(
                 !materials.is_empty() && materials.len() == arr(&header, "materials").len(),
-                "This Unity material needs its .mat files under Source/Materials or a portable MV Look export"
+                "This Unity material needs its .mat files under Source/Materials or a portable Rekala Look export"
             );
         }
         let look = Arc::new(Look {

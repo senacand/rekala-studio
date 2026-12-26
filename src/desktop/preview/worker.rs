@@ -62,8 +62,12 @@ pub(super) fn run(
                         _ => (),
                     }
                 }
-                let (id, at) =
-                    mv_studio_2::scope::outer_frame(&job.project, &job.key.scene, tick, &job.key.placements);
+                let (id, at) = rekala_studio::scope::outer_frame(
+                    &job.project,
+                    &job.key.scene,
+                    tick,
+                    &job.key.placements,
+                );
                 let sc = job.project.source(id).context("Scene unavailable")?;
                 let mut v = View::new(&job.project, sc, &job.key.root, at, job.key.size);
                 v.lens = job.key.lens;

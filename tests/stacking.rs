@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 use anyhow::{Context, Result, ensure};
-use mv_studio_2::{
+use rekala_studio::{
     folders::Request,
     gpu::Gpu,
     model::*,
@@ -281,7 +281,7 @@ fn selection_contour_does_not_change_physical_depth_or_shots() -> Result<()> {
     ] {
         cam.set(k, 0, v)?;
     }
-    let lens = mv_studio_2::geometry::Lens::from_layer(&cam, 0);
+    let lens = rekala_studio::geometry::Lens::from_layer(&cam, 0);
     sc.insert(cam);
     let mut selected = vec![];
     for (name, z, layer, red, blue) in [("Front", 0., 0., 1., 0.), ("Rear", 2., 1., 0., 1.)] {
@@ -361,7 +361,7 @@ fn check_shadows(custom: bool) -> Result<()> {
     let source = p.add_source(&lib, "Daylight", false, 180)?;
     let asset = if custom {
         let shader = p.create_look(dir.path(), "surface", "Test light")?;
-        Some(p.asset(&shader).context("Generated MV Look")?.clone())
+        Some(p.asset(&shader).context("Generated Rekala Look")?.clone())
     } else {
         None
     };

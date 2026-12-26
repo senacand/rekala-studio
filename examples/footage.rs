@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 //! Private development fixture. No footage is bundled in the app.
 use anyhow::{Context, Result};
-use mv_studio_2::{editor::Editor, model::*};
+use rekala_studio::{editor::Editor, model::*};
 use std::{path::Path, sync::Arc};
 fn main() -> Result<()> {
     let mut args = std::env::args().skip(1);

@@ -10,6 +10,24 @@ use std::{
     path::{Path, PathBuf},
 };
 
+const TYPE: &str = "Rekala Studio Material";
+const OLD_TYPE: &str = "MV Studio Material";
+
+pub(crate) fn material_v1(doc: &Value) -> bool {
+    matches!(s(doc, "format"), TYPE | OLD_TYPE) && doc["version"] == 1
+}
+
+/// Both the model validator and the writer require the exact generated path.
+/// Allowing an arbitrary path with a material suffix would break that boundary.
+pub(super) fn valid_path(id: &str, path: &str) -> bool {
+    id.starts_with("material_")
+        && inputs::identifier(id)
+        && media::formats::MATERIAL
+            .extensions()
+            .iter()
+            .any(|ext| path == format!("Assets/Materials/{id}.{ext}"))
+}
+
 const LIMIT: u64 = 4 * 1024 * 1024;
 fn digest(data: &Value) -> Result<String> {
     Ok(format!("{:x}", Sha256::digest(serde_json::to_vec(data)?)))
@@ -19,11 +37,8 @@ fn read_file(path: &Path) -> Result<Value> {
     let mut data = vec![];
     file.take(LIMIT + 1).read_to_end(&mut data)?;
     ensure!(data.len() as u64 <= LIMIT, "Material exceeds 4 MiB");
-    let v: Value = serde_json::from_slice(&data).context("Invalid .mvmat JSON")?;
-    ensure!(
-        v["format"] == "MV Studio Material" && v["version"] == 1,
-        "Expected an MV Studio material version 1"
-    );
+    let v: Value = serde_json::from_slice(&data).context("Invalid .rekalamat JSON")?;
+    ensure!(material_v1(&v), "Expected a version 1 material");
     ensure!(valid_name(s(&v, "name")), "Missing material name");
     serde_json::from_value::<Material>(v["material"].clone()).context("Invalid material settings")?;
     Ok(v)
@@ -32,7 +47,7 @@ pub(crate) fn read_asset(file: &Path) -> Result<Value> {
     let v = read_file(file)?;
     let id = uid("material");
     Ok(
-        json!({"kind":"material","id":id,"path":format!("Assets/Materials/{id}.mvmat"),
+        json!({"kind":"material","id":id,"path":format!("Assets/Materials/{id}.rekalamat"),
         "name":v["name"],"material":v["material"],"dependencies":v["dependencies"]}),
     )
 }
@@ -87,7 +102,13 @@ impl Project {
                 json!({"name":entry["name"],"kind":entry["kind"],"hash":entry["hash"]}),
             );
         }
-        let mut file = json!({"format":"MV Studio Material","version":1,"name":a["name"],"id":a["id"],
+        // Preserve the identity and digest of an unmodified existing sidecar.
+        let kind = if s(a, "path").ends_with(".mvmat") {
+            OLD_TYPE
+        } else {
+            TYPE
+        };
+        let mut file = json!({"format":kind,"version":1,"name":a["name"],"id":a["id"],
             "material":a["material"],"dependencies":dependencies});
         file["savedHash"] = json!(digest(&file)?);
         let data = serde_json::to_vec_pretty(&file)?;
@@ -107,7 +128,7 @@ impl Project {
             );
             let existing=self.assets.iter().filter(|item|s(item,"kind")==kind).find(|item|{
                 if hash.is_empty(){s(item,"id")==key}else{s(item,"hash")==hash}
-            }).with_context(||format!("Import {title:?} before this material, or transfer it with a .mvpackage to include the files"))?;
+            }).with_context(||format!("Import {title:?} before this material, or transfer it with a .rekalapackage to include the files"))?;
             map.insert(key.into(), s(existing, "id").into());
         }
         checks::remap_material(&mut a["material"], &map);
@@ -124,13 +145,7 @@ impl Project {
         let mut used = 0usize;
         for a in self.assets.iter().filter(|a| s(a, "kind") == "material") {
             let path = root.join(relative(s(a, "path"))?);
-            ensure!(
-                path == root
-                    .join("Assets")
-                    .join("Materials")
-                    .join(format!("{}.mvmat", s(a, "id"))),
-                "Invalid material path"
-            );
+            ensure!(valid_path(s(a, "id"), s(a, "path")), "Invalid material path");
             media::ensure_folder(root, path.parent().context("No material folder")?)?;
             let bytes = self.material_file(a)?;
             let original = if path.try_exists()? {
@@ -150,7 +165,7 @@ impl Project {
                     .unwrap_or_default();
                 ensure!(
                     record["id"] == a["id"] && hash == digest(&record)?,
-                    "The file {} changed outside MV Studio. Move it aside before saving to keep both copies.",
+                    "The file {} changed outside Rekala Studio. Move it aside before saving to keep both copies.",
                     path.display()
                 );
                 Some(prior)

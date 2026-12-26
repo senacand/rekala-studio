@@ -243,7 +243,7 @@ impl App {
                     Action::SetFont(name) => (
                         "",
                         if name.is_empty() {
-                            mv_studio_2::appearance::DEFAULT_FACE
+                            rekala_studio::appearance::DEFAULT_FACE
                         } else {
                             name.as_str()
                         },

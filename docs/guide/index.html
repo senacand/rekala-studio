@@ -2,17 +2,17 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>MV Studio 0.10 · Desktop manual</title>
+<title>Rekala Studio 0.10 · Desktop manual</title>
 <style>
 @font-face{font-family:Jakarta;src:url(PlusJakartaSans.ttf) format("truetype");font-weight:100 900}
 :root{color-scheme:dark;--bg:#17191d;--panel:#222529;--fg:#faf6ef;--soft:#bdc3ce;--edge:#383c44;--teal:#82e3d6;--orange:#ff7655}
-*{box-sizing:border-box}body{background:var(--bg);color:var(--fg);margin:0;font:500 16px/1.67 Jakarta,system-ui,sans-serif}header{height:72px;background:var(--panel);border-bottom:1px solid var(--edge);display:flex;align-items:center;gap:28px;padding:0 5vw}header img{width:157px}header span{padding-left:24px;border-left:1px solid var(--edge);font-weight:650}header small{margin-left:auto;color:var(--soft)}main{max-width:1100px;display:grid;grid-template-columns:210px minmax(0,1fr);gap:6vw;margin:auto;padding:48px 28px 120px}nav{position:sticky;top:24px;align-self:start}nav a{display:block;text-decoration:none;font-size:14px;padding:6px 14px;color:var(--soft);border-left:2px solid var(--edge)}nav a:hover,nav a:focus{background:var(--panel);color:var(--teal);border-color:var(--teal)}a{color:var(--teal);text-underline-offset:4px}h1,h2,h3{line-height:1.16;letter-spacing:-.037em}h1{font-size:clamp(36px,5vw,56px);margin:0 0 21px;font-weight:800}h2{font-size:30px;margin:46px 0 18px}h3{font-size:20px;margin-top:31px}p,li{color:var(--soft)}strong{font-weight:720;color:var(--fg)}em{color:var(--orange)}kbd,code{display:inline-block;max-width:100%;overflow-wrap:anywhere;line-height:1.45;background:var(--panel);padding:1px 6px;border-radius:4px;color:var(--fg);font:500 14px/1.5 Consolas,monospace}kbd{border:1px solid var(--edge);white-space:nowrap}.intro{font-size:18px;line-height:1.7}li{margin:9px 0}ol{padding-left:26px}li::marker{color:var(--teal);font-weight:700}section{border-top:1px solid var(--edge);margin-top:46px;scroll-margin:26px}table{border-collapse:collapse;width:100%;text-align:left;font-size:15px}td,th{border-bottom:1px solid var(--edge);padding:10px 8px}th{color:var(--teal)}td:first-child{width:32%}td:last-child{color:var(--soft)}
+*{box-sizing:border-box}body{background:var(--bg);color:var(--fg);margin:0;font:500 16px/1.67 Jakarta,system-ui,sans-serif}header{height:72px;background:var(--panel);border-bottom:1px solid var(--edge);display:flex;align-items:center;gap:28px;padding:0 5vw}header img{width:196px;height:auto}header span{padding-left:24px;border-left:1px solid var(--edge);font-weight:650}header small{margin-left:auto;color:var(--soft)}main{max-width:1100px;display:grid;grid-template-columns:210px minmax(0,1fr);gap:6vw;margin:auto;padding:48px 28px 120px}nav{position:sticky;top:24px;align-self:start}nav a{display:block;text-decoration:none;font-size:14px;padding:6px 14px;color:var(--soft);border-left:2px solid var(--edge)}nav a:hover,nav a:focus{background:var(--panel);color:var(--teal);border-color:var(--teal)}a{color:var(--teal);text-underline-offset:4px}h1,h2,h3{line-height:1.16;letter-spacing:-.037em}h1{font-size:clamp(36px,5vw,56px);margin:0 0 21px;font-weight:800}h2{font-size:30px;margin:46px 0 18px}h3{font-size:20px;margin-top:31px}p,li{color:var(--soft)}strong{font-weight:720;color:var(--fg)}em{color:var(--orange)}kbd,code{display:inline-block;max-width:100%;overflow-wrap:anywhere;line-height:1.45;background:var(--panel);padding:1px 6px;border-radius:4px;color:var(--fg);font:500 14px/1.5 Consolas,monospace}kbd{border:1px solid var(--edge);white-space:nowrap}.intro{font-size:18px;line-height:1.7}li{margin:9px 0}ol{padding-left:26px}li::marker{color:var(--teal);font-weight:700}section{border-top:1px solid var(--edge);margin-top:46px;scroll-margin:26px}table{border-collapse:collapse;width:100%;text-align:left;font-size:15px}td,th{border-bottom:1px solid var(--edge);padding:10px 8px}th{color:var(--teal)}td:first-child{width:32%}td:last-child{color:var(--soft)}
 @media(prefers-color-scheme:light){:root{color-scheme:light;--bg:#fff;--fg:#1c1e23;--soft:#454955;--panel:#f4f5f6;--edge:#dce1e5;--teal:#00685e;--orange:#ce3610}}
-@media(max-width:740px){header small,nav{display:none}main{display:block}header{height:58px;gap:12px}header span{font-size:14px;padding-left:12px}header img{width:124px}}
+@media(max-width:740px){header small,nav{display:none}main{display:block}header{height:58px;gap:12px}header span{font-size:14px;padding-left:12px}header img{width:min(152px,46vw)}}
 </style>
 </head>
 <body>
-<header><picture><source media="(prefers-color-scheme: light)" srcset="MV-Studio.png"><img src="MV-Studio-on-dark.png" alt="MV Studio"></picture><span>Desktop manual</span><small>Version 0.10.0</small></header>
+<header><picture><source media="(prefers-color-scheme: light)" srcset="Rekala-Studio.png"><img src="Rekala-Studio-on-dark.png" alt="Rekala Studio"></picture><span>Desktop manual</span><small>Version 0.10.0</small></header>
 <main>
 <nav aria-label="Contents">
 <a href="#start">Getting started</a><a href="#editing">Editing video</a><a href="#sources">Scenes and Sets</a>
@@ -20,8 +20,8 @@
 <a href="#effects">Effects and scripts</a><a href="#ai">AI workflows</a><a href="#export">Export</a><a href="#recovery">Recovery</a><a href="#keys">Keyboard shortcuts</a>
 </nav>
 <article>
-<h1 id="start">MV Studio <em>0.10</em></h1>
-<p class="intro">MV Studio is a video editor for footage, graphics and 3D animation. The timeline controls when each layer appears. Select a layer to see its settings in the Inspector on the right.</p>
+<h1 id="start">Rekala Studio <em>0.10</em></h1>
+<p class="intro">Rekala Studio is a video editor for footage, graphics and 3D animation. The timeline controls when each layer appears. Select a layer to see its settings in the Inspector on the right.</p>
 <h3>Start a project</h3>
 <ol><li>Choose <strong>File → New project</strong>. Enter a project name and select its parent folder. Check the resulting folder before creating the project.</li>
 <li>Drop a video, image or audio file onto the empty timeline to start with existing footage. To start with a blank Scene, choose <strong>New scene</strong>. With <strong>Auto</strong> duration, the Scene follows your edits.</li>
@@ -55,10 +55,10 @@
 <p>For an animated model, check the Bones and Shapes tabs. A model needs a skin or morph targets for these controls. Review imported materials in the actual shot.</p></section>
 <section id="unity"><h2>Import a model from Unity</h2>
 <p>If the model uses lilToon, use the optional Creator extension to transfer its textures and shading settings. You can import a regular GLB directly from <strong>Assets</strong>.</p>
-<ol><li>In the source Unity project, choose <strong>Assets → Import Package → Custom Package…</strong> and open the package in <strong>SDK/Unity</strong> beside MV Studio.</li>
-<li>Select the model root, choose <strong>Tools → MV Studio → Export model…</strong> and review the mesh and material counts. Select a destination and click <strong>Export model</strong>.</li>
-<li>Keep the exported files together. In MV Studio, choose <strong>File → Import scenes…</strong> and select the <code>.mvscene</code> file. Open the imported Scene, then select its model.</li></ol>
-<p>Use the <strong>Bones</strong> and <strong>Shapes</strong> tabs to animate the model. The material uses MV Studio’s GPU implementation of supported lilToon properties. Check your lighting, hair and outlines. Unity animation controllers and custom shaders stay in the source project.</p>
+<ol><li>In the source Unity project, choose <strong>Assets → Import Package → Custom Package…</strong> and open the package in <strong>SDK/Unity</strong> beside Rekala Studio.</li>
+<li>Select the model root, choose <strong>Tools → Rekala Studio → Export model…</strong> and review the mesh and material counts. Select a destination and click <strong>Export model</strong>.</li>
+<li>Keep the exported files together. In Rekala Studio, choose <strong>File → Import scenes…</strong> and select the <code>.rekalascene</code> file. Open the imported Scene, then select its model.</li></ol>
+<p>Use the <strong>Bones</strong> and <strong>Shapes</strong> tabs to animate the model. The material uses Rekala Studio’s GPU implementation of supported lilToon properties. Check your lighting, hair and outlines. Unity animation controllers and custom shaders stay in the source project.</p>
 </section>
 <section id="materials"><h2>Materials</h2>
 <p>A <strong>material</strong> controls how a 3D surface looks. A model can have several <strong>slots</strong>, each covering a different part of the model. Slots start with the colors and textures that came with the model.</p>
@@ -72,8 +72,8 @@
 <ul><li><strong>Edit shared</strong> changes the material everywhere it is used. The Inspector shows how many slots use it.</li>
 <li><strong>This slot only</strong> keeps changes on the selected object. Other settings still follow the material. Reset next to a property removes its override and its keyframes.</li>
 <li><strong>Make independent</strong> copies the material for this slot. Future edits to the original material no longer affect it.</li></ul>
-<p>For a custom shader, import a <a href="../Skills/mv-studio/references/surfaces.md">Surface MV Look</a> and choose it in the material’s <strong>Shader</strong> menu. The shader defines the controls. Switching shaders keeps compatible settings and stores other values and keys for when you switch back.</p>
-<p>Saving the project writes each material to <code>Assets/Materials</code> as a <code>.mvmat</code> file. To move a material with its shader and textures to another project, right-click it in Assets and choose <strong>Export package</strong>.</p></section>
+<p>For a custom shader, import a <a href="../Skills/rekala-studio/references/surfaces.md">Surface Rekala Look</a> and choose it in the material’s <strong>Shader</strong> menu. The shader defines the controls. Switching shaders keeps compatible settings and stores other values and keys for when you switch back.</p>
+<p>Saving the project writes each material to <code>Assets/Materials</code> as a <code>.rekalamat</code> file. To move a material with its shader and textures to another project, right-click it in Assets and choose <strong>Export package</strong>.</p></section>
 <section id="canvas"><h2>2D canvas</h2>
 <p>Click a layer to select it. Click the same spot again to select a layer underneath. Lock a layer to keep it out of the selection.</p>
 <h3>Move, resize and crop</h3>
@@ -90,7 +90,7 @@
 <p>Press <kbd>Ctrl T</kbd> to add text. Double-click to edit the words. Choose the font and alignment, then adjust the style or use a preset. For a graphic that belongs in the 3D world, change its placement to <strong>3D plane</strong>.</p></section>
 <section id="motion"><h2>Animation</h2>
 <p>A property stays constant until you add its first keyframe. A diamond next to a value marks a control you can animate.</p>
-<ol><li>Position the playhead where the change should start. Set the initial value and click its diamond.</li><li>Move to the end of the change and adjust the value. MV Studio records a second keyframe.</li><li>Play through the change. Use <strong>Timeline → Keyframe easing</strong> to control how it accelerates and slows.</li></ol>
+<ol><li>Position the playhead where the change should start. Set the initial value and click its diamond.</li><li>Move to the end of the change and adjust the value. Rekala Studio records a second keyframe.</li><li>Play through the change. Use <strong>Timeline → Keyframe easing</strong> to control how it accelerates and slows.</li></ol>
 <p>To keep a property at its current value, move to the desired frame, select the property and choose <strong>Timeline → Remove all keyframes</strong>.</p>
 <h3>Animate part of a drawing</h3>
 <ol><li>Select the artwork and click <strong>Puppet</strong>. Click once where the artwork should stay still, then again on the part you want to move.</li>
@@ -104,15 +104,15 @@
 <p>For a beat effect, open <strong>Beat timing</strong> in its Inspector. Choose <strong>Align to playhead</strong> for a single accent. To animate a series of accents, check the Scene’s beat markers and choose <strong>Create Hit keys</strong>. This replaces the effect’s Hit and Timing keys. You can edit the new keys independently of the markers.</p></section>
 <section id="effects"><h2>Effects and scripts</h2>
 <p>Choose a preset in <strong>Effects</strong>. Apply it to a layer, camera or Scene Output depending on what should change. An effect on Scene Output affects the whole composition. Select an effect in the Inspector to edit or animate its settings.</p>
-<p>An <strong>MV Look</strong> is an editable GPU shader. The <strong>Scripts</strong> tab offers templates for graphics, effects, transitions, environments and surfaces. MV Studio uses WGSL. See the <a href="../Skills/mv-studio/references/materials.md">shader reference</a> and <a href="../Skills/mv-studio/assets/mvlook/">templates</a>.</p>
-<p>Python scripts run with your Windows account’s permissions. Choose <strong>File → Review Python scripts</strong> to read the code. Select only the scripts you trust. When you close the project, MV Studio forgets your approvals.</p>
-<p>MV Studio includes Python 3.12, NumPy, Pillow and ufbx. The bundled version of Pillow omits the optional <code>ImageMath</code> module. A script that imports it will need a different way to do the calculation.</p></section>
+<p>An <strong>Rekala Look</strong> is an editable GPU shader. The <strong>Scripts</strong> tab offers templates for graphics, effects, transitions, environments and surfaces. Rekala Studio uses WGSL. See the <a href="../Skills/rekala-studio/references/materials.md">shader reference</a> and <a href="../Skills/rekala-studio/assets/looks/">templates</a>.</p>
+<p>Python scripts run with your Windows account’s permissions. Choose <strong>File → Review Python scripts</strong> to read the code. Select only the scripts you trust. When you close the project, Rekala Studio forgets your approvals.</p>
+<p>Rekala Studio includes Python 3.12, NumPy, Pillow and ufbx. The bundled version of Pillow omits the optional <code>ImageMath</code> module. A script that imports it will need a different way to do the calculation.</p></section>
 <section id="ai"><h2>AI workflows</h2>
-<p>To work with an assistant, <strong>connect MCP and give the assistant the MV Studio skill</strong>. The local connection gives it editing tools. The skill describes how to use those tools, check the timing and inspect the results.</p>
-<ol><li>Open your project and choose <strong>Connect MCP</strong>. Copy the configuration for your client and connect it to this project.</li><li>Choose <strong>Show MV Studio skill</strong>. Use the entire <a href="../Skills/mv-studio/">skill folder</a>, including its scripts and references.</li><li>Ask the assistant to check the project name, playhead and selection. If you want to see a proposal first, tell it to leave the edit pending.</li></ol>
-<p>Run your MCP client on the same computer and under the same Windows account as MV Studio. Sharing a project folder does not share the active connection.</p>
-<p>MV Studio stores temporary review images and audio in your local account. A workspace capture saves a separate PNG there. Your MCP client receives the media you request and may keep a copy.</p>
-<p>Declarative editing lets an assistant read and change an entire Scene or project in JSON format. It can generate related layers and keyframes together. You can inspect the result and adjust the same controls by hand. The <a href="../Skills/mv-studio/examples/materials/pair.json">material example</a> defines a Set, a camera, two models and animated clothing in one edit.</p></section>
+<p>To work with an assistant, <strong>connect MCP and give the assistant the Rekala Studio skill</strong>. The local connection gives it editing tools. The skill describes how to use those tools, check the timing and inspect the results.</p>
+<ol><li>Open your project and choose <strong>Connect MCP</strong>. Copy the configuration for your client and connect it to this project.</li><li>Choose <strong>Show Rekala Studio skill</strong>. Use the entire <a href="../Skills/rekala-studio/">skill folder</a>, including its scripts and references.</li><li>Ask the assistant to check the project name, playhead and selection. If you want to see a proposal first, tell it to leave the edit pending.</li></ol>
+<p>Run your MCP client on the same computer and under the same Windows account as Rekala Studio. Sharing a project folder does not share the active connection.</p>
+<p>Rekala Studio stores temporary review images and audio in your local account. A workspace capture saves a separate PNG there. Your MCP client receives the media you request and may keep a copy.</p>
+<p>Declarative editing lets an assistant read and change an entire Scene or project in JSON format. It can generate related layers and keyframes together. You can inspect the result and adjust the same controls by hand. The <a href="../Skills/rekala-studio/examples/materials/pair.json">material example</a> defines a Set, a camera, two models and animated clothing in one edit.</p></section>
 <section id="export"><h2>Export</h2>
 <p>Choose <strong>Export video</strong>, select the source Scene and check the range, aspect ratio, resolution, frame rate and destination. Exporting an independent Scene uses its own sound. A linked placement can use its parent’s timing and mix. Check the settings before you start.</p>
 <p>Choose <strong>File → Export package</strong> to move editable Scenes, Sets and their dependencies to another project. Use <strong>File → Export captions</strong> for a separate subtitle file.</p></section>

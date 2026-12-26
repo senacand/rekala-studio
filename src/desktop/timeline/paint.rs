@@ -89,7 +89,7 @@ impl App {
                 };
                 fill(p, r, base);
             }
-            let with_sound = picture && mv_studio_2::audio::show_mix(&self.e.project, sc, l);
+            let with_sound = picture && rekala_studio::audio::show_mix(&self.e.project, sc, l);
             let image_h = if with_sound { (body * 0.53).max(19.) } else { body };
             if with_sound {
                 let section = area(r, 0., image_h, r.width(), body - image_h - 1.);

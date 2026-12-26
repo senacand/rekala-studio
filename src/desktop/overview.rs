@@ -14,7 +14,7 @@ fn over_timeline(ui: &Ui, layout: Layout) -> bool {
 }
 impl App {
     pub(super) fn at_overview(&self) -> bool {
-        mv_studio_2::documents::pristine(&self.e.project)
+        rekala_studio::documents::pristine(&self.e.project)
             && self.e.focus.selected.is_empty()
             && self.e.focus.parents.is_empty()
             && !self.e.has_review_pins()

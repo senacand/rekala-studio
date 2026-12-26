@@ -221,7 +221,7 @@ pub(super) fn check(qa: &mut Exercise, app: &mut App, test: &'static str) -> Res
                 .iter()
                 .find(|r| r.name == "Pedestal")
                 .context("Target missing")?;
-            let direction = mv_studio_2::geometry::rotation(row, 0) * glam::Vec3::Z;
+            let direction = rekala_studio::geometry::rotation(row, 0) * glam::Vec3::Z;
             ensure!(
                 app.canvas.mode == Transform::Direction
                     && !row.point_light(0)

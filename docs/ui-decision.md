@@ -1,6 +1,6 @@
 # Window and viewport decision
 
-MV Studio uses egui 0.37 with eframe on desktop and wgpu 30. The editor owns the output texture, the window displays it and offscreen operations can use the renderer without a window. The timeline uses a custom painter and hit testing. The inspector uses standard input controls with the application's existing units and shortcuts.
+Rekala Studio uses egui 0.37 with eframe on desktop and wgpu 30. The editor owns the output texture, the window displays it and offscreen operations can use the renderer without a window. The timeline uses a custom painter and hit testing. The inspector uses standard input controls with the application's existing units and shortcuts.
 
 ## What decided it
 

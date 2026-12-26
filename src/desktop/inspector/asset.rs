@@ -3,7 +3,7 @@
 //! The view receives no App, selection, document or file-system handles.
 use super::*;
 use crate::desktop::library::Placement;
-use mv_studio_2::extensions::scripted;
+use rekala_studio::extensions::scripted;
 use serde_json::Value;
 
 impl App {

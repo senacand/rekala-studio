@@ -6,7 +6,7 @@ from importlib.util import spec_from_file_location,module_from_spec
 def main():
     parser=argparse.ArgumentParser()
     parser.add_argument("project",type=Path);parser.add_argument("runtime",type=Path)
-    parser.add_argument("--skill",type=Path,default=Path.home()/".codex/skills/mv-studio")
+    parser.add_argument("--skill",type=Path,default=Path.home()/".codex/skills/rekala-studio")
     parser.add_argument("--visual",action="store_true")
     opts=parser.parse_args();root=opts.project.resolve();runtime=opts.runtime.resolve()
     spec=spec_from_file_location("duet",opts.skill/"examples/duet/preview.py")

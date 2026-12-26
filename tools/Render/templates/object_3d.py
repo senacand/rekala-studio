@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MPL-2.0
-# mvstudio: {"kind":"3d","timeDependent":false,"description":"A rounded ring with a keyable radius, thickness and twist.","parameters":[{"id":"radius","label":"Radius","handle":"radius","min":0.1,"max":2,"default":0.43},{"id":"tube","label":"Tube radius","handle":"slider","min":0.005,"max":0.35,"default":0.095},{"id":"wave","label":"Ripple","handle":"slider","min":0,"max":0.8,"default":0.06}]}
+# rekala: {"kind":"3d","timeDependent":false,"description":"A rounded ring with a keyable radius, thickness and twist.","parameters":[{"id":"radius","label":"Radius","handle":"radius","min":0.1,"max":2,"default":0.43},{"id":"tube","label":"Tube radius","handle":"slider","min":0.005,"max":0.35,"default":0.095},{"id":"wave","label":"Ripple","handle":"slider","min":0,"max":0.8,"default":0.06}]}
 """Return local-space geometry. Set timeDependent to true if you use time. Position, scale, rotation, material tint,
 camera visibility, depth testing and lighting are handled by the Studio.
 """

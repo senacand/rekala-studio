@@ -6,7 +6,7 @@ from importlib.util import spec_from_file_location,module_from_spec
 def main():
     parser=argparse.ArgumentParser()
     parser.add_argument("project",type=Path);parser.add_argument("runtime",type=Path)
-    parser.add_argument("--skill",type=Path,default=Path.home()/".codex/skills/mv-studio")
+    parser.add_argument("--skill",type=Path,default=Path.home()/".codex/skills/rekala-studio")
     parser.add_argument("--visual",action="store_true")
     opts=parser.parse_args();root=opts.project.resolve();runtime=opts.runtime.resolve()
     spec=spec_from_file_location("duet",opts.skill/"examples/duet/preview.py")
@@ -37,10 +37,10 @@ def main():
             try:op()
             except (ValueError,RuntimeError):return
             raise AssertionError("Operation should have been declined")
-        item=inspect("Wildflowers.mvpackage")
+        item=inspect("Wildflowers.rekalapackage")
         assert item["contents"]["scenes"]==1 and item["contents"]["files"]==1
-        reject(lambda:write("import_package",action="import",path="Wildflowers.mvpackage",digest="1"*64))
-        garden=install("Wildflowers.mvpackage")
+        reject(lambda:write("import_package",action="import",path="Wildflowers.rekalapackage",digest="1"*64))
+        garden=install("Wildflowers.rekalapackage")
         first=next(iter(garden["sources"].values()))
         print("Unity example, source",first,"media",len(garden["assets"]),flush=True)
         info=write("export_package",action="inspect",sources=[first])
@@ -53,12 +53,12 @@ def main():
         assert next(iter(copied["sources"].values())) not in {r.get("source") for r in read("list_scene_sources")["sources"]}
         write("history",action="redo")
         print("Reimport, new IDs, media reuse, undo and redo OK",flush=True)
-        for title in ("Object.mvpackage","All.mvpackage"):
+        for title in ("Object.rekalapackage","All.rekalapackage"):
             got=install(title)
             assert got["pythonRequiresApproval"]
             print(title,len(got["sources"]),"scenes",len(got["assets"]),"assets",flush=True)
         assert len(got["sources"])==2 and len(got["assets"])==3
-        print("Subset",inspect("All.mvpackage",sources=[next(iter(got["sources"]))])["contents"]["files"],"files")
+        print("Subset",inspect("All.rekalapackage",sources=[next(iter(got["sources"]))])["contents"]["files"],"files")
         with zipfile.ZipFile(root/send["path"]) as z:
             raw=z.read("package.json")
             data=bytearray(z.read("media/00000"))
@@ -67,12 +67,12 @@ def main():
             with zipfile.ZipFile(root/output,"w") as z:
                 z.writestr("package.json",m)
                 z.writestr("media/00000",data)
-        make_test(raw,"Bad.mvpackage")
+        make_test(raw,"Bad.rekalapackage")
         prior=session.context()["revision"]
-        reject(lambda:install("Bad.mvpackage"))
+        reject(lambda:install("Bad.rekalapackage"))
         unsafe=json.loads(raw);unsafe["assets"][0]["path"]="../outside.png"
-        make_test(json.dumps(unsafe),"Traversal.mvpackage")
-        reject(lambda:inspect("Traversal.mvpackage"))
+        make_test(json.dumps(unsafe),"Traversal.rekalapackage")
+        reject(lambda:inspect("Traversal.rekalapackage"))
         assert not (root.parent/"outside.png").exists()
         reject(lambda:write("export_package",action="export",sources=[first],name="Flowers"))
         assert session.context()["revision"]==prior

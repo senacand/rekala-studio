@@ -164,7 +164,7 @@ impl Card<'_> {
                 .info("Source", "Edit the project file in an external text editor"),
             );
         }
-        if mv_studio_2::extensions::scripted(asset) {
+        if rekala_studio::extensions::scripted(asset) {
             rows.push(Entry::new(
                 Icon::Locked,
                 "Python permissions…",
@@ -210,7 +210,7 @@ impl Card<'_> {
 }
 
 fn video_entries(rows: &mut Vec<Entry>, id: &str, asset: &Value) {
-    let n = mv_studio_2::clips::streams(asset);
+    let n = rekala_studio::clips::streams(asset);
     for stream in 0..n {
         let title = if n == 1 {
             "Add audio only".into()

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 //! Refresh the bundled previews using the original light and night scenes.
 use anyhow::{Result, ensure};
-use mv_studio_2::{
+use rekala_studio::{
     gpu::Gpu,
     model::{Catalog, s},
     render::Renderer,

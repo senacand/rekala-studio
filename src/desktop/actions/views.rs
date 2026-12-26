@@ -72,7 +72,7 @@ impl App {
         if self.e.focus.workspace == Workspace::World
             && self.preview.canvas_plane
             && let Some(plane) =
-                mv_studio_2::geometry::CanvasPlane::for_scene(&self.e.project, self.e.scene()?, time)
+                rekala_studio::geometry::CanvasPlane::for_scene(&self.e.project, self.e.scene()?, time)
         {
             self.focus_plane(plane);
         }

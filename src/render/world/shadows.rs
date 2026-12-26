@@ -13,7 +13,7 @@ pub(super) struct Projection {
 }
 
 impl Projection {
-    /// MV Look expresses light space as a centred cube, with Y pointing
+    /// Rekala Look expresses light space as a centred cube, with Y pointing
     /// up. Only the depth axis differs from wgpu's clip space here.
     pub(super) fn parameters(&self) -> ([f32; 16], [f32; 4]) {
         let ndc = Mat4::from_cols(Vec4::X, Vec4::Y, Vec4::Z * 2., Vec4::W - Vec4::Z);
@@ -118,7 +118,7 @@ impl Renderer {
         (0..count.clamp(1, LIMIT))
             .map(|i| {
                 maps.create_view(&TextureViewDescriptor {
-                    label: Some("Light depth for MV Look"),
+                    label: Some("Light depth for Rekala Look"),
                     dimension: Some(TextureViewDimension::D2),
                     base_array_layer: i as u32,
                     array_layer_count: Some(1),

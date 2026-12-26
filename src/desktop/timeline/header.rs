@@ -30,7 +30,7 @@ fn header_fill(p: &Painter, area: Rect, selected: bool, hovered: bool, section: 
 }
 impl App {
     fn audio_row_controls(&mut self, ui: &Ui, p: &Painter, r: Rect, l: &Layer) {
-        use mv_studio_2::audio::settings;
+        use rekala_studio::audio::settings;
         let c = self.kit.colors;
         let t = self.e.focus.time;
         let mute = l.v("mute", t, 0.) > 0.5;
@@ -344,7 +344,7 @@ impl App {
         let active = l.visible(self.e.focus.time);
         let disabled = active
             && self.e.project.asset(&l.asset).is_some_and(|asset| {
-                mv_studio_2::extensions::scripted(asset)
+                rekala_studio::extensions::scripted(asset)
                     && !self.e.project.grants.allowed(&self.e.root, asset)
             });
         let transparent = active

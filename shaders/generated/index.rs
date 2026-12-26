@@ -1,4 +1,4 @@
-// Generated from MV Studio shader sources by tools/bake_shaders.py.
+// Generated from Rekala Studio shader sources by tools/bake_shaders.py.
 pub(super) fn original(name:&str)->Option<(&'static str,Option<&'static str>,u32,u32)>{Some(match name{
 "Basic"=>(include_str!("Basic.wgsl"),None,3,7),
 "Smoke"=>(include_str!("Smoke.wgsl"),None,3,7),

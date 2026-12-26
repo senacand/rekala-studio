@@ -128,7 +128,7 @@ jobs:
       - name: Build the editor and shader validator
         run: |
           ./tools/check_contributor_docs.ps1
-          ./studio.ps1 build --locked --release --features shader-tools --bin mv-studio-2 --example validate_shader
+          ./studio.ps1 build --locked --release --features shader-tools --bin rekala-studio --example validate_shader
       - name: Test the MCP bridge and Rust tool contract
         run: |
           $env:MV_STUDIO_TEST_PYTHON = (Resolve-Path ./Runtime/python.exe).Path
@@ -148,7 +148,7 @@ jobs:
         id: artifact
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: MV-Studio-Windows-x64
+          name: Rekala-Studio-Windows-x64
           path: dist/Windows/
           compression-level: 0
           if-no-files-found: error
@@ -162,7 +162,7 @@ jobs:
           ARCHIVE: ${{ steps.artifact.outputs.artifact-url }}
         run: |
           {
-            echo "## MV Studio $VERSION for Windows x64"
+            echo "## Rekala Studio $VERSION for Windows x64"
             echo "Source commit \`$REVISION\`"
             echo
             if [[ -n "$ARCHIVE" ]]; then
@@ -189,7 +189,7 @@ jobs:
     permissions:
       contents: write
       actions: read
-    concurrency: mv-studio-release
+    concurrency: rekala-studio-release
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     steps:
@@ -198,7 +198,7 @@ jobs:
           fetch-depth: 0
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: MV-Studio-Windows-x64
+          name: Rekala-Studio-Windows-x64
           github-token: ${{ github.token }}
           run-id: ${{ needs.plan.outputs.build_id }}
           digest-mismatch: error

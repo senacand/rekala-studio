@@ -5,7 +5,7 @@ impl App {
     pub(in crate::desktop) fn open_font_list(&mut self, l: &Layer) {
         let family = s(&l.meta, "fontFamily");
         let asset = s(&l.meta, "fontId");
-        let default = mv_studio_2::appearance::DEFAULT_FACE;
+        let default = rekala_studio::appearance::DEFAULT_FACE;
         let active = self.e.project.asset(asset).map_or_else(
             || if family.is_empty() { default } else { family },
             |x| s(x, "name"),
@@ -41,7 +41,7 @@ impl App {
             Action::SetFont(String::new()),
         ));
         items.extend(
-            mv_studio_2::appearance::installed_fonts()
+            rekala_studio::appearance::installed_fonts()
                 .iter()
                 .filter(|name| name.as_str() != default)
                 .map(|name| {
@@ -150,7 +150,7 @@ impl App {
         label(ui.painter(), line, "Font family", 13., self.kit.colors.secondary);
         let family = s(&l.meta, "fontFamily");
         let asset = s(&l.meta, "fontId");
-        let default = mv_studio_2::appearance::DEFAULT_FACE;
+        let default = rekala_studio::appearance::DEFAULT_FACE;
         let active = self.e.project.asset(asset).map_or_else(
             || if family.is_empty() { default } else { family },
             |x| s(x, "name"),

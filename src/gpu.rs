@@ -48,7 +48,7 @@ impl Gpu {
     }
     pub(crate) fn color_texture(&self, width: u32, height: u32, mip_level_count: u32) -> Texture {
         self.device.create_texture(&TextureDescriptor {
-            label: Some("MV Studio color"),
+            label: Some("Rekala Studio color"),
             size: Extent3d {
                 width,
                 height,

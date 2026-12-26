@@ -40,7 +40,7 @@ def find(child, title=None):
             dialog = value.value == "#32770"
             user.GetWindowTextW(window, value, len(value))
             if (title and dialog and value.value == title) or (
-                not title and not dialog and value.value.startswith("MV Studio")
+                not title and not dialog and value.value.startswith("Rekala Studio")
             ):
                 matches.append(window)
         return True
@@ -90,7 +90,7 @@ def run(exe, root, case):
     start = subprocess.STARTUPINFO()
     start.dwFlags |= subprocess.STARTF_USESHOWWINDOW
     start.wShowWindow = subprocess.SW_HIDE
-    project = root / "Desktop check" / "Desktop check.mvstudio"
+    project = root / "Desktop check" / "Desktop check.rekala"
     journal = project.with_name(project.name + ".recovery")
     child = subprocess.Popen([exe, "--check-window", root, case], startupinfo=start)
 
@@ -126,7 +126,7 @@ def run(exe, root, case):
             until((root / "passed.txt").is_file, "restored desktop size")
         elif case == "folders":
             for title, button in (("Choose a location", 1), ("Choose a location", 2),
-                                  ("Open MV Studio project folder", 1)):
+                                  ("Open Rekala Studio project folder", 1)):
                 until(lambda: find(child, title), title)
                 time.sleep(.45)
                 box = find(child, title)
@@ -174,7 +174,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("modes", nargs="*")
     options = parser.parse_args()
-    binary = Path("target/debug/mv-studio-2.exe").resolve(strict=True)
+    binary = Path("target/debug/rekala-studio.exe").resolve(strict=True)
     scratch = Path(tempfile.mkdtemp(prefix="window-", dir="work")).resolve()
     for mode in options.modes or ["clean", "save", "discard", "folders", "resize"]:
         if mode not in ("clean", "save", "discard", "folders", "resize"):

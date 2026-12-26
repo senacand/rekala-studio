@@ -1,9 +1,0 @@
-// mvstudio: {"kind":"effect","description":"Separate the red and blue channels, with a moving ripple.","parameters":[{"id":"amount","label":"Spread","min":0,"max":0.12,"default":0.012,"step":0.001},{"id":"waves","label":"Ripples","min":0,"max":20,"default":3},{"id":"speed","label":"Speed","min":0,"max":5,"default":0.35}]}
-fn shade(uv:vec2f)->vec4f {
-  let phase=uv.y*param_waves()-seconds()*param_speed();
-  let offset=vec2f(param_amount()*(0.65+0.35*cos(phase*6.283185)),0.);
-  let c=source(uv);
-  let r=straight(source(uv-offset)).r;
-  let b=straight(source(uv+offset)).b;
-  return rgba(vec3f(r,straight(c).g,b),c.a);
-}

@@ -6,26 +6,26 @@ using System.Linq;
 using UnityEngine;
 using UnityEditor;
 using UnityEngine.Rendering;
-using MVStudio.Creator;
+using RekalaStudio.Creator;
 
 // Runs only in a disposable kit project. Never shipped inside the unitypackage.
 public static class PackageCheck {
     static void Check(bool ok,string message){ if(!ok)throw new InvalidOperationException(message); }
-    const string sdk="Assets/MV Studio Creator";
+    const string sdk="Assets/Rekala Studio Creator";
     public static void Package(){
-        var path=Path.GetFullPath("MV-Studio-Creator-"+StudioExporter.Version+".unitypackage");
+        var path=Path.GetFullPath("Rekala-Studio-Creator-"+StudioExporter.Version+".unitypackage");
         // Never include an example .mat created during QA or the project test scripts.
         var files=new[]{
-            "Editor/MVStudio.Creator.Editor.asmdef","Editor/MaterialArchive.cs",
+            "Editor/RekalaStudio.Creator.Editor.asmdef","Editor/MaterialArchive.cs",
             "Editor/StudioGlb.cs","Editor/StudioExporter.cs","Editor/StudioExportWindow.cs"
         }.Select(f=>sdk+"/"+f).ToArray();
         Check(files.All(File.Exists),"Incomplete SDK staging directory");
         UnityEditor.AssetPackage.Package.Export(new UnityEditor.AssetPackage.ExportPackageParameters(
             files,path,"",ExportPackageOptions.Default));
-        Debug.Log("MV SDK packaged "+path);
+        Debug.Log("Rekala Studio SDK packaged "+path);
     }
     public static void Run(){
-        Check(File.Exists(".mvstudio-sdk-staging"),"Use a disposable test project.");
+        Check(File.Exists(".rekala-sdk-staging"),"Use a disposable test project.");
         Check(Shader.Find("lilToon"),"Install lilToon in the test project.");
         Package();
         Exercise();
@@ -33,7 +33,7 @@ public static class PackageCheck {
     public static void Exercise(){
         var dir=Path.GetFullPath("Smoke-"+DateTime.UtcNow.ToString("yyyyMMdd-HHmmss"));
         Directory.CreateDirectory(dir);
-        File.Copy("Newsprint.mvlook",Path.Combine(dir,"Newsprint.mvlook"));
+        File.Copy("Newsprint.rekalalook",Path.Combine(dir,"Newsprint.rekalalook"));
         var obj=new GameObject("Beat box");
         var folder="Assets/Test"+Guid.NewGuid().ToString("N");
         AssetDatabase.CreateFolder("Assets",Path.GetFileName(folder));
@@ -97,14 +97,14 @@ public static class PackageCheck {
         var ok=StudioExporter.Check(obj,opt);
         Check(ok.Ready&&ok.joints==2&&ok.shapes==2&&ok.slots==6,ok.ToString()+" / "+ok.slots);
         var result=StudioExporter.Export(obj,dir,opt);
-        Check(File.Exists(Path.Combine(result.folder,"Beat box.mvlook")),"Missing Unity material");
+        Check(File.Exists(Path.Combine(result.folder,"Beat box.rekalalook")),"Missing Unity material");
         Check(!File.Exists(Path.Combine(result.folder,"images.tmp")),"Leaked scratch file");
         opt.includeMaterials=false;
         var second=StudioExporter.Export(obj,dir,opt);
-        Check(second.folder!=result.folder&&!File.Exists(Path.Combine(second.folder,"Beat box.mvlook")),"Folder collision");
+        Check(second.folder!=result.folder&&!File.Exists(Path.Combine(second.folder,"Beat box.rekalalook")),"Folder collision");
         Check(obj.transform.position.x==22&&r.bones[1]==b&&r.sharedMesh==mesh,"Touched source");
         File.WriteAllText("LastSmoke.txt",dir);
-        Debug.Log("MV SDK PASS "+dir);
+        Debug.Log("Rekala Studio SDK PASS "+dir);
     }
 }
 #endif

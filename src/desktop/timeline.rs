@@ -74,7 +74,7 @@ impl Axis {
     }
 }
 pub(super) fn timeline_origin(e: &Editor) -> i32 {
-    mv_studio_2::scope::Scope::current(e).map_or(0, |scope| scope.origin)
+    rekala_studio::scope::Scope::current(e).map_or(0, |scope| scope.origin)
 }
 pub(super) struct Tracks {
     nav: navigation::Navigation,
@@ -251,7 +251,7 @@ impl Tracks {
         let visible = |l: &Layer| match self.filter {
             TrackFilter::World => l.world(),
             TrackFilter::Canvas => l.canvas(),
-            TrackFilter::Audio => mv_studio_2::audio::show_mix(doc, sc, l),
+            TrackFilter::Audio => rekala_studio::audio::show_mix(doc, sc, l),
             TrackFilter::Selection => f.selected.contains(&l.id),
             TrackFilter::All => true,
         };
@@ -288,7 +288,7 @@ impl Tracks {
             };
             push(Target::Object(layer.id.clone()), depth, height);
             if self.expanded.contains(&layer.id) || !query.is_empty() {
-                let mix = mv_studio_2::audio::show_mix(doc, sc, layer);
+                let mix = rekala_studio::audio::show_mix(doc, sc, layer);
                 self.properties(layer, mix, depth, &query, &mut push);
             }
             if self.expanded.contains(&layer.id) || !query.is_empty() {
@@ -364,7 +364,7 @@ impl App {
         let controls = area(r, 0., 48., head, 34.);
         self.track_controls(ui, controls);
         let ruler = area(r, head, 48., w - head - 23., 34.);
-        let guide = mv_studio_2::audio::guide(&doc, &self.e.focus)
+        let guide = rekala_studio::audio::guide(&doc, &self.e.focus)
             .filter(|(l, _)| sc.layer(&l.id).is_none() && r.height() > 186.);
         // Use whole row slots for both painting and scroll limits. Only a
         // scrolled list has partial rows. The pinned waveform can use the
@@ -629,7 +629,7 @@ impl App {
             }
         }
         let head = region(ui, r, "ruler", Sense::click_and_drag()).on_hover_cursor(CursorIcon::PointingHand);
-        if let Ok(scope) = mv_studio_2::scope::Scope::current(&self.e) {
+        if let Ok(scope) = rekala_studio::scope::Scope::current(&self.e) {
             for mark in self.e.marks() {
                 let x = axis.x(scope.local(int(&mark, "frame", 0)));
                 if x < r.left() || x > r.right() {

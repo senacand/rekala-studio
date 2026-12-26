@@ -1,0 +1,11 @@
+// rekala: {"kind":"world","timeDependent":false,"description":"An evening gradient with a soft sun disc.","parameters":[{"id":"height","label":"Sun height","default":0.09,"min":-0.2,"max":1},{"id":"angle","label":"Azimuth","kind":"angle","unit":"°","default":18,"min":-180,"max":180},{"id":"dusk","label":"Dusk","default":0.35,"min":0,"max":1}]}
+fn shade(uv:vec2f)->vec4f {
+  let dir=ray(uv);
+  let a=radians(param_angle());
+  let d=distance(dir,normalize(vec3f(sin(a),param_height(),cos(a))));
+  let horizon=mix(vec3f(1.,0.73,0.51),vec3f(0.65,0.24,0.35),param_dusk());
+  let zenith=mix(vec3f(0.13,0.38,0.85),vec3f(0.047,0.035,0.22),param_dusk());
+  let sky=mix(horizon,zenith,smoothstep(-0.03,0.72,abs(dir.y)));
+  let glow=0.48*exp(-d*6.)+1.-smoothstep(0.085,0.087,d);
+  return vec4f(sky+glow*vec3f(1.,0.88,0.64),1.);
+}

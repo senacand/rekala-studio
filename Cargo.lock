@@ -2265,7 +2265,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "mv-studio-2"
+name = "rekala-studio"
 version = "0.10.0"
 dependencies = [
  "anyhow",
@@ -2281,7 +2281,7 @@ dependencies = [
  "harfrust",
  "hound",
  "image",
- "mv-studio-ui",
+ "rekala-ui",
  "naga",
  "parking_lot",
  "pollster 0.4.0",
@@ -2300,7 +2300,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "mv-studio-ui"
+name = "rekala-ui"
 version = "0.10.0"
 dependencies = [
  "anyhow",

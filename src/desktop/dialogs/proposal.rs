@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 //! Inspect the document diff and the same comparison an MCP client sees.
 use super::*;
-use mv_studio_2::mcp::Comparison;
+use rekala_studio::mcp::Comparison;
 use serde_json::Value;
 
 pub(in crate::desktop) struct Review {
@@ -214,7 +214,7 @@ impl Review {
             let mut panel = ui.new_child(egui::UiBuilder::new().max_rect(list));
             panel.set_clip_rect(list);
             panel.spacing_mut().item_spacing.y = 0.;
-            mv_studio_ui::scroll_body("review diff").show_rows(
+            rekala_ui::scroll_body("review diff").show_rows(
                 &mut panel,
                 50.,
                 self.changes.len(),

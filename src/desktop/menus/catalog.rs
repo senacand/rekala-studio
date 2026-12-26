@@ -43,7 +43,7 @@ fn library_names(p: &Project) -> HashMap<String, String> {
 }
 
 fn scene_entries(p: &Project) -> Vec<Entry> {
-    if mv_studio_2::documents::pristine(p) {
+    if rekala_studio::documents::pristine(p) {
         return vec![];
     }
     let folders = library_names(p);
@@ -109,7 +109,7 @@ impl App {
         let picked = !self.e.focus.primary().is_empty();
         let (group, description, enabled) = match &row.action {
             New => ("File", "Create a project folder", true),
-            Open => ("File", "Open an MV Studio project", true),
+            Open => ("File", "Open a Rekala Studio project", true),
             Save => (
                 "File",
                 if self.e.dirty() {
@@ -119,10 +119,10 @@ impl App {
                 },
                 true,
             ),
-            Close => ("File", "Return to Start and keep MV Studio open", true),
+            Close => ("File", "Return to Start and keep Rekala Studio open", true),
             Import => ("Media", "Images, video, audio, fonts and models", true),
             ImportPackage => ("Media", "Bring Scenes, Sets and assets into this project", true),
-            ImportComposition => ("Media", "Append an editable .mvscene file", true),
+            ImportComposition => ("Media", "Append an editable .rekalascene file", true),
             ImportCaptions => ("Media", "SRT, WebVTT or timed LRC as text layers", !set),
             AudioMenu => ("Media", "Place music or sound at the playhead", !set),
             AudioTransitions => ("Media", "Fades and crossfades", !set),
@@ -145,7 +145,11 @@ impl App {
                 "Choose a scene, range and encoding",
                 !self.at_overview() && self.e.project.sources.iter().any(|v| !v.is_set),
             ),
-            ExportPackage(_) => ("Output", "Share editable sources and media in a .mvpackage", true),
+            ExportPackage(_) => (
+                "Output",
+                "Share editable sources and media in a .rekalapackage",
+                true,
+            ),
             SaveCaptions => ("Output", "SRT, WebVTT or timed LRC", !set),
             Undo => ("History", "Undo the last change", self.e.can_undo()),
             Redo => ("History", "Restore the last change", self.e.can_redo()),
@@ -367,7 +371,7 @@ impl App {
         rows.push(
             Entry::new(Icon::Close, "Exit", Action::Exit)
                 .badge("Alt + F4")
-                .info("File", "Close MV Studio"),
+                .info("File", "Close Rekala Studio"),
         );
         self.show_menu("Find scenes and commands", Pos2::ZERO, rows);
         if let Some(m) = &mut self.menu {

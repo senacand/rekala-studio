@@ -3,7 +3,7 @@
 //! document revision stay attached while a submenu is open. A concurrent
 //! edit through MCP must never redirect a command to a different clip.
 use super::*;
-use mv_studio_2::audio::edges;
+use rekala_studio::audio::edges;
 
 #[derive(Clone, PartialEq)]
 pub(in crate::desktop) struct JoinEdit {
@@ -459,7 +459,7 @@ impl App {
                         &key.scene,
                         &key.from,
                         &key.to,
-                        mv_studio_2::clips::Fade {
+                        rekala_studio::clips::Fade {
                             kind: if cut.kind == "dip" { "power" } else { &cut.kind },
                             ticks: len,
                             align: cut.align,

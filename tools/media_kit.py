@@ -108,13 +108,13 @@ def create(build, sources, output):
 
 
 def install_media(archive, home):
-    """Allow either the standalone kit or a matching MV Studio portable ZIP."""
+    """Allow either the standalone kit or a matching Rekala Studio portable ZIP."""
     files, binaries = inputs()
     wanted = {*binaries, SOURCE}
     with zipfile.ZipFile(archive) as package:
         available = {}
         for entry in package.infolist():
-            name = entry.filename.removeprefix("MV Studio/")
+            name = entry.filename.removeprefix("Rekala Studio/")
             if name in wanted:
                 require(name not in available and entry.file_size < 256 * 1024**2,
                         f"Invalid media member: {name}")

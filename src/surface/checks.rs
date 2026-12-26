@@ -114,10 +114,7 @@ impl Project {
         for a in self.assets.iter().filter(|a| s(a, "kind") == "material") {
             let id = s(a, "id");
             ensure!(
-                id.starts_with("material_")
-                    && inputs::identifier(id)
-                    && s(a, "path") == format!("Assets/Materials/{id}.mvmat")
-                    && valid_name(s(a, "name")),
+                storage::valid_path(id, s(a, "path")) && valid_name(s(a, "name")),
                 "Invalid material name or path {id}"
             );
             let m = Material::from_asset(a)?;

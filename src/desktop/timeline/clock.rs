@@ -56,7 +56,7 @@ pub(super) fn ticks(app: &App, p: &Painter, r: Rect, sc: &Source, axis: Axis) {
     let end = axis.time(r.right()).min(sc.ticks - 1);
     let head = axis.x(app.e.focus.time);
     let mut obstacles = vec![head];
-    if let Ok(scope) = mv_studio_2::scope::Scope::current(&app.e) {
+    if let Ok(scope) = rekala_studio::scope::Scope::current(&app.e) {
         obstacles.extend(
             app.e
                 .marks()

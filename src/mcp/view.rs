@@ -283,7 +283,7 @@ mod tests {
     #[test]
     fn invalid_navigation_leaves_the_playhead_alone() -> Result<()> {
         let mut e = Editor::empty(Arc::new(Catalog::load()?));
-        e.file = Some("test.mvstudio".into());
+        e.file = Some("test.rekala".into());
         e.add_source("Stage", false, 160)?;
         e.seek(23);
         e.focus.playing = true;

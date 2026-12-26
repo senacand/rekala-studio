@@ -1,4 +1,4 @@
-# MV Studio 0.10.0 release review
+# Rekala Studio 0.10.0 release review
 
 These checks cover the Windows x64 application, local agent tools and packaging as of 27 December 2026. Use the [build notes](build-0.10.0.md) for the tested features and the [delivery checklist](../.agents/verification.md#delivering-a-build) for the next build.
 
@@ -6,7 +6,7 @@ These checks cover the Windows x64 application, local agent tools and packaging 
 
 | Area | Protection and remaining assumptions |
 | --- | --- |
-| Local MCP | The [application](../src/link/mailbox.rs) and [bridge](../tools/bridge/mvstudio_mcp.py) keep commands in the local account profile. Sharing a project folder no longer shares its live command directory. Use matching versions and reconnect existing clients. Other processes running under the same Windows account remain trusted. |
+| Local MCP | The [application](../src/link/mailbox.rs) and [bridge](../tools/bridge/rekala_mcp.py) keep commands in the local account profile. Sharing a project folder no longer shares its live command directory. Use matching versions and reconnect existing clients. Other processes running under the same Windows account remain trusted. |
 | Read versus write | [Read operations](../src/mcp/operations.rs) return editable documents inline. `export_document` explicitly writes the requested files under **Scene Edits** and requires the current context and revision. Treat those files as project content when sharing. |
 | Project code | [Approval](../src/extensions.rs) is bound to reviewed Python source and the open session. A script that is allowed runs with the user's permissions. Keep untrusted scripts disabled. An approved script may depend on other local files. GPU material declarations go through shader validation. |
 | Media and GPU | [Media tools](../src/media/tools.rs) use local inputs and selected formats. Child processes have cancellation and [bounded I/O](../src/media/process.rs). The Windows [GPU compiler](../src/gpu/compiler.rs) resolves the bundled DXC from the application folder. Review native libraries and media inputs separately when updating them. |

@@ -2,7 +2,7 @@
 //! Viewer-only composition guides. A single geometry calculation defines
 //! both the visible lines and the positions a dragged object can snap to.
 use super::*;
-use mv_studio_2::viewport::{GUIDE_NAMES, guide_code};
+use rekala_studio::viewport::{GUIDE_NAMES, guide_code};
 
 pub(in crate::desktop) fn menu(active: &str) -> Vec<Entry> {
     let mut main = Vec::new();

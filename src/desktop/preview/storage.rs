@@ -3,7 +3,7 @@
 //! and is released on invalidation or close. Worker-side I/O never blocks egui.
 use super::{Gpu, Rendered, Signature};
 use anyhow::{Result, ensure};
-use mv_studio_2::render::CanvasItem;
+use rekala_studio::render::CanvasItem;
 use std::{
     collections::BTreeMap,
     fs::File,

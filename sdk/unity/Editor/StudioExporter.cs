@@ -8,8 +8,8 @@ using UnityEditor;
 using UnityEngine;
 using UnityEngine.Rendering;
 
-namespace MVStudio.Creator {
-    /// <summary>Editor-only, model handoff to the standalone MV Studio editor.</summary>
+namespace RekalaStudio.Creator {
+    /// <summary>Editor-only, model handoff to the standalone Rekala Studio editor.</summary>
     [Serializable] public sealed class ExportOptions {
         public bool includeMaterials=true, embedImages=true, includeHidden;
         public int seconds=5;
@@ -76,7 +76,7 @@ namespace MVStudio.Creator {
                         if(!mat.shader||mat.shader.name.Contains("InternalErrorShader")||ShaderUtil.ShaderHasError(mat.shader))
                             result.Fail("Repair the shader on "+mat.name+" or export geometry only.");
                         if(!MaterialArchive.Supports(mat))
-                            result.Warn(mat.name+" uses "+(mat.shader?mat.shader.name:"an unavailable shader")+". MV Studio uses the GLB base color and texture for this slot.");
+                            result.Warn(mat.name+" uses "+(mat.shader?mat.shader.name:"an unavailable shader")+". Rekala Studio uses the GLB base color and texture for this slot.");
                     }
                     if(mat&&mat.mainTexture&&!m.HasVertexAttribute(VertexAttribute.TexCoord0))result.Warn(r.name+" has no UV0. Check texture placement.");
                 }
@@ -92,11 +92,11 @@ namespace MVStudio.Creator {
                         }
                         if(bones.Distinct().Count()!=bones.Length)result.Fail("Remove duplicate joints on "+r.name+".");
                         if(!m.HasVertexAttribute(VertexAttribute.BlendWeight))result.Fail("Missing bone weights on "+r.name+".");
-                        if(m.skinWeightBufferLayout==SkinWeights.Unlimited)result.Warn("MV Studio keeps the four largest weights per vertex.");
+                        if(m.skinWeightBufferLayout==SkinWeights.Unlimited)result.Warn("Rekala Studio keeps the four largest weights per vertex.");
                     }else if(m.bindposeCount>0)result.Fail("Missing skeleton on "+r.name+". Expand optimized bones and select the rig root.");
                     for(int s=0;s<m.blendShapeCount;s++){
-                        if(m.GetBlendShapeFrameCount(s)>1)result.Warn("For multi-frame blendshapes, MV Studio uses the final frame with linear weights.");
-                        if(skin.GetBlendShapeWeight(s)!=0)result.Warn("The rig opens with neutral blendshapes. Animate expressions in MV Studio.");
+                        if(m.GetBlendShapeFrameCount(s)>1)result.Warn("For multi-frame blendshapes, Rekala Studio uses the final frame with linear weights.");
+                        if(skin.GetBlendShapeWeight(s)!=0)result.Warn("The rig opens with neutral blendshapes. Animate expressions in Rekala Studio.");
                     }
                 }
                 result.sources.Add(new KeyValuePair<Renderer,Mesh>(r,m));result.meshes++;
@@ -105,11 +105,11 @@ namespace MVStudio.Creator {
             if(unsupported>0)result.Warn("Skipped "+unsupported+" non-mesh renderer(s), such as particles, sprites or trails.");
             if(result.meshes==0)result.Fail("Select a root with a MeshRenderer or SkinnedMeshRenderer.");
             result.slots=slots.Count;result.joints=used.Count;
-            if(used.Count>2200||result.shapes>2000)result.Fail("Split the rig. MV Studio accepts 2,200 joints and 2,000 shapes per model.");
-            if(all.Length+result.meshes>16384)result.Fail("Split the transform hierarchy for MV Studio.");
-            if(options.includeMaterials&&slots.Count>128)result.Fail("Merge materials or split the model. An MV Look supports 128 slots.");
+            if(used.Count>2200||result.shapes>2000)result.Fail("Split the rig. Rekala Studio accepts 2,200 joints and 2,000 shapes per model.");
+            if(all.Length+result.meshes>16384)result.Fail("Split the transform hierarchy for Rekala Studio.");
+            if(options.includeMaterials&&slots.Count>128)result.Fail("Merge materials or split the model. A Rekala Look supports 128 slots.");
             if(root.GetComponentInChildren<Animator>(true)||root.GetComponentInChildren<Animation>(true))
-                result.Warn("Animation clips and controllers stay in Unity. MV Studio imports the pose and editable rig.");
+                result.Warn("Animation clips and controllers stay in Unity. Rekala Studio imports the pose and editable rig.");
             if(root.GetComponentsInChildren<MonoBehaviour>(true).Any(m=>!m))
                 result.Warn("Some behaviours are missing. Check the model in Unity before exporting.");
             return result;
@@ -125,20 +125,20 @@ namespace MVStudio.Creator {
         static void Scene(string folder,string name,Bounds bounds,ExportOptions opt,ExportReport report){
             var files=new Doc("Mesh",name+".glb");
             var item=new Doc("kind","model","name",name,"asset","Mesh");
-            if(opt.includeMaterials){files["Finish"]=name+".mvlook";item["material"]="Finish";}
+            if(opt.includeMaterials){files["Finish"]=name+".rekalalook";item["material"]="Finish";}
             // Preserve physical dimensions. Reframe camera to the selected object's bounds.
             var c=bounds.center;var r=Mathf.Max(.05f,bounds.extents.magnitude);
             if(c.magnitude+3*r>117f){
                 float scale=100f/(c.magnitude+3*r);
                 if(scale<.00001f)throw new InvalidDataException("Move the pivot closer and check model units.");
                 item["values"]=new Doc("scale",scale);r*=scale;c*=scale;
-                report.Warn("Preview uses a smaller Scale to fit the MV Studio camera range. GLB units are unchanged.");
+                report.Warn("Preview uses a smaller Scale to fit the Rekala Studio camera range. GLB units are unchanged.");
             }
             var lens=new Doc("x",c.x,"y",c.y+.22f*r,"z",c.z-2.85f*r,"aimX",c.x,"aimY",c.y,"aimZ",c.z,"fov",46);
             var layers=new[]{new Doc("kind","camera","name","Preview camera","values",lens),item,
                              new Doc("kind","directional","name","Key light")};
             var scene=new Doc("id","display","name",name,"duration",opt.seconds*60,"layers",layers);
-            SaveText(Path.Combine(folder,name+".mvscene"),new Doc("version",1,"assets",files,"scenes",new[]{scene}));
+            SaveText(Path.Combine(folder,name+".rekalascene"),new Doc("version",1,"assets",files,"scenes",new[]{scene}));
         }
 
         public static ExportReport Export(GameObject root,string parent,ExportOptions options,Action<string,float> progress=null){
@@ -180,7 +180,7 @@ namespace MVStudio.Creator {
             }finally{
                 // Remove only files this invocation may have created in its new staging directory.
                 if(Directory.Exists(tmp)){
-                    foreach(var f in new[]{name+".glb",name+".mvlook",name+".mvscene","Export report.json","mesh.bin"}){
+                    foreach(var f in new[]{name+".glb",name+".rekalalook",name+".rekalascene","Export report.json","mesh.bin"}){
                         var file=Path.Combine(tmp,f);
                         if(File.Exists(file))File.Delete(file);
                     }

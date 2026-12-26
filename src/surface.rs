@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MPL-2.0
-//! A Surface MV Look describes the drawing program. An MV material stores
+//! A Surface Rekala Look describes the drawing program. A material stores
 //! shared data for that program. Each placement can override inputs on one
 //! or more mesh slots with ordinary editor channels.
 use crate::model::*;
@@ -27,13 +27,21 @@ pub(crate) use state::require_fields;
 pub use state::{Binding, Dormant, Material, MaterialView, Settings, Textures, Values};
 #[cfg(feature = "mcp")]
 pub(crate) use storage::model_header;
-pub(crate) use storage::read_asset;
+pub(crate) use storage::{material_v1, read_asset};
 
 pub use inputs::texture_default;
 pub const BUILTINS: [(&str, &str, &str); 3] = [
-    ("lit", "Lit", include_str!("../shaders/surfaces/lit.mvlook")),
-    ("toon", "Toon", include_str!("../shaders/surfaces/toon.mvlook")),
-    ("unlit", "Unlit", include_str!("../shaders/surfaces/unlit.mvlook")),
+    ("lit", "Lit", include_str!("../shaders/surfaces/lit.rekalalook")),
+    (
+        "toon",
+        "Toon",
+        include_str!("../shaders/surfaces/toon.rekalalook"),
+    ),
+    (
+        "unlit",
+        "Unlit",
+        include_str!("../shaders/surfaces/unlit.rekalalook"),
+    ),
 ];
 pub(crate) fn builtin_source(id: &str) -> Option<&'static str> {
     BUILTINS.iter().find(|(k, _, _)| *k == id).map(|x| x.2)
@@ -46,7 +54,7 @@ pub fn builtin_schema(id: &str) -> Result<Schema> {
     let line = src
         .lines()
         .next()
-        .and_then(|l| l.strip_prefix("// mvstudio:"))
+        .and_then(|l| l.strip_prefix("// rekala:"))
         .context("Missing built-in surface definition")?;
     Schema::parse(&serde_json::from_str(line)?)
 }
@@ -57,10 +65,10 @@ impl Project {
         }
         let asset = self
             .asset(id)
-            .with_context(|| format!("Missing Surface MV Look {id}"))?;
+            .with_context(|| format!("Missing Surface Rekala Look {id}"))?;
         ensure!(
             b(asset, "gpu") && s(asset, "scriptType") == "surface",
-            "Select a Surface MV Look"
+            "Select a Surface Rekala Look"
         );
         if let Some(inputs) = asset.get("surfaceInputs").filter(|x| !x.is_null()) {
             return Schema::parse(inputs);

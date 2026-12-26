@@ -6,7 +6,7 @@ use super::*;
 mod menu;
 use crate::desktop::clips::Command;
 pub(in crate::desktop) use menu::JoinEdit;
-use mv_studio_2::audio::{self, settings};
+use rekala_studio::audio::{self, settings};
 
 #[derive(Clone, Debug, PartialEq)]
 pub(in crate::desktop) struct Handle {
@@ -97,7 +97,7 @@ impl Handle {
                 &self.scene,
                 &self.from,
                 &self.to,
-                mv_studio_2::clips::Fade {
+                rekala_studio::clips::Fade {
                     kind: &cut.kind,
                     ticks,
                     align: cut.align,

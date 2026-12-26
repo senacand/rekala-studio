@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MPL-2.0
-//! Discovery contract with tools/bridge/mvstudio_mcp.py. The project path is
+//! Discovery contract with tools/bridge/rekala_mcp.py. The project path is
 //! a routing key, never a place to publish a session. Access follows the
 //! current user's local profile. Other processes under that user are trusted.
 use super::check;
@@ -13,9 +13,9 @@ use std::{
 pub(super) fn directory(project: &Path) -> Result<PathBuf> {
     let dirs = directories::BaseDirs::new().context("Local profile unavailable for MCP")?;
     #[cfg(windows)]
-    let base = dirs.data_local_dir().join("MV Studio MCP");
+    let base = dirs.data_local_dir().join("Rekala Studio MCP");
     #[cfg(not(windows))]
-    let base = dirs.home_dir().join(".mv-studio-mcp");
+    let base = dirs.home_dir().join(".rekala-studio-mcp");
     prepare(&base, project)
 }
 

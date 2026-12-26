@@ -133,14 +133,14 @@ pub(super) fn inspect(e: &Editor, a: &Value) -> Result<Value> {
                     .unwrap_or_default()
                     .to_ascii_lowercase();
                 ensure!(
-                    matches!(ext.as_str(), "glb" | "vrm" | "mvlook"),
-                    "Use a project-relative GLB, VRM or Surface .mvlook here. Import FBX through Assets first"
+                    matches!(ext.as_str(), "glb" | "vrm") || crate::media::formats::LOOK.accepts(&ext),
+                    "Use a project-relative GLB, VRM or Surface .rekalalook here. Import FBX through Assets first"
                 );
-                if ext == "mvlook" {
+                if crate::media::formats::LOOK.accepts(&ext) {
                     let h = crate::material::header(&path)?;
                     ensure!(
                         s(&h, "kind") == "surface" && h["surfaceInputs"].is_object(),
-                        "Select a portable Surface MV Look"
+                        "Select a portable Surface Rekala Look"
                     );
                     return Ok(json!({"path":id,"inputs":h["surfaceInputs"],"description":h["description"]}));
                 }

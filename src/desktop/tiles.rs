@@ -5,7 +5,7 @@ use super::*;
 use crossbeam_channel::{Receiver, Sender, bounded};
 use glam::Vec3;
 use image::RgbaImage;
-use mv_studio_2::{
+use rekala_studio::{
     geometry::Geometry,
     gpu::Gpu,
     media,
@@ -231,7 +231,7 @@ impl Tiles {
 fn render(
     renderer: &mut Option<Renderer>,
     decoders: &mut filmstrip::Filmstrip,
-    fonts: &mut mv_studio_2::render::FontSamples,
+    fonts: &mut rekala_studio::render::FontSamples,
     gpu: &Gpu,
     source: Input,
 ) -> Result<RgbaImage> {

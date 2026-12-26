@@ -13,7 +13,7 @@ if (-not $dir.StartsWith($dist + '\', [StringComparison]::OrdinalIgnoreCase)) {
 $null=[IO.Directory]::CreateDirectory((Join-Path $root 'work'))
 $version=(& (Join-Path $root 'Runtime\python.exe') -I -B -X utf8 (Join-Path $PSScriptRoot 'release_version.py'))
 if ($LASTEXITCODE -or !$version) { throw 'Unable to read the product version.' }
-$prefix="MV-Studio-$version-Windows-x64"
+$prefix="Rekala-Studio-$version-Windows-x64"
 $installer=$null
 $zip=$null
 $hashes=Get-Content -LiteralPath (Join-Path $dir 'SHA256SUMS.txt')
@@ -26,13 +26,13 @@ foreach ($row in $hashes) {
     if ($name -ceq "$prefix-Setup.exe") { $installer=$file }
     if ($name -ceq "$prefix-Portable.zip") { $zip=$file }
 }
-if (!$installer -or !$zip) { throw "Missing MV Studio release artifacts" }
+if (!$installer -or !$zip) { throw "Missing Rekala Studio release artifacts" }
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 $archive=[System.IO.Compression.ZipFile]::OpenRead($zip)
 try {
     $count=$archive.Entries.Count
     $hash=[Security.Cryptography.SHA256]::Create()
-    $stream=$archive.GetEntry('MV Studio/SHA256SUMS.txt').Open()
+    $stream=$archive.GetEntry('Rekala Studio/SHA256SUMS.txt').Open()
     try {
         $digest=([BitConverter]::ToString($hash.ComputeHash($stream))).Replace('-','').ToLowerInvariant()
     } finally {
@@ -47,19 +47,22 @@ $process=Start-Process -FilePath $installer -WindowStyle Hidden -PassThru -Argum
 if (!$process.WaitForExit(120000)) {
     throw "Setup check timed out. Check PID $($process.Id) and $check"
 }
-$pass="MV Studio verified payload $count $digest"
+$pass="Rekala Studio verified payload $count $digest"
 if (!(Select-String -LiteralPath $check -SimpleMatch $pass)) {
     Get-Content -LiteralPath $check -Tail 10
     throw "Setup did not confirm extraction. Read $check"
 }
 $retired = @(Get-Content -LiteralPath (Join-Path $PSScriptRoot 'setup\RetiredPython.txt'))
-$preflight = "MV Studio verified runtime preflight $($retired.Count)"
+$preflight = "Rekala Studio verified runtime preflight $($retired.Count)"
 if (!$retired.Count -or !(Select-String -LiteralPath $check -SimpleMatch $preflight)) {
     throw "Setup did not confirm the runtime upgrade check. Read $check"
 }
-$transaction = 'MV Studio verified upgrade rollback and commit'
+$transaction = 'Rekala Studio verified upgrade rollback and commit'
 if (!(Select-String -LiteralPath $check -SimpleMatch $transaction)) {
     throw "Setup did not confirm runtime recovery. Read $check"
+}
+if (!(Select-String -LiteralPath $check -SimpleMatch 'Rekala Studio verified both installation names')) {
+    throw "Setup did not verify both the previous and current executable names. Read $check"
 }
 Write-Output $transaction
 Write-Output $preflight

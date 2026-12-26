@@ -125,7 +125,7 @@ impl App {
             .dropdown(
                 ui,
                 field,
-                Dropdown::new(("choose-shader", id), shader).hint("Choose a Surface MV Look"),
+                Dropdown::new(("choose-shader", id), shader).hint("Choose a Surface Rekala Look"),
             )
             .clicked()
         {
@@ -154,8 +154,8 @@ impl App {
                     choice(s(a, "id"), s(a, "path"), "Project");
                 }
             }
-            options.push(Entry::new(Icon::Import, "Import MV Look…", Action::Import));
-            self.show_menu("Surface MV Look", field.left_bottom(), options);
+            options.push(Entry::new(Icon::Import, "Import Rekala Look…", Action::Import));
+            self.show_menu("Surface Rekala Look", field.left_bottom(), options);
         }
         if let Some(action) = drop_action(ui, field, c.teal, |action| {
             if let Action::Asset(key, AssetAction::Surface) = action {

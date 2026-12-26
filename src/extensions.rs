@@ -38,7 +38,7 @@ fn resources() -> Result<(PathBuf, PathBuf)> {
     });
     ensure!(
         interpreter.is_file() && tools.is_dir(),
-        "Install the optional Python runtime beside MV Studio"
+        "Install the optional Python runtime beside Rekala Studio"
     );
     Ok((interpreter, tools))
 }
@@ -114,7 +114,7 @@ impl Grants {
     }
 }
 pub fn metadata(file: &Path) -> Result<Value> {
-    let gpu = file.extension().is_some_and(|v| v.eq_ignore_ascii_case("mvlook"));
+    let gpu = crate::media::formats::LOOK.matches(file);
     let header = if gpu {
         crate::material::header(file)?
     } else {
@@ -125,16 +125,16 @@ pub fn metadata(file: &Path) -> Result<Value> {
         let mut header = None;
         for line in BufReader::new(fs::File::open(file)?).lines().take(10) {
             let line = line?;
+            let line = line.trim_start_matches('\u{feff}').trim();
             if let Some(json) = line
-                .trim_start_matches('\u{feff}')
-                .trim()
-                .strip_prefix("# mvstudio:")
+                .strip_prefix("# rekala:")
+                .or_else(|| line.strip_prefix("# mvstudio:"))
             {
                 header = Some(json.to_owned());
                 break;
             }
         }
-        let data = header.context("Add a # mvstudio: header in the first ten lines")?;
+        let data = header.context("Add a # rekala: header in the first ten lines")?;
         serde_json::from_str(&data).context("Invalid Scripted Object header")?
     };
     let kind = if !gpu && header.get("kind").is_none() {
@@ -192,7 +192,7 @@ pub fn metadata(file: &Path) -> Result<Value> {
         if control == "text" {
             ensure!(
                 !gpu && kind != "transition",
-                "{id} must be numeric in MV Looks and transitions"
+                "{id} must be numeric in Rekala Looks and transitions"
             );
             let text = match spec.get("default").or_else(|| spec.get("text")) {
                 None => "",

@@ -208,7 +208,7 @@ mod tests {
     #[test]
     fn overlapping_cameras_keep_distinct_pick_targets() -> Result<()> {
         let mut e = Editor::empty(Arc::new(Catalog::load()?));
-        e.file = Some("test.mvstudio".into());
+        e.file = Some("test.rekala".into());
         e.add_source("Studio", false, 180)?;
         for i in 0..9 {
             e.add("camera", &format!("Camera {i}"), "", "", 0)?;

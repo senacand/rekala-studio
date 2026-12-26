@@ -41,7 +41,7 @@ impl App {
             .project
             .assets
             .iter()
-            .any(|a| mv_studio_2::extensions::scripted(a))
+            .any(|a| rekala_studio::extensions::scripted(a))
         {
             add(Icon::Script, "Review Python scripts…", ReviewScripts);
         }
@@ -51,9 +51,9 @@ impl App {
                 .project
                 .assets
                 .iter()
-                .any(|a| s(a, "path").ends_with(".mvlook"))
+                .any(|a| rekala_studio::media::formats::LOOK.matches(s(a, "path")))
         {
-            add(Icon::Refresh, "Rebuild MV Looks", RebuildLooks);
+            add(Icon::Refresh, "Rebuild Rekala Looks", RebuildLooks);
         }
         add(Icon::Open, "Show project folder", OpenFolder);
         add(Icon::Sliders, "Preferences…", Prefs);
@@ -385,7 +385,7 @@ impl App {
         add(Icon::Search, "Find scenes and commands…", Commands);
         add(Icon::Help, "Keyboard shortcuts…", Help);
         add(Icon::Mcp, "MCP settings…", Connect);
-        add(Icon::Info, "About MV Studio…", About);
+        add(Icon::Info, "About Rekala Studio…", About);
 
         rows
     }

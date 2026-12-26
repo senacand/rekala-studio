@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 use super::*;
-use mv_studio_2::puppet::{PIN_FIELDS, PIN_LIMIT};
+use rekala_studio::puppet::{PIN_FIELDS, PIN_LIMIT};
 
 impl App {
     pub(super) fn pose_panel(&mut self, ui: &mut Ui, inner: Rect, l: &Layer) {

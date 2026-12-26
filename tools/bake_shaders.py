@@ -108,7 +108,7 @@ print(len(list(out.glob('*.wgsl'))),'converted.',len(errors),'failed.')
 for error in errors[:5]:print(*error)
 if errors:sys.exit(1)
 
-lines=['// Generated from MV Studio shader sources by tools/bake_shaders.py.',
+lines=['// Generated from Rekala Studio shader sources by tools/bake_shaders.py.',
 'pub(super) fn original(name:&str)->Option<(&\'static str,Option<&\'static str>,u32,u32)>{Some(match name{']
 for name in alljobs:
     if name.endswith('_vs') or name in exclude:continue

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 use anyhow::{Context, Result};
-use mv_studio_2::{audio, editor::Editor, model::*};
+use rekala_studio::{audio, editor::Editor, model::*};
 use serde_json::json;
 use std::sync::Arc;
 
@@ -71,7 +71,7 @@ fn protect_linked_picture_and_review_notes() -> Result<()> {
 #[test]
 fn persisted_root_notes_use_the_main_clock() -> Result<()> {
     let mut e = Editor::empty(Arc::new(Catalog::load()?));
-    e.file = Some("test.mvstudio".into());
+    e.file = Some("test.rekala".into());
     let main = e.add_source("Main", false, 320)?;
     e.edit("Pre-existing notes",|p,_,_|{
         Arc::make_mut(&mut p.meta)["marks"]=json!([{"id":"a","timeline":"","frame":25},{"id":"b","timeline":main,"frame":32},{"id":"c","timeline":"main","frame":22}]);

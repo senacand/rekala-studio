@@ -1,0 +1,11 @@
+// rekala: {"kind":"transition","description":"Diagonal wipe with an illuminated leading edge.","parameters":[{"id":"tilt","label":"Tilt","min":-0.8,"max":0.8,"default":0.3},{"id":"soft","label":"Feather","min":0.002,"max":0.15,"default":0.012},{"id":"glow","label":"Glow","min":0,"max":1,"default":0.8}]}
+fn shade(uv:vec2f)->vec4f {
+  let s=param_tilt();
+  let w=param_soft();
+  let x=uv.x+(uv.y-0.5)*s;
+  let margin=abs(s)*0.5+w*4.;
+  let d=x-mix(-margin,1.+margin,progress());
+  let pixel=mix(incoming(uv),source(uv),smoothstep(-w,w,d));
+  let t=param_glow()*(1.-smoothstep(0.,4.*w,abs(d)));
+  return mix(pixel,rgba(vec3f(1.,0.64,0.35),pixel.a),t);
+}

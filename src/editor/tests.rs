@@ -3,7 +3,7 @@ use super::*;
 use crate::timeline::KeyRef;
 fn setup() -> Result<Editor> {
     let mut e = Editor::empty(Arc::new(Catalog::load()?));
-    e.file = Some("test.mvstudio".into());
+    e.file = Some("test.rekala".into());
     e.add_source("Main", false, 320)?;
     e.saved = e.project.clone();
     Ok(e)
@@ -598,7 +598,7 @@ fn library_font_uses_the_text_edit_path_and_obeys_locks() -> Result<()> {
     let mut e = setup()?;
     e.edit("Fixture", |p, _, _| {
         p.assets.push(Arc::new(
-            json!({"id":"local-font","kind":"font","path":"Assets/Comic.mvfont"}),
+            json!({"id":"local-font","kind":"font","path":"Assets/Comic.rekalafont"}),
         ));
         p.assets.push(Arc::new(
             json!({"id":"other","kind":"image","path":"Assets/Poster.png"}),

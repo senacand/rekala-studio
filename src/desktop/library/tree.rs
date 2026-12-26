@@ -2,7 +2,7 @@
 //! Folders change library membership only. Media paths, placement order,
 //! Set instances and the timeline are independent of the browser tree.
 use super::*;
-use mv_studio_2::folders::{Collection, Request};
+use rekala_studio::folders::{Collection, Request};
 use std::collections::BTreeMap;
 
 #[derive(Clone, PartialEq)]
@@ -379,7 +379,7 @@ impl App {
                     p.remove_source(&id)?;
                     p.prune_collections();
                     if f.source == id || f.parents.iter().any(|v| v.source == id) {
-                        mv_studio_2::composition::open_focus(
+                        rekala_studio::composition::open_focus(
                             f,
                             &p.source("main").context("No main Scene")?.id,
                             false,

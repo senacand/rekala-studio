@@ -1,12 +1,12 @@
 # SPDX-License-Identifier: MPL-2.0
-"""Verify all five native MV Look templates, including a declarative edit and a live reload."""
+"""Verify all five native Rekala Look templates, including a declarative edit and a live reload."""
 import argparse, json, time
 from pathlib import Path
 from importlib.util import spec_from_file_location,module_from_spec
 def main():
     parser=argparse.ArgumentParser()
     parser.add_argument("project",type=Path);parser.add_argument("runtime",type=Path)
-    parser.add_argument("--skill",type=Path,default=Path.home()/".codex/skills/mv-studio")
+    parser.add_argument("--skill",type=Path,default=Path.home()/".codex/skills/rekala-studio")
     opts=parser.parse_args();root=opts.project.resolve();runtime=opts.runtime.resolve()
     spec=spec_from_file_location("duet",opts.skill/"examples/duet/preview.py")
     demo=module_from_spec(spec);spec.loader.exec_module(demo)
@@ -21,8 +21,8 @@ def main():
         for kind,name in (("world","Dusk"),("surface","Bands"),("2d","Glint"),("effect","Tide"),("transition","Edge")):
             entry=write("create_script",kind=kind,name=name,language="wgsl")
             source=(root/entry["path"]).resolve()
-            assert source.is_relative_to(root/"Assets"/"Looks") and source.suffix==".mvlook",entry
-            manifest=json.loads(source.read_text(encoding="utf8").splitlines()[0].split("// mvstudio: ")[1])
+            assert source.is_relative_to(root/"Assets"/"Looks") and source.suffix==".rekalalook",entry
+            manifest=json.loads(source.read_text(encoding="utf8").splitlines()[0].split("// rekala: ")[1])
             assert manifest["kind"]==kind and len(manifest["parameters"])==3
             looks[kind]=entry["group"]
             if kind=="2d":star=source

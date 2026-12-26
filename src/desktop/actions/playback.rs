@@ -25,7 +25,7 @@ impl App {
                     .iter()
                     .find(|m| s(m, "id") == mark)
                     .context("Review note unavailable")?;
-                let t = mv_studio_2::scope::Scope::current(&self.e)?.local(int(note, "frame", 0));
+                let t = rekala_studio::scope::Scope::current(&self.e)?.local(int(note, "frame", 0));
                 self.e.focus.playing = false;
                 self.e.seek(t);
                 self.e.focus.active_mark.clone_from(&mark);
@@ -59,7 +59,7 @@ impl App {
     }
 
     pub(super) fn set_scene_range(&mut self) -> Result<()> {
-        let scope = mv_studio_2::scope::Scope::current(&self.e)?;
+        let scope = rekala_studio::scope::Scope::current(&self.e)?;
         self.e.focus.range = Some([scope.local(scope.first), scope.local(scope.last)]);
         Ok(())
     }

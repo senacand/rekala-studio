@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 use super::*;
-use mv_studio_2::audio;
+use rekala_studio::audio;
 
 pub(super) fn transitions(q: &mut VecDeque<Step>) {
     use Step::*;
@@ -141,7 +141,7 @@ pub(super) fn check(_qa: &mut Exercise, app: &mut App, test: &'static str) -> Re
                     &f.source,
                     "",
                     &id,
-                    mv_studio_2::clips::Fade {
+                    rekala_studio::clips::Fade {
                         kind: "power",
                         ticks: 44,
                         align: 0,
@@ -229,7 +229,7 @@ pub(super) fn check(_qa: &mut Exercise, app: &mut App, test: &'static str) -> Re
                     &f.source,
                     &id,
                     new,
-                    mv_studio_2::clips::Fade {
+                    rekala_studio::clips::Fade {
                         kind: "power",
                         ticks: 36,
                         align: 0,

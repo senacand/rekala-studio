@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 use anyhow::{Context, Result, ensure};
 use image::RgbaImage;
-use mv_studio_2::{
+use rekala_studio::{
     gpu::Gpu,
     material::portable,
     model::*,
@@ -23,7 +23,7 @@ fn author_diagnostics() -> Result<()> {
     }
     ensure!(doc.create_look(root.path(), "3d", "A").is_err());
     ensure!(doc.create_look(root.path(), "world", "../World").is_err());
-    let bad = "// mvstudio: {\"kind\":\"2d\"}\nfn shade(uv:vec2f)->vec4f {return unknown;}";
+    let bad = "// rekala: {\"kind\":\"2d\"}\nfn shade(uv:vec2f)->vec4f {return unknown;}";
     let msg = portable::manifest(bad)
         .err()
         .context("Accepted a broken shader")?
@@ -32,9 +32,9 @@ fn author_diagnostics() -> Result<()> {
         msg.contains("unknown") && msg.contains(":2:"),
         "Missing source location {msg}"
     );
-    let bad = "// mvstudio: {\"kind\":\"world\",\"parameters\":[{\"id\":\"2)\"}]}\n";
+    let bad = "// rekala: {\"kind\":\"world\",\"parameters\":[{\"id\":\"2)\"}]}\n";
     ensure!(portable::manifest(bad).is_err());
-    let source = "// mvstudio: {\"kind\":\"effect\"}\nfn shade(uv:vec2f)->vec4f {return vec4f(subject(uv));}";
+    let source = "// rekala: {\"kind\":\"effect\"}\nfn shade(uv:vec2f)->vec4f {return vec4f(subject(uv));}";
     ensure!(b(&portable::manifest(source)?, "subjectMatte"));
     Ok(())
 }
@@ -42,7 +42,7 @@ fn author_diagnostics() -> Result<()> {
 #[test]
 #[ignore = "Requires a hardware adapter"]
 fn canvas_plane_is_editor_only() -> Result<()> {
-    use mv_studio_2::geometry::Lens;
+    use rekala_studio::geometry::Lens;
     let lib = Catalog::load()?;
     let mut r = Renderer::new(Gpu::headless()?)?;
     let temp = tempfile::tempdir()?;
