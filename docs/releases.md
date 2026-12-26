@@ -43,6 +43,14 @@ To check a version locally, run `python -I -B tools/release_version.py --preview
 - Setup extracts its payload in a temporary directory, checks the files against the portable ZIP and exercises runtime upgrade rollback. The workflow verifies source revisions and SHA-256 checksums. Automated checks do not replace testing the installed app on a GPU.
 - The manual workflow uses GitHub’s built-in token. Only the final job can write repository contents. It never force-pushes, replaces an existing release or publishes a draft.
 
+## Website downloads
+
+The [website and documentation](https://senacand.github.io/rekala-web/) live in [senacand/rekala-web](https://github.com/senacand/rekala-web). Publish a stable GitHub Release in this repository when the tested build is ready. An Actions build or draft alone leaves the website unchanged.
+
+Keep the versioned installer, portable ZIP, matching FFmpeg source ZIP and `SHA256SUMS.txt` from the same run together. The homepage and [installation page](https://senacand.github.io/rekala-web/docs/installation.html) read public release metadata on load. They update the links together when GitHub lists a newer stable release with all four assets. Visitors can download the installer without signing in.
+
+After publishing, run [Check and publish the website](https://github.com/senacand/rekala-web/actions/workflows/pages.yml) on `master` to refresh the static links for visitors with JavaScript disabled or a rate-limited connection. The Pages build compares the public checksum file with GitHub’s SHA-256 digests before deployment. Check the [release contract](https://github.com/senacand/rekala-web/blob/master/src/release.js) before changing filenames.
+
 ## Troubleshooting
 
 | Message or symptom | What to check |

@@ -4,6 +4,8 @@ A standalone video editor with a 2D canvas, a 3D workspace and a shared timeline
 
 **Rekala Studio 0.10.0 · Windows x64**
 
+[Website](https://senacand.github.io/rekala-web/) · [Documentation](https://senacand.github.io/rekala-web/docs/) · [Download for Windows](https://github.com/senacand/rekala-studio/releases/latest)
+
 [Build from source](#build-from-this-checkout) · [Windows builds and releases](docs/releases.md) · [Media tools](tools/media/README.md) · [Developer documentation](docs/architecture.md) · [0.10.0 notes](docs/build-0.10.0.md) · [License](#license)
 
 ![Rekala Studio with the REWIND title selected on the 2D canvas, the Effects gallery on the left, text controls on the right and animation keyframes below](docs/images/rekala-studio-editor.png)
