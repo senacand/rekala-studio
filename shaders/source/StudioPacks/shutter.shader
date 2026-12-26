@@ -1,4 +1,4 @@
-Shader "Hidden/MVStudio/Packs/shutter" {
+Shader "Hidden/RekalaStudio/Packs/shutter" {
     SubShader {
         Pass {
             Cull Off ZWrite Off ZTest Always

@@ -52,10 +52,10 @@ try {
     & $studio clippy --locked --release --features shader-tools --bin rekala-studio '--' '-Dwarnings'
 
     if ($WithBridge) {
-        $python = $env:MV_STUDIO_TEST_PYTHON
+        $python = $env:REKALA_STUDIO_TEST_PYTHON
         if (!$python) { $python = Join-Path $root 'Runtime/python.exe' }
         if (!(Test-Path -LiteralPath $python -PathType Leaf)) {
-            throw 'Place the runtime in Runtime or set MV_STUDIO_TEST_PYTHON to an absolute Python executable path.'
+            throw 'Place the runtime in Runtime or set REKALA_STUDIO_TEST_PYTHON to an absolute Python executable path.'
         }
         Write-Host 'Checking Python stdio and the Rust operation contract'
         & $python -I -B -X utf8 tools/bridge/test_bridge.py

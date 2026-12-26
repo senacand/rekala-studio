@@ -189,7 +189,7 @@ class BridgeTests(unittest.TestCase):
             self.assertEqual(self.commands[-1]["op"],"get_context")
             self.assertEqual(sum(c["op"]=="apply_scene" for c in self.commands),1)
             self.responses["get_context"]=dict(revision=6)
-            with self.assertRaisesRegex(studio.LinkError,"0.9.8"):
+            with self.assertRaisesRegex(studio.LinkError,"reconnect"):
                 client.call("propose_scene",dict(document=data,revision=6))
 
     def test_mcp(self):
@@ -212,6 +212,9 @@ class BridgeTests(unittest.TestCase):
         results = [json.loads(line) for line in run.stdout.splitlines()]
         self.assertEqual([s["id"] for s in results], [0, 2, 3, 4, 5])
         self.assertEqual(results[0]["result"]["serverInfo"]["version"], studio._INFO["version"])
+        descriptions = "\n".join(t["description"] for t in results[1]["result"]["tools"])
+        self.assertNotRegex(descriptions, r"(?i)\bmv[ _-]?studio\b|\.mv(?:look|font|mat|scene|package)\b")
+        self.assertNotRegex(descriptions, r"Rekala Studio \d+\.\d+")
         advertised = {t["name"] for t in results[1]["result"]["tools"]}
         # Keep existing project automations working. New tools can be added freely.
         required_010 = {

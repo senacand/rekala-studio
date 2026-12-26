@@ -1,4 +1,4 @@
-Shader "Hidden/MVStudio/Packs/heartBurst" {
+Shader "Hidden/RekalaStudio/Packs/heartBurst" {
     SubShader {
         Pass {
             Cull Off ZWrite Off ZTest Always

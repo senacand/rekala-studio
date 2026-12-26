@@ -186,7 +186,7 @@ def build(args,file):
         print(file.name,ex);return 'error'
 def main():
     p=argparse.ArgumentParser(description=__doc__)
-    p.add_argument('project',type=Path,help='Project folder, legacy .mvlook, or SDK .rekalalook.json')
+    p.add_argument('project',type=Path,help='Project folder, Rekala Look file or SDK .rekalalook.json')
     p.add_argument('--shader',type=Path,help='Single source file for the supplied Rekala Look')
     p.add_argument('--save',type=Path,help='Write a standalone portable .rekalalook (new file)')
     p.add_argument('--output',type=Path,help='Folder for the compiled copies. Defaults to the project cache.')

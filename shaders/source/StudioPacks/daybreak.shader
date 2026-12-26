@@ -1,4 +1,4 @@
-Shader "Hidden/MVStudio/Packs/daybreak" {
+Shader "Hidden/RekalaStudio/Packs/daybreak" {
     SubShader {
         Pass {
             Cull Off ZWrite Off ZTest Always

@@ -148,7 +148,7 @@ pub(super) fn input() -> impl Iterator<Item = Step> {
         Run("viewer ready", viewer_ready),
         Run("interaction cancelled", check),
     ]);
-    if std::env::var_os("MV_STUDIO_TEST_DRAG_PROJECT").is_none() {
+    if std::env::var_os("REKALA_STUDIO_TEST_DRAG_PROJECT").is_none() {
         menus(&mut steps);
     }
     steps.into_iter()
@@ -406,10 +406,10 @@ fn menus(steps: &mut Vec<Step>) {
 pub(super) fn check(qa: &mut Exercise, app: &mut App, case: &'static str) -> Result<()> {
     match case {
         "interaction setup" => {
-            if let Some(path) = std::env::var_os("MV_STUDIO_TEST_DRAG_PROJECT") {
+            if let Some(path) = std::env::var_os("REKALA_STUDIO_TEST_DRAG_PROJECT") {
                 app.e.open(Path::new(&path))?;
                 app.opened_document();
-                if let Ok(source) = std::env::var("MV_STUDIO_TEST_DRAG_SCENE") {
+                if let Ok(source) = std::env::var("REKALA_STUDIO_TEST_DRAG_SCENE") {
                     app.e.open_source(&source, None)?;
                     app.e.seek(0);
                     eprintln!(
@@ -430,7 +430,7 @@ pub(super) fn check(qa: &mut Exercise, app: &mut App, case: &'static str) -> Res
             }
         }
         "interaction title" => {
-            if std::env::var_os("MV_STUDIO_TEST_FULL_FX").is_some() {
+            if std::env::var_os("REKALA_STUDIO_TEST_FULL_FX").is_some() {
                 app.e.quality = MonitorQuality::Full;
                 app.preview.idle = false;
                 for effect in ["glow", "rainGlass", "smoke", "zoomBlur", "streak", "blur"] {

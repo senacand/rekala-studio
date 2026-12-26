@@ -1,4 +1,4 @@
-Shader "Hidden/MVStudio/Packs/boughs" {
+Shader "Hidden/RekalaStudio/Packs/boughs" {
     SubShader {
         Cull Off
         HLSLINCLUDE

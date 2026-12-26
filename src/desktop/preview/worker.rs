@@ -15,8 +15,8 @@ pub(super) fn run(
     let mut reload = 0;
     let mut disk: Option<Spool> = None;
     #[cfg(debug_assertions)]
-    let simulate_slow_frames = std::env::var_os("MV_STUDIO_TEST_INTERACTION").is_some()
-        && std::env::var_os("MV_STUDIO_TEST_SLOW_PREVIEW").is_some();
+    let simulate_slow_frames = std::env::var_os("REKALA_STUDIO_TEST_INTERACTION").is_some()
+        && std::env::var_os("REKALA_STUDIO_TEST_SLOW_PREVIEW").is_some();
     while let Ok(job) = jobs.recv() {
         renderer.hardware_decode(job.key.hardware);
         if reload != job.key.reload {
@@ -108,7 +108,7 @@ pub(super) fn run(
                 .map_err(|e| format!("{e:#}"));
             let failed = answer.is_err() || storage_error.is_some();
             #[cfg(debug_assertions)]
-            if start.elapsed().as_millis() >= 45 && std::env::var_os("MV_STUDIO_VIDEO_TRACE").is_some() {
+            if start.elapsed().as_millis() >= 45 && std::env::var_os("REKALA_STUDIO_VIDEO_TRACE").is_some() {
                 eprintln!(
                     "Render {tick} {}ms decoderOpens={}",
                     start.elapsed().as_millis(),

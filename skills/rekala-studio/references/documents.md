@@ -2,7 +2,7 @@
 
 For a whole film, use the [project workflow](project.md). `read_scene` and `read_project` return inline JSON without saving a copy. For a large document, first get the current `revision` from `get_context`. Use `export_document` if writing files in the project is appropriate. The copy includes unsaved edits or the requested proposal. Read the relative `path` and `metadataPath` separately. Only send editable data back.
 
-Use a [declarative document](declarative.md) by default for one Scene or Set. Rekala Studio 0.10 reports `sceneDocumentVersion: 2` in `get_context`. Put related changes in one proposal, even when they all affect a single layer. Reserve direct edits for a small, isolated adjustment or an operation the document cannot express. Read the source again after any separate write.
+Use a [declarative document](declarative.md) by default for one Scene or Set. Check `get_context.sceneDocumentVersion` before submitting a document. These examples use schema 2. Put related changes in one proposal, even when they all affect a single layer. Reserve direct edits for a small, isolated adjustment or an operation the document cannot express. Read the source again after any separate write.
 
 For an existing production, first read `get_context(mode="brief")` and confirm the project, revision, open placement, playhead, locks, pending work and artist's request. Check `sceneProposal` as well as `hasDraft`. Preserve another person's pending work. If the artist asked to review first, stop before applying and show where to review.
 

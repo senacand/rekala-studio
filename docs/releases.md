@@ -23,16 +23,16 @@ Build artifacts are kept for up to 30 days. If a run has expired, build again an
 
 ## Choose a version
 
-The workflow takes the version from [Cargo.toml](../Cargo.toml). These examples start at `0.10.0`.
+The workflow reads the current version from [Cargo.toml](../Cargo.toml).
 
-| Bump | Example result |
+| Bump | Result |
 | --- | --- |
-| `none` | `0.10.0` |
-| `patch` | `0.10.1` |
-| `minor` | `0.11.0` |
-| `major` | `1.0.0` |
+| `none` | Keep the current version. |
+| `patch` | Increase the patch number. |
+| `minor` | Increase the minor number and reset the patch number to zero. |
+| `major` | Increase the major number and reset both other numbers to zero. |
 
-When you choose a bump, the builder prepares a local commit for the two Rust crates, lockfile, MCP bridge, Unity exporter, manual and README. It builds from that commit and embeds the matching source. After verification and artifact upload, a separate job reproduces the commit and compares its ID with the one tested. Only then can it push the bump to `master`. A `verify` run discards its candidate.
+When you choose a bump, the builder prepares a local commit for the two Rust crates, lockfile, MCP bridge and Unity exporter. Version bumps leave the README and user manuals unchanged. It builds from that commit and embeds the matching source. After verification and artifact upload, a separate job reproduces the commit and compares its ID with the one tested. Only then can it push the bump to `master`. A `verify` run discards its candidate.
 
 To check a version locally, run `python -I -B tools/release_version.py --preview patch` with Python 3.12. This only prints the version.
 

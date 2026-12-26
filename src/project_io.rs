@@ -554,7 +554,7 @@ mod tests {
         Ok(())
     }
     #[test]
-    #[ignore = "requires local copies of all four 0.9.9 demos"]
+    #[ignore = "requires local copies of the four reference projects"]
     fn shipped_demos() -> Result<()> {
         for name in ["Weekend", "Postcard", "Road Trip", "Mixtape"] {
             let path = project_file(&Path::new("work/samples").join(name))?;

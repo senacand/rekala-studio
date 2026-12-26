@@ -1,4 +1,4 @@
-Shader "Hidden/MVStudio/Packs/laminate" {
+Shader "Hidden/RekalaStudio/Packs/laminate" {
     SubShader {
         Pass {
             Cull Off ZWrite Off ZTest Always

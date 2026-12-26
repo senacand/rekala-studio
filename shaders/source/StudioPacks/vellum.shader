@@ -1,4 +1,4 @@
-Shader "Hidden/MVStudio/Packs/vellum" {
+Shader "Hidden/RekalaStudio/Packs/vellum" {
     SubShader {
         Cull Off
         HLSLINCLUDE

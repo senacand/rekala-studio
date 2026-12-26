@@ -1,4 +1,4 @@
-Shader "Hidden/MVStudio/Packs/peephole" {
+Shader "Hidden/RekalaStudio/Packs/peephole" {
     SubShader {
         Pass {
             Cull Off ZWrite Off ZTest Always

@@ -71,3 +71,15 @@ fn package_names_do_not_accumulate_extensions() -> Result<()> {
     assert!(!formats::SCENE.matches("Demo.mvscene.bak"));
     Ok(())
 }
+
+#[test]
+fn font_picker_lists_current_formats_and_import_accepts_existing_files() {
+    let offered = formats::font_picker_extensions();
+    assert_eq!(offered, ["ttf", "otf", "ttc", "rekalafont", "fnt"]);
+    for ext in offered {
+        assert!(formats::is_font_input(format!("Font.{ext}")));
+    }
+    assert!(formats::is_font_input("Font.MVFONT"));
+    assert!(!formats::is_font_input("Font.mvfont.exe"));
+    assert!(!formats::is_font_input("Image.png"));
+}

@@ -14,6 +14,25 @@ pub const IMAGE: &[&str] = &["png", "jpg", "jpeg", "webp", "bmp", "tif", "tiff"]
 /// resulting self-contained rekalafont is valid as a packaged font asset.
 pub const BITMAP_SOURCE: &str = "fnt";
 pub const FONT: &[&str] = &["ttf", "otf", "ttc", BITMAP.preferred, BITMAP.legacy];
+/// Offer current formats in the file chooser. An explicit selection through
+/// All files still goes through the same compatibility checks as an import.
+pub fn font_picker_extensions() -> Vec<&'static str> {
+    FONT.iter()
+        .copied()
+        .filter(|&extension| extension != BITMAP.legacy)
+        .chain([BITMAP_SOURCE])
+        .collect()
+}
+
+pub fn is_font_input(path: impl AsRef<std::path::Path>) -> bool {
+    path.as_ref()
+        .extension()
+        .and_then(|e| e.to_str())
+        .is_some_and(|e| {
+            e.eq_ignore_ascii_case(BITMAP_SOURCE) || FONT.iter().any(|ext| e.eq_ignore_ascii_case(ext))
+        })
+}
+
 pub const MODEL: &[&str] = &["glb", "fbx", "vrm"];
 pub const SCRIPT: &str = "py";
 /// Write the preferred spelling for new files. Readers accept either spelling

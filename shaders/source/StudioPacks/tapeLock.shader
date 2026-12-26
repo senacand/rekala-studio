@@ -1,4 +1,4 @@
-Shader "Hidden/MVStudio/Packs/tapeLock" {
+Shader "Hidden/RekalaStudio/Packs/tapeLock" {
     SubShader {
         Pass {
             Cull Off ZWrite Off ZTest Always

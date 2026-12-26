@@ -1,4 +1,4 @@
-Shader "Hidden/MVStudio/Packs/resonance" {
+Shader "Hidden/RekalaStudio/Packs/resonance" {
     SubShader {
         Pass {
             Cull Off ZWrite Off ZTest Always

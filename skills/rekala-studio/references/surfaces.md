@@ -1,6 +1,6 @@
 # Reusable materials and mesh slots
 
-Check `get_context.supportsSurfaceMaterials` and `tools/list` on the connected editor. This workflow requires Rekala Studio 0.10 with `inspect_materials`. If either is missing, check that the app and server match. The earlier Unity player uses its own model and shader workflow.
+Check `get_context.supportsSurfaceMaterials` and `tools/list` on the connected editor. If `supportsSurfaceMaterials` or `inspect_materials` is missing, reconnect using the server bundled with Rekala Studio.
 
 Use one `compose_project` document for related media, materials, assignments and animation. A **Surface Rekala Look** (`.rekalalook`) defines how a mesh is shaded and which controls appear in the Inspector. A **material** (`.rekalamat`) chooses that shader and sets shared input values. A **slot** is a named part of a mesh. Any number of slots can share a material. Each placement can override textures or animate the shader's controls for one slot.
 

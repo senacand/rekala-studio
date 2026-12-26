@@ -1,13 +1,13 @@
 ---
 name: rekala-studio
-description: Generate entire editable projects from a blank timeline or revise music videos, animation, explainers and shorts in the standalone Rekala Studio app via its local MCP server. Use for .rekala and older .mvstudio projects, .rekalapackage transfers, Puppet pin animation, original .rekalalook shaders and GPU effects, mesh slots, .rekalamat materials and model import, creative direction with editable 3D and 2D shots, Python authoring, declarative JSON for Scenes and reusable 3D Sets, free-angle inspection, staged edits, scene assembly, rigging, scripted objects, keyframes, pins, live review, export and MCP troubleshooting.
+description: Generate entire editable projects from a blank timeline or revise music videos, animation, explainers and shorts in the standalone Rekala Studio app via its local MCP server. Use for .rekala projects, .rekalapackage transfers, Puppet pin animation, original .rekalalook shaders and GPU effects, mesh slots, .rekalamat materials and model import, creative direction with editable 3D and 2D shots, Python authoring, declarative JSON for Scenes and reusable 3D Sets, free-angle inspection, staged edits, scene assembly, rigging, scripted objects, keyframes, pins, live review, export and MCP troubleshooting.
 ---
 
 # Rekala Studio
 
-Use this skill with the Rust and wgpu edition. Check `get_context.previewBackend` on the active project. Rekala Studio 0.10 reports `wgpu`. Keep the original project intact when comparing editions. For new shaders use the [WGSL templates](assets/looks) or `create_script(language="wgsl", ...)`.
+Check `get_context` and `tools/list` on the active project before editing. For new shaders use the [WGSL templates](assets/looks) or `create_script(language="wgsl", ...)`.
 
-Create new files as `.rekala` (project), `.rekalascene` (scene document), `.rekalapackage` (transfer), `.rekalalook` (shader), `.rekalamat` (material) or `.rekalafont` (bitmap font). Let the app create and save project and material files. For older projects keep the paths that the server returns, including `.mvstudio`, `.mvscene`, `.mvpackage`, `.mvlook`, `.mvmat` and `.mvfont`. Existing `// mvstudio:` and `# mvstudio:` headers still work. Use `// rekala:` in new Looks and `# rekala:` in new Scripted Objects.
+Let Rekala Studio create and save project files (`.rekala`) and materials (`.rekalamat`). Use the paths the editor returns. Use `.rekalascene` for a scene document, `.rekalapackage` to transfer scenes with their assets, `.rekalalook` for a shader and `.rekalafont` for a bitmap font. Start Look declarations with `// rekala:` and Scripted Object declarations with `# rekala:`.
 
 Collaborate in the artist's visible editor. Leave the work easy to explore, scrub and change. Keep media and project code local unless the user requests sharing.
 
@@ -75,7 +75,7 @@ After a meaningful visual change, call `review_scene` for a Scene or `review_set
 - Identify what is visible at a specific tick. Check framing, contact, occlusion and legibility against the brief. If something fails, correct the responsible layer or keys and **look again at those same ticks and surrounding motion**. Repeat until the issue is resolved. Leave a good shot alone. Preserve the artist’s pending work and any review-before-saving or no-render instructions.
 - For a lyric, lip movement or musical cut, [listen with `review_audio`](references/audio.md#listen-to-a-cue) before placing keys. Check the same ticks with `review_scene` and listen again after a timing edit. Use a placement path to hear the parent song. A contact sheet is silent and the loudest tick may be a drum. If you cannot hear the excerpt, say what remains unverified. For full-speed sync, play a short `render_range` output when the artist permits rendering.
 
-See [visual review](references/review.md) for sampling, A/B examples, stale results, long jobs and older players.
+See [visual review](references/review.md) for sampling, A/B examples, stale results and long jobs.
 
 ## Connect and edit
 

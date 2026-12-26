@@ -1,6 +1,6 @@
 # Authoring in Rekala Studio
 
-For a first cut or a change across scenes in 0.10, start with [whole-project authoring](project.md). For a single shot, use the [scene document workflow](documents.md). It includes the one-step commit, visual checks and what to do after a live edit.
+For a first cut or a change across scenes, start with [whole-project authoring](project.md). For a single shot, use the [scene document workflow](documents.md). It includes the one-step commit, visual checks and what to do after a live edit.
 
 ## Read the room
 

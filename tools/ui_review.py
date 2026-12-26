@@ -52,7 +52,7 @@ def main():
     ap.add_argument('--compact',required=True)
     ap.add_argument('--layout',required=True)
     ap.add_argument('--graphical')
-    ap.add_argument('--pins',help='Optional --check-layout folder recorded with MV_STUDIO_TEST_PINS')
+    ap.add_argument('--pins',help='Optional --check-layout folder recorded with REKALA_STUDIO_TEST_PINS')
     ap.add_argument('--media-pair', nargs=2, metavar=('UNITY','RUST'))
     ap.add_argument('--controls-pair', nargs=2, metavar=('UNITY', 'RUST'))
     ap.add_argument('--scene-pair', nargs=2, metavar=('UNITY', 'RUST'))

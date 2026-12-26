@@ -1,4 +1,4 @@
-Shader "Hidden/MVStudio/Packs/inkStars" {
+Shader "Hidden/RekalaStudio/Packs/inkStars" {
     SubShader {
         Pass {
             Cull Off ZWrite Off ZTest Always

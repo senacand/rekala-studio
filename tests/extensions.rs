@@ -169,7 +169,7 @@ fn packed_rejects_short_data() {
 #[test]
 #[ignore = "Requires a local FBX test file"]
 fn fbx_asset() -> Result<()> {
-    let file = std::env::var_os("MV_STUDIO_FBX_TEST").context("Missing FBX test path")?;
+    let file = std::env::var_os("REKALA_STUDIO_FBX_TEST").context("Missing FBX test path")?;
     let model = Geometry::load(std::path::Path::new(&file))?;
     assert!(!model.parts.is_empty());
     println!(
@@ -191,7 +191,7 @@ use rekala_studio::{
 #[test]
 #[ignore = "Local rigged FBX and GPU"]
 fn fbx_bones_deform() -> Result<()> {
-    let file = std::env::var_os("MV_STUDIO_FBX_TEST").context("Missing FBX test path")?;
+    let file = std::env::var_os("REKALA_STUDIO_FBX_TEST").context("Missing FBX test path")?;
     let path = std::path::Path::new(&file);
     let folder = tempfile::tempdir()?;
     let root = folder.path();

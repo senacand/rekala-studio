@@ -1,4 +1,4 @@
-Shader "Hidden/MVStudio/Packs/pinFlash" {
+Shader "Hidden/RekalaStudio/Packs/pinFlash" {
     SubShader {
         Pass {
             Cull Off ZWrite Off ZTest Always

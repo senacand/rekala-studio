@@ -1,4 +1,4 @@
-Shader "Hidden/MVStudio/Packs/neonEcho" {
+Shader "Hidden/RekalaStudio/Packs/neonEcho" {
     SubShader {
         Pass {
             Cull Off ZWrite Off ZTest Always

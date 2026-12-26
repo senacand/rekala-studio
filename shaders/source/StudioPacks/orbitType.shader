@@ -1,4 +1,4 @@
-Shader "Hidden/MVStudio/Packs/orbitType" {
+Shader "Hidden/RekalaStudio/Packs/orbitType" {
     SubShader {
         Pass {
             Cull Off ZWrite Off ZTest Always

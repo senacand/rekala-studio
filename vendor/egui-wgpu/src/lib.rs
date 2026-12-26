@@ -553,7 +553,7 @@ pub fn parse_vendor_id(vendor_id: u32) -> &'static str {
     }
 }
 
-// MV Studio integration. Keep recording, rendering and readback parallel.
+// Rekala Studio integration. Keep recording, rendering and readback parallel.
 // Only the submission itself competes with the window's configure operation.
 static SURFACE_ACCESS: std::sync::RwLock<()> = std::sync::RwLock::new(());
 

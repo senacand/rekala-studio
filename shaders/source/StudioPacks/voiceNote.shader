@@ -1,4 +1,4 @@
-Shader "Hidden/MVStudio/Packs/voiceNote" {
+Shader "Hidden/RekalaStudio/Packs/voiceNote" {
     SubShader {
         Pass {
             Cull Off ZWrite Off ZTest Always

@@ -147,7 +147,7 @@ impl Painter {
             surf_config.desired_maximum_frame_latency = desired_maximum_frame_latency;
         }
 
-        // MV Studio: no worker submissions during the device idle check.
+        // Block worker submissions during the device idle check.
         let _surface = crate::SURFACE_ACCESS.write().unwrap_or_else(|e| e.into_inner());
         surface_state
             .surface

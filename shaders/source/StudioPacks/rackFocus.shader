@@ -1,4 +1,4 @@
-Shader "Hidden/MVStudio/Packs/rackFocus" {
+Shader "Hidden/RekalaStudio/Packs/rackFocus" {
     SubShader {
         Pass {
             Cull Off ZWrite Off ZTest Always

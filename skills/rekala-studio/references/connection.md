@@ -4,7 +4,7 @@
 
 Open the requested project folder in Rekala Studio. An MCP link addresses one open folder. A similarly named song, a demo excerpt, or a server registered for another project is a different target. Match the live project path, ID, title, audio and frame count before working. A restored session can have unsaved work or a draft.
 
-Use the adapter bundled with the running version of Rekala Studio. Rekala Studio 0.10 stores live connection messages in the local user profile. Run the adapter under the same account. Copying a project to another device does not connect it to the original editor. Any process with access to this account can use an active link. Disconnect when you finish.
+Use the adapter bundled with the running version of Rekala Studio. Rekala Studio stores live connection messages in the local user profile. Run the adapter under the same account. Copying a project to another device does not connect it to the original editor. Any process with access to this account can use an active link. Disconnect when you finish.
 
 Reviews use local storage under the same account. Use the returned `output` or `path` as supplied. Never construct a review path inside the project. The MCP client receives the requested media and may store it separately. Keep review files out of shared folders unless the user requests a copy. `capture_workspace` explicitly saves a local PNG of Rekala Studio's window and returns its path.
 

@@ -106,7 +106,7 @@ tools = [
         ("list_audio", "Read audio clips, videos, nested buses, guide, solo states, mix peaks before preview volume (dBFS, floor -60) and resolved audio transitions in the active scene. Pan, gainDb, trimDb and duckDb are evaluated at the current playhead. hasAudio indicates a routed source, inRange checks placement bounds before fades. Scene-local ticks at 60 Hz, zero-based stream numbers. See list_assets for stream metadata. Page using next until -1.",optional(fields(),offset=positive,limit={"type":"integer","minimum":1,"maximum":128})),
         ("inspect_materials", "List Surface Rekala Looks, reusable materials and model assets. Specify one of group (layer ID, resolved slot values at local frame, key counts and channels), asset (model slot names/IDs and original maps), path (project-relative GLB, VRM or Surface .rekalalook before import), shader (ID for controls, roles, descriptions, ranges and defaults), or material (ID for its values, users and shader inputs). Optional slot by ID or exact name on model queries. Add proposal to inspect a preview. Page with offset=next until -1.",
          optional(fields(), group=text(128), asset=text(128), shader=text(128), material=text(128), path=text(512), slot=text(256), proposal=text(32), frame=positive, offset=positive, limit={"type":"integer","minimum":1,"maximum":100})),
-        ("edit_material", "Small material adjustment in Rekala Studio 0.10+. Prefer compose_project for a complete edit. Read get_context first. create needs name, optional material to copy, optional group+slot to assign. edit_shared affects every user of material. Both accept patch {shader,textures,values}. independent copies the material at group+slot, optional name and patch. assign sets material on group+slot. override changes only group+slot. Both accept patch {textures,values,keys,curves}. Null resets an input. reset removes the binding and overrides. Use image IDs, named controls and source-local key ticks. preview=true stages for review. Finish or revise with compose_project.",
+        ("edit_material", "Adjust a material in Rekala Studio. Prefer compose_project for a complete edit. Read get_context first. create needs name, optional material to copy, optional group+slot to assign. edit_shared affects every user of material. Both accept patch {shader,textures,values}. independent copies the material at group+slot, optional name and patch. assign sets material on group+slot. override changes only group+slot. Both accept patch {textures,values,keys,curves}. Null resets an input. reset removes the binding and overrides. Use image IDs, named controls and source-local key ticks. preview=true stages for review. Finish or revise with compose_project.",
          optional(fields(revision=positive, action=choice("create","edit_shared","independent","assign","override","reset")), group=text(128), slot=text(256), material=text(128), name=text(100), patch={"type":"object","additionalProperties":True}, preview={"type":"boolean"})),
         ("list_assets", "Read library IDs, paths, uses, script trust, time dependence and parameters, joint and shape counts, soundtrack and Assets folders (members are asset IDs).", fields()),
         ("list_properties", "Page a layer’s channels, values, keys and domains. Optional query matches name or ID, e.g. Blink. Start at offset=0, default limit 50, maximum 128. Continue at next until -1. Use for large rigs.",
@@ -149,11 +149,11 @@ tools = [
                   pin=text(24),name=text(32),points={"type":"array","minItems":2,"maxItems":2,"items":bounded(5,-4)},frame=positive)),
         ("export_package", "Collect editable scenes, Sets or individual assets, including nested dependencies. Supply source IDs from read_project and/or asset IDs. Inspect first. With action=export, provide a new filename without directories. Writes Exports/name.rekalapackage inside the current project. Poll package_status with ticket. No project edit.",
          optional(fields(revision=positive,action=choice("inspect","export")),sources=package_ids,assets=package_ids,name=text(100))),
-        ("import_package", "Inspect or import a project-relative .rekalapackage or older .mvpackage. Omit sources and assets for the full package, or select a subset by package ID. Dependencies follow. Pass the inspection digest to bind the import to the manifest. Poll package_status with ticket for new IDs. One undo. Never grants Python approval.",
+        ("import_package", "Inspect or import a project-relative .rekalapackage file. Omit sources and assets for the full package, or select a subset by package ID. Dependencies follow. Pass the inspection digest to bind the import to the manifest. Poll package_status with ticket for new IDs. One undo. Never grants Python approval.",
          optional(fields(revision=positive,action=choice("inspect","import"),path=text(512)),sources=package_ids,assets=package_ids,digest=text(64))),
         ("package_status", "Check the last package ticket. Working or waiting is still pending. Done returns the relative export path or imported ID maps. Read get_context again after an import.",fields(ticket=text(64))),
         ("cancel_package", "Cancel an unfinished package transfer. No changes are installed.",fields(revision=positive,ticket=text(64))),
-        ("import_composition", "Append editable scenes from a local .rekalascene or older .mvscene v1 file in this project. Supply layers front to back and local key times in 60 Hz ticks, with nested scene and media references. Set plane=true on a scene, video, image, shape, title or 2D script to place it in the 3D world. Imported objects, lights, materials, cameras, effects and keys remain editable. Preserves existing content and requires normal script review. One undo. Returns the project scene path (or first library-only source) in group.",
+        ("import_composition", "Append editable scenes from a local .rekalascene file in this project. Supply layers front to back and local key times in 60 Hz ticks, with nested scene and media references. Set plane=true on a scene, video, image, shape, title or 2D script to place it in the 3D world. Imported objects, lights, materials, cameras, effects and keys remain editable. Preserves existing content and requires normal script review. One undo. Returns the project scene path (or first library-only source) in group.",
          fields(revision=positive,path=text(512))),
         ("list_captions", "Read timed caption layers on the open scene or a source ID or placement path. Returns first and last inclusive ticks, words and layer IDs. mode=all includes titles. Filter with query, page with offset and limit.",
          optional(fields(),revision=positive,source=text(2048),mode=choice("all","captions"),query=text(100),offset=positive,limit={"type":"integer","minimum":1,"maximum":128})),
@@ -680,7 +680,7 @@ class Link:
                 live = self.exchange(token, "get_context", {})
                 capability = "projectDocumentVersion" if name == "compose_project" else "sceneDocumentVersion"
                 if not live.get("ok") or live.get(capability) != 2:
-                    raise LinkError("Open a project in Rekala Studio. The legacy MV Studio player requires version 0.9.8 or later.")
+                    raise LinkError("Open the project in Rekala Studio and reconnect using the MCP server bundled with the editor.")
                 if args["revision"] != live["revision"]:
                     if name == "compose_project":
                         raise LinkError("The project changed. Use read_project again. Do not retry the old document.")
@@ -891,8 +891,7 @@ class Link:
                 data = self.exchange(token, name, args)
             if not data["ok"]:
                 if data.get("error") == "Unknown operation":
-                    version = {"review_set":"0.9.8","review_audio":"0.9.7"}.get(name,"0.9.6")
-                    raise LinkError(f"Use Rekala Studio or MV Studio {version} or later for {name}.")
+                    raise LinkError(f"The connected editor does not support {name}. Reconnect using the MCP server bundled with Rekala Studio.")
                 return data
             state = data.get("state")
             if state == "empty":

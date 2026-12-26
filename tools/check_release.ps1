@@ -23,7 +23,7 @@ $lab = New-Item -ItemType Directory -Path (Join-Path $root "work/$name") -ErrorA
 $case = Join-Path $lab.FullName 'Test Cut 東京'
 Write-Output $lab.FullName
 $previous = @{}
-foreach ($key in "Path","DXC","WGPU_BACKEND","MV_STUDIO_SHADER_CACHE","MV_STUDIO_CACHE_DIR") {
+foreach ($key in "Path","DXC","WGPU_BACKEND","REKALA_STUDIO_SHADER_CACHE","REKALA_STUDIO_CACHE_DIR") {
     $previous[$key] = [Environment]::GetEnvironmentVariable($key,'Process')
 }
 $process = $null
@@ -31,8 +31,8 @@ $log = Join-Path $lab.FullName 'player.log'
 Push-Location -LiteralPath $lab.FullName
 try {
     $env:WGPU_BACKEND = $Backend
-    $env:MV_STUDIO_SHADER_CACHE = Join-Path $lab.FullName 'shader cache'
-    $env:MV_STUDIO_CACHE_DIR = Join-Path $lab.FullName 'cache'
+    $env:REKALA_STUDIO_SHADER_CACHE = Join-Path $lab.FullName 'shader cache'
+    $env:REKALA_STUDIO_CACHE_DIR = Join-Path $lab.FullName 'cache'
     $env:DXC = $null
     $env:Path = "$env:SystemRoot\System32;$env:SystemRoot"
     & $python -I -B -X utf8 (Join-Path $PSScriptRoot 'prepare_runtime.py') --verify $runtime

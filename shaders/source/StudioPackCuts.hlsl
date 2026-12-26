@@ -1,5 +1,5 @@
-#ifndef MV_STUDIO_PACK_CUTS
-#define MV_STUDIO_PACK_CUTS
+#ifndef REKALA_STUDIO_PACK_CUTS
+#define REKALA_STUDIO_PACK_CUTS
 #include "StudioPacks/Velour.hlsl"
 
 // Every ink, glint and shadow is premultiplied by the transitioning layer.

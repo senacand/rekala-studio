@@ -2,17 +2,17 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Rekala Studio 0.10 · Desktop manual</title>
+<title>Rekala Studio · Desktop manual</title>
 <style>
 @font-face{font-family:Jakarta;src:url(PlusJakartaSans.ttf) format("truetype");font-weight:100 900}
 :root{color-scheme:dark;--bg:#17191d;--panel:#222529;--fg:#faf6ef;--soft:#bdc3ce;--edge:#383c44;--teal:#82e3d6;--orange:#ff7655}
-*{box-sizing:border-box}body{background:var(--bg);color:var(--fg);margin:0;font:500 16px/1.67 Jakarta,system-ui,sans-serif}header{height:72px;background:var(--panel);border-bottom:1px solid var(--edge);display:flex;align-items:center;gap:28px;padding:0 5vw}header img{width:196px;height:auto}header span{padding-left:24px;border-left:1px solid var(--edge);font-weight:650}header small{margin-left:auto;color:var(--soft)}main{max-width:1100px;display:grid;grid-template-columns:210px minmax(0,1fr);gap:6vw;margin:auto;padding:48px 28px 120px}nav{position:sticky;top:24px;align-self:start}nav a{display:block;text-decoration:none;font-size:14px;padding:6px 14px;color:var(--soft);border-left:2px solid var(--edge)}nav a:hover,nav a:focus{background:var(--panel);color:var(--teal);border-color:var(--teal)}a{color:var(--teal);text-underline-offset:4px}h1,h2,h3{line-height:1.16;letter-spacing:-.037em}h1{font-size:clamp(36px,5vw,56px);margin:0 0 21px;font-weight:800}h2{font-size:30px;margin:46px 0 18px}h3{font-size:20px;margin-top:31px}p,li{color:var(--soft)}strong{font-weight:720;color:var(--fg)}em{color:var(--orange)}kbd,code{display:inline-block;max-width:100%;overflow-wrap:anywhere;line-height:1.45;background:var(--panel);padding:1px 6px;border-radius:4px;color:var(--fg);font:500 14px/1.5 Consolas,monospace}kbd{border:1px solid var(--edge);white-space:nowrap}.intro{font-size:18px;line-height:1.7}li{margin:9px 0}ol{padding-left:26px}li::marker{color:var(--teal);font-weight:700}section{border-top:1px solid var(--edge);margin-top:46px;scroll-margin:26px}table{border-collapse:collapse;width:100%;text-align:left;font-size:15px}td,th{border-bottom:1px solid var(--edge);padding:10px 8px}th{color:var(--teal)}td:first-child{width:32%}td:last-child{color:var(--soft)}
+*{box-sizing:border-box}body{background:var(--bg);color:var(--fg);margin:0;font:500 16px/1.67 Jakarta,system-ui,sans-serif}header{height:72px;background:var(--panel);border-bottom:1px solid var(--edge);display:flex;align-items:center;gap:28px;padding:0 5vw}header img{width:196px;height:auto}header span{padding-left:24px;border-left:1px solid var(--edge);font-weight:650}main{max-width:1100px;display:grid;grid-template-columns:210px minmax(0,1fr);gap:6vw;margin:auto;padding:48px 28px 120px}nav{position:sticky;top:24px;align-self:start}nav a{display:block;text-decoration:none;font-size:14px;padding:6px 14px;color:var(--soft);border-left:2px solid var(--edge)}nav a:hover,nav a:focus{background:var(--panel);color:var(--teal);border-color:var(--teal)}a{color:var(--teal);text-underline-offset:4px}h1,h2,h3{line-height:1.16;letter-spacing:-.037em}h1{font-size:clamp(36px,5vw,56px);margin:0 0 21px;font-weight:800}h2{font-size:30px;margin:46px 0 18px}h3{font-size:20px;margin-top:31px}p,li{color:var(--soft)}strong{font-weight:720;color:var(--fg)}em{color:var(--orange)}kbd,code{display:inline-block;max-width:100%;overflow-wrap:anywhere;line-height:1.45;background:var(--panel);padding:1px 6px;border-radius:4px;color:var(--fg);font:500 14px/1.5 Consolas,monospace}kbd{border:1px solid var(--edge);white-space:nowrap}.intro{font-size:18px;line-height:1.7}li{margin:9px 0}ol{padding-left:26px}li::marker{color:var(--teal);font-weight:700}section{border-top:1px solid var(--edge);margin-top:46px;scroll-margin:26px}table{border-collapse:collapse;width:100%;text-align:left;font-size:15px}td,th{border-bottom:1px solid var(--edge);padding:10px 8px}th{color:var(--teal)}td:first-child{width:32%}td:last-child{color:var(--soft)}
 @media(prefers-color-scheme:light){:root{color-scheme:light;--bg:#fff;--fg:#1c1e23;--soft:#454955;--panel:#f4f5f6;--edge:#dce1e5;--teal:#00685e;--orange:#ce3610}}
-@media(max-width:740px){header small,nav{display:none}main{display:block}header{height:58px;gap:12px}header span{font-size:14px;padding-left:12px}header img{width:min(152px,46vw)}}
+@media(max-width:740px){nav{display:none}main{display:block}header{height:58px;gap:12px}header span{font-size:14px;padding-left:12px}header img{width:min(152px,46vw)}}
 </style>
 </head>
 <body>
-<header><picture><source media="(prefers-color-scheme: light)" srcset="Rekala-Studio.png"><img src="Rekala-Studio-on-dark.png" alt="Rekala Studio"></picture><span>Desktop manual</span><small>Version 0.10.0</small></header>
+<header><picture><source media="(prefers-color-scheme: light)" srcset="Rekala-Studio.png"><img src="Rekala-Studio-on-dark.png" alt="Rekala Studio"></picture><span>Desktop manual</span></header>
 <main>
 <nav aria-label="Contents">
 <a href="#start">Getting started</a><a href="#editing">Editing video</a><a href="#sources">Scenes and Sets</a>
@@ -20,7 +20,7 @@
 <a href="#effects">Effects and scripts</a><a href="#ai">AI workflows</a><a href="#export">Export</a><a href="#recovery">Recovery</a><a href="#keys">Keyboard shortcuts</a>
 </nav>
 <article>
-<h1 id="start">Rekala Studio <em>0.10</em></h1>
+<h1 id="start">Rekala Studio</h1>
 <p class="intro">Rekala Studio is a video editor for footage, graphics and 3D animation. The timeline controls when each layer appears. Select a layer to see its settings in the Inspector on the right.</p>
 <h3>Start a project</h3>
 <ol><li>Choose <strong>File → New project</strong>. Enter a project name and select its parent folder. Check the resulting folder before creating the project.</li>

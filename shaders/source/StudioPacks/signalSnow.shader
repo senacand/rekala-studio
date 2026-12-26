@@ -1,4 +1,4 @@
-Shader "Hidden/MVStudio/Packs/signalSnow" {
+Shader "Hidden/RekalaStudio/Packs/signalSnow" {
     SubShader {
         Pass {
             Cull Off ZWrite Off ZTest Always

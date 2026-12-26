@@ -1,6 +1,6 @@
 # Editable type and hand-drawn lettering
 
-Start with [text styles, timed captions and syllable timing](editor.md#text-and-timed-lyrics) for 0.10. Keep the words editable. Use a custom font or original glyph artwork when the letter shapes themselves matter.
+Start with [text styles, timed captions and syllable timing](editor.md#text-and-timed-lyrics). Keep the words editable. Use a custom font or original glyph artwork when the letter shapes themselves matter.
 
 ## Choose the medium
 

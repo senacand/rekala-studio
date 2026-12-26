@@ -26,14 +26,14 @@ if($point -lt 0){throw 'Unexpected surface initialization'}
 $point=$old.LastIndexOf('        surface_state',$point,[System.StringComparison]::Ordinal)
 if($point -lt 0){throw 'Unexpected surface configuration'}
 $lock=@'
-        // MV Studio: no worker submissions during the device idle check.
+        // Block worker submissions during the device idle check.
         let _surface = crate::SURFACE_ACCESS.write().unwrap_or_else(|e| e.into_inner());
 '@
 [System.IO.File]::WriteAllText($file,$old.Insert($point,$lock+[Environment]::NewLine))
 $lib=Join-Path $dst 'src/lib.rs'
 [System.IO.File]::AppendAllText($lib,@'
 
-// MV Studio integration. Keep recording, rendering and readback parallel.
+// Rekala Studio integration. Keep recording, rendering and readback parallel.
 // Only the submission itself competes with the window's configure operation.
 static SURFACE_ACCESS: std::sync::RwLock<()> = std::sync::RwLock::new(());
 

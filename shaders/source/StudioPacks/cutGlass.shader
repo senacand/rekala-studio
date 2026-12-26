@@ -1,4 +1,4 @@
-Shader "Hidden/MVStudio/Packs/cutGlass" {
+Shader "Hidden/RekalaStudio/Packs/cutGlass" {
     SubShader {
         Pass {
             Cull Off ZWrite Off ZTest Always

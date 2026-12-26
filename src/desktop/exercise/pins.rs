@@ -110,7 +110,8 @@ pub(super) fn input() -> impl Iterator<Item = Step> {
 pub(super) fn check(qa: &mut Exercise, app: &mut App, case: &str) -> Result<()> {
     match case {
         "pose setup" => {
-            let input = std::env::var_os("MV_STUDIO_TEST_PINS").context("Supply a pin test illustration")?;
+            let input =
+                std::env::var_os("REKALA_STUDIO_TEST_PINS").context("Supply a pin test illustration")?;
             let path = PathBuf::from(input);
             app.e.start_scene("Garden", Some(180))?;
             let root = app.e.root.clone();

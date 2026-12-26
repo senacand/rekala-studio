@@ -1,4 +1,4 @@
-Shader "Hidden/MVStudio/Packs/borrowedLight" {
+Shader "Hidden/RekalaStudio/Packs/borrowedLight" {
     SubShader {
         Pass {
             Cull Off ZWrite Off ZTest Always

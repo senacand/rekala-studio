@@ -8,7 +8,7 @@
 
 ## Independent editing
 
-- A new blank folder has no tracks, cameras, art or template audio. The first recording starts a timeline. Opening an earlier project with a song creates a native guide clip from the project file. Check frame count before assuming anything.
+- A new blank folder has no tracks, cameras, art or template audio. The first recording starts a timeline. Check the frame count and the audio clips before timing your first cut.
 - Use `list_audio` to inspect a mix. A music pin controls the reference and sound-driven keys. All the recordings in the project mix remain audible inside a nested shot. Solo selection also affects export. See [audio editing](audio.md).
 - Test a cutaway by placing a linked scene at project tick 180 for 60 ticks on an untrimmed root. The footage below continues and reappears at tick 240. The two audio streams sum. Check both boundary frames and use `list_audio` for an unintended double soundtrack.
 - Visibility, direct camera output and opacity are separate. Visibility keys are held. A first numeric key can propagate backwards, so include the starting pose.

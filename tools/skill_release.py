@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MPL-2.0
-"""Build a reproducible skill ZIP. Optional Unity 0.9 references stay isolated."""
+"""Build a reproducible Rekala Studio skill ZIP from the public skill tree."""
 from __future__ import annotations
 
 import argparse
@@ -13,7 +13,7 @@ import zipfile
 from pathlib import Path
 
 SKILL = Path(__file__).resolve().parents[1] / "skills/rekala-studio"
-ALLOWED = {".md", ".yaml", ".json", ".py", ".rekalalook", ".mvlook", ".cs", ".asmdef", ".shader", ".txt"}
+ALLOWED = {".md", ".yaml", ".json", ".py", ".rekalalook", ".cs", ".asmdef", ".shader", ".txt"}
 
 
 def read_tree(root: Path):
@@ -31,36 +31,6 @@ def read_tree(root: Path):
             raise ValueError(f"Check file before publishing: {rel}")
         files[rel.as_posix()] = file.read_bytes()
     return files
-
-
-def combine(files: dict[str, bytes], previous: Path):
-    """The installed reader and the website can be used with both players."""
-    classic = read_tree(previous)
-    if "assets/unity/Editor/MVStudioLookBuilder.cs" not in classic:
-        raise ValueError("Expected an MV Studio 0.9 skill with the Unity exporter.")
-    for name, data in classic.items():
-        if name.startswith("assets/unity/") or name == "scripts/look.py":
-            files[name] = data
-        if name.startswith("references/"):
-            text = data.decode("utf-8-sig").replace("](../", "](../../")
-            files["references/player09/" + name.split("/",1)[1]] = text.encode("utf-8")
-    doc = classic["SKILL.md"].decode("utf-8-sig").split("\n---\n", 1)[-1].lstrip()
-    doc = "\n".join(s for s in doc.splitlines() if "references/monitoring.md" not in s)
-    doc = doc.replace("](references/", "](")
-    for top in ["assets", "examples", "scripts"]:
-        doc = doc.replace("](" + top + "/", "](../../" + top + "/")
-    files["references/player09/index.md"] = (doc + "\n").encode("utf-8")
-    head = files["SKILL.md"].decode("utf-8")
-    start = head.index("Use this skill with the Rust")
-    end = head.index("\n\n", start)
-    routing = (
-        "Check §get_context§ on the connected project first. For the Unity player (0.9), "
-        "use the [0.9 workflow](references/player09/index.md), including its Unity shader instructions. "
-        "For Rekala Studio 0.10 (§previewBackend§ is §wgpu§), follow the instructions below. "
-        "Check §supportsSurfaceMaterials§ before using §.rekalamat§ or §inspect_materials§. "
-        "Keep the original project intact when comparing editions."
-    ).replace("§", chr(96))
-    files["SKILL.md"] = (head[:start] + routing + head[end:]).encode("utf-8")
 
 
 def check(files: dict[str, bytes]):
@@ -87,10 +57,8 @@ def check(files: dict[str, bytes]):
                     raise ValueError(f"{name} links to missing path {resolved}")
 
 
-def bundle(previous: Path | None):
+def bundle():
     files = read_tree(SKILL)
-    if previous is not None:
-        combine(files, previous)
     check(files)
     data = io.BytesIO()
     with zipfile.ZipFile(data, "w") as z:
@@ -108,9 +76,8 @@ def bundle(previous: Path | None):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("output", type=Path)
-    parser.add_argument("--previous", type=Path)
     args=parser.parse_args()
-    result = bundle(args.previous)
+    result = bundle()
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_bytes(result)
     print(hashlib.sha256(result).hexdigest(), len(result), args.output)

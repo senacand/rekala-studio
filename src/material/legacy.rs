@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MPL-2.0
-//! One-time conversion of source-backed MV Studio 1 looks. Neither Unity bundles
+//! One-time conversion of source-backed HLSL looks. Neither Unity bundles
 //! nor project scripts run. A rebuilt shader is private to this project path.
 use super::*;
 use crate::model::{Project, b};
@@ -31,7 +31,7 @@ pub fn supported(a: &Value) -> bool {
     b(a, "gpu") && crate::media::formats::LOOK.matches(s(a, "path")) && s(a, "scriptType") != "unity"
 }
 fn cache(root: &Path) -> Option<PathBuf> {
-    let cache = std::env::var_os("MV_STUDIO_CACHE_DIR")
+    let cache = std::env::var_os("REKALA_STUDIO_CACHE_DIR")
         .map(PathBuf::from)
         .or_else(|| {
             directories::ProjectDirs::from("org", "Rekala Studio", "Rekala Studio")
@@ -51,7 +51,8 @@ pub fn compiled(root: &Path, digest: &str) -> Option<PathBuf> {
     cache(root)
         .and_then(|base| resolve(&base, &key).ok())
         .or_else(|| {
-            std::env::var_os("MV_STUDIO_SHADER_CACHE").and_then(|base| resolve(Path::new(&base), &key).ok())
+            std::env::var_os("REKALA_STUDIO_SHADER_CACHE")
+                .and_then(|base| resolve(Path::new(&base), &key).ok())
         })
         .or_else(|| resolve(root, &format!(".rekala/wgpu/{key}")).ok())
         .or_else(|| resolve(root, &format!(".mvstudio/wgpu/{key}")).ok())

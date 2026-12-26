@@ -3,7 +3,7 @@
 use std::{env, fs, io, path::PathBuf, process::Command};
 
 fn resource_compiler() -> io::Result<PathBuf> {
-    if let Some(p) = env::var_os("MV_STUDIO_RC") {
+    if let Some(p) = env::var_os("REKALA_STUDIO_RC") {
         return Ok(p.into());
     }
     let arch = match env::consts::ARCH {
@@ -32,14 +32,14 @@ fn resource_compiler() -> io::Result<PathBuf> {
     choices.into_iter().max().ok_or_else(|| {
         io::Error::new(
             io::ErrorKind::NotFound,
-            "Install the Windows SDK or specify MV_STUDIO_RC",
+            "Install the Windows SDK or specify REKALA_STUDIO_RC",
         )
     })
 }
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     println!("cargo:rerun-if-changed=assets/icon.png");
-    println!("cargo:rerun-if-env-changed=MV_STUDIO_RC");
+    println!("cargo:rerun-if-env-changed=REKALA_STUDIO_RC");
     if env::var_os("CARGO_FEATURE_DESKTOP").is_none()
         || env::var("CARGO_CFG_TARGET_OS")? != "windows"
         || env::var("CARGO_CFG_TARGET_ENV")? != "msvc"

@@ -64,6 +64,6 @@ Inspect the returned `review` with `review_scene` at the start, middle and end. 
 
 When editing a look in place, retain a copy of the working source, then call `edit_asset(action="reload", asset=asset_id)` after modifying the imported file. A compiler error points into your WGSL. Fix the offending line and try again. Verify the project revision, parameter IDs, keys and the rendered frame. A valid GPU look does not grant Python permission.
 
-## Projects from earlier versions
+## Rebuild a shader from source
 
-A Unity AssetBundle is specific to Unity. For legacy HLSL looks Rekala Studio tries to convert supported single-pass shaders from the original sources in `Source/Materials` using its bundled tools. Keep the recipe, shader and project paths together. Use **File → Rebuild Rekala Looks** after updating the sources. If a look has no source or uses an unsupported pass, use a WGSL look and check it against the original frame. For material slots and lilToon see [model transfer](unity-export.md).
+Rekala Studio can convert supported single-pass HLSL shaders from source files in `Source/Materials`. Keep the recipe, shader and project paths together. Use **File → Rebuild Rekala Looks** after updating the sources. If a look has no source or uses an unsupported pass, use a WGSL look and check it against the original frame. For material slots and lilToon see [model transfer](unity-export.md).

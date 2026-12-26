@@ -34,7 +34,7 @@ def registration(project: Path, tool: str, name: str | None = None):
     servers = settings.get("mcp_servers", {})
     matches = {}
     for key, value in servers.items():
-        if not re.fullmatch(r"(?:rekala|mvstudio)(?:-[A-Za-z0-9_-]+)?", key) or name and key != name:
+        if not re.fullmatch(r"rekala(?:-[A-Za-z0-9_-]+)?", key) or name and key != name:
             continue
         if not isinstance(value, dict) or not value.get("enabled", True):
             continue
@@ -89,7 +89,7 @@ def portable(runtime: Path, project: Path):
 
 
 class Client:
-    """Only the project-bound Studio adapter handles transport to the player."""
+    """Only the project-bound Rekala Studio adapter handles transport to the player."""
 
     def __init__(self, project: Path, tool: str, server: str | None = None, *, runtime: Path | None = None):
         if runtime is not None and server is not None:
@@ -166,7 +166,7 @@ class Client:
             "protocolVersion": "2025-11-25", "capabilities": {},
             "clientInfo": {"name": "rekala-skill", "version": "1.0"},
         })
-        if hello["serverInfo"]["name"] not in ("rekala", "mvstudio"):
+        if hello["serverInfo"]["name"] != "rekala":
             raise ValueError("The server did not identify itself as rekala.")
         self.rpc("notifications/initialized", {}, notify=True)
         tools = {t["name"]: t["inputSchema"] for t in self.rpc("tools/list", {})["tools"]}

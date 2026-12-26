@@ -27,11 +27,22 @@ class VersionTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             versions.next_version("1.0.65535", "patch")
 
+    def test_help_is_independent_of_the_app_release(self):
+        manual = release.ROOT / "docs" / "guide"
+        skill = release.ROOT / "skills" / "rekala-studio"
+        for path in (release.ROOT / "README.md", *manual.rglob("*.html"), *skill.rglob("*.md")):
+            with self.subTest(document=path.relative_to(release.ROOT)):
+                text = path.read_text(encoding="utf-8")
+                self.assertNotIn(versions.current(), text)
+                self.assertNotRegex(text, r"(?i)\bmv[ ._-]?studio\b|\.mv(?:look|font|scene|mat|package)\b")
+
     def test_replay_is_identical_and_preserves_history(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp) / "checkout"
             version = versions.current()
-            for name in versions.markers(version):
+            docs = ("README.md", "docs/guide/index.html")
+            self.assertTrue(versions.markers(version).keys().isdisjoint(docs))
+            for name in (*versions.markers(version), *docs):
                 (root / name).parent.mkdir(parents=True, exist_ok=True)
                 shutil.copyfile(release.ROOT / name, root / name)
             git = release.git
@@ -51,10 +62,11 @@ class VersionTests(unittest.TestCase):
                     self.assertEqual(versions.plan(copy, "none"), (results[-1]["version"], {}))
                     self.assertEqual(git("rev-parse", "HEAD^", cwd=copy), base)
                     self.assertEqual(git("status", "--porcelain", cwd=copy), "")
-                    self.assertIn("docs/build-0.10.0.md", (copy / "README.md").read_text("utf-8"))
+                    for name in docs:
+                        self.assertEqual((root / name).read_bytes(), (copy / name).read_bytes())
                 self.assertEqual(results[0], results[1])
                 self.assertNotEqual(base, results[0]["revision"])
-            (root / "README.md").write_text("missing marker", encoding="utf-8")
+            (root / "tools/bridge/rekala_mcp.py").write_text("missing marker", encoding="utf-8")
             with self.assertRaises(ValueError):
                 versions.plan(root, "patch")
             with self.assertRaises(ValueError):

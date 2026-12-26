@@ -131,7 +131,7 @@ jobs:
           ./studio.ps1 build --locked --release --features shader-tools --bin rekala-studio --example validate_shader
       - name: Test the MCP bridge and Rust tool contract
         run: |
-          $env:MV_STUDIO_TEST_PYTHON = (Resolve-Path ./Runtime/python.exe).Path
+          $env:REKALA_STUDIO_TEST_PYTHON = (Resolve-Path ./Runtime/python.exe).Path
           ./Runtime/python.exe -I -B -X utf8 tools/bridge/test_bridge.py
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           ./studio.ps1 test --locked --release --features shader-tools --lib stdio_matches_app '--' --ignored

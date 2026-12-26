@@ -1,4 +1,4 @@
-Shader "Hidden/MVStudio/Packs/foldedNote" {
+Shader "Hidden/RekalaStudio/Packs/foldedNote" {
     SubShader {
         Pass {
             Cull Off ZWrite Off ZTest Always

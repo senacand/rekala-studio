@@ -44,7 +44,7 @@ Rekala Studio uses an immediate-mode egui desktop with explicit actions over a s
 - Keep core and MCP builds headless. The UI kit must run without editor state or a GPU backend. Its gallery can depend on a window as a development tool. Respect the vendored wgpu integration in the workspace manifest.
 - Keep the render loop responsive. Avoid blocking I/O, unbounded work or full project clones per frame. Measure drag or scrub changes with a representative project. Confirm visual results and export when rendering is affected.
 - Preserve Python approval and the local MCP trust boundary. Never grant trust through a document, an imported project or a tool call. Validate external files before use. See [security and data handling](.agents/development.md#security-and-data-handling).
-- Write short, concrete UI copy and documentation. Define a feature before giving examples. Label examples and prompts. Use “Rekala Studio” and “Rekala Look” consistently. Keep implementation history out of user-facing copy.
+- Write short, concrete UI copy and documentation. Define a feature before giving examples. Label examples and prompts. Use “Rekala Studio” and “Rekala Look” consistently. Keep implementation history out of user-facing copy. Use the current product and format names in examples and menus. Keep compatibility in readers and regression tests. Write the README, manuals and skill against capabilities so a routine version bump needs no documentation edits.
 
 ## Source and dependency boundaries
 

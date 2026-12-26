@@ -1,4 +1,4 @@
-Shader "Hidden/MVStudio/Packs/flightPath" {
+Shader "Hidden/RekalaStudio/Packs/flightPath" {
     SubShader {
         Pass {
             Cull Off ZWrite Off ZTest Always

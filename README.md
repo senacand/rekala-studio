@@ -2,11 +2,9 @@
 
 A standalone video editor with a 2D canvas, a 3D workspace and a shared timeline. The editor and renderer run in Rust. The desktop UI uses egui, and wgpu renders both the live view and exported frames.
 
-**Rekala Studio 0.10.0 · Windows x64**
-
 [Website](https://senacand.github.io/rekala-web/) · [Documentation](https://senacand.github.io/rekala-web/docs/) · [Download for Windows](https://github.com/senacand/rekala-studio/releases/latest)
 
-[Build from source](#build-from-this-checkout) · [Windows builds and releases](docs/releases.md) · [Media tools](tools/media/README.md) · [Developer documentation](docs/architecture.md) · [0.10.0 notes](docs/build-0.10.0.md) · [License](#license)
+[Build from source](#build-from-this-checkout) · [Windows builds and releases](docs/releases.md) · [Media tools](tools/media/README.md) · [Developer documentation](docs/architecture.md) · [Release notes](https://github.com/senacand/rekala-studio/releases) · [License](#license)
 
 ![Rekala Studio with the REWIND title selected on the 2D canvas, the Effects gallery on the left, text controls on the right and animation keyframes below](docs/images/rekala-studio-editor.png)
 
@@ -18,16 +16,16 @@ A standalone video editor with a 2D canvas, a 3D workspace and a shared timeline
 
 ## Project files
 
-Open the project folder as usual. Rekala Studio saves existing `.mvstudio` projects in place. You can import older assets without renaming them.
+Choose **File → Open project** and select the project folder. To move a project, copy the whole folder so the edit stays with its assets.
 
-| File | New extension | Also supported |
-| --- | --- | --- |
-| Project | `.rekala` | `.mvstudio` |
-| Look | `.rekalalook` | `.mvlook` |
-| Material | `.rekalamat` | `.mvmat` |
-| Package | `.rekalapackage` | `.mvpackage` |
-| Scene | `.rekalascene` | `.mvscene` |
-| Bitmap font | `.rekalafont` | `.mvfont` |
+| File | Extension |
+| --- | --- |
+| Project | `.rekala` |
+| Look | `.rekalalook` |
+| Material | `.rekalamat` |
+| Package | `.rekalapackage` |
+| Scene | `.rekalascene` |
+| Bitmap font | `.rekalafont` |
 
 ## Connect an AI agent
 

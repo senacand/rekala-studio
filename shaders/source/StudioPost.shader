@@ -1,4 +1,4 @@
-Shader "Hidden/MVStudio/Post"
+Shader "Hidden/RekalaStudio/Post"
 {
     SubShader
     {

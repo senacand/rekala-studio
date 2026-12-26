@@ -47,7 +47,7 @@ The [contributor check](../tools/check_contributor_docs.ps1) verifies local link
 
 The [architecture script](../tools/check_architecture.ps1) includes that check and verifies the UI dependency boundary, headless core and MCP feature sets, desktop, release linting and the stdio contract. Use `-WithBridge` when verifying a change across modules. The kit is a separate workspace member. A plain `cargo test` from the root does not cover it.
 
-Run the [GPU checks](../docs/parity.md#verify-gpu-rendering) on DirectX 12 and Vulkan when available. The full suite requires FFmpeg and FFprobe on PATH for development and `MV_STUDIO_FBX_TEST` pointing to a local rigged FBX. Prefer a known test fixture that can deform. Record unavailable paths rather than reporting them as passed. Use [the original editor comparisons](../docs/parity.md#compare-with-the-original-editor) for visual parity and migration-sensitive work. Check meaningful differences by eye on identical frames. An image error threshold alone cannot catch every interaction or spacing problem.
+Run the [GPU checks](../docs/parity.md#verify-gpu-rendering) on DirectX 12 and Vulkan when available. The full suite requires FFmpeg and FFprobe on PATH for development and `REKALA_STUDIO_FBX_TEST` pointing to a local rigged FBX. Prefer a known test fixture that can deform. Record unavailable paths rather than reporting them as passed. Use [the original editor comparisons](../docs/parity.md#compare-with-the-original-editor) for visual parity and migration-sensitive work. Check meaningful differences by eye on identical frames. An image error threshold alone cannot catch every interaction or spacing problem.
 
 ## Delivering a build
 

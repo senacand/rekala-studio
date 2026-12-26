@@ -1,4 +1,4 @@
-Shader "Hidden/MVStudio/Packs/hairline" {
+Shader "Hidden/RekalaStudio/Packs/hairline" {
     SubShader {
         Cull Off
         HLSLINCLUDE

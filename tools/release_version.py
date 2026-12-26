@@ -12,8 +12,7 @@ BUMPS = ("none", "patch", "minor", "major")
 
 
 def components(value: str) -> tuple[int, int, int]:
-    # Windows stores each component as a WORD. Version 0.10 retains the app's
-    # installer identity. Do not produce a downgrade to the pre-0.10 line.
+    # Each Windows version component must fit in a WORD. Keep the release floor.
     if not re.fullmatch(r"(?:0|[1-9][0-9]{0,4})(?:\.(?:0|[1-9][0-9]{0,4})){2}", value):
         raise ValueError(f"Expected a numeric major.minor.patch version, got {value!r}")
     major, minor, patch = map(int, value.split("."))
@@ -44,7 +43,6 @@ def next_version(version: str, bump: str) -> str:
 
 
 def markers(version: str) -> dict[str, list[str]]:
-    short = version.rsplit(".", 1)[0]
     # Match complete release fields. Never replace historical notes, protocol
     # minimums, third-party versions or every occurrence in the lockfile.
     crates = {"Cargo.toml": "rekala-studio", "crates/rekala-ui/Cargo.toml": "rekala-ui"}
@@ -54,12 +52,6 @@ def markers(version: str) -> dict[str, list[str]]:
         "Cargo.lock": [f"[[package]]\n{field}" for field in packages.values()],
         "tools/bridge/rekala_mcp.py": ['_INFO = {"name": "rekala", "version": "' + version + '"}'],
         "sdk/unity/Editor/StudioExporter.cs": [f'public const string Version="{version}";'],
-        "README.md": [f"**Rekala Studio {version} · Windows x64**"],
-        "docs/guide/index.html": [
-            f"<title>Rekala Studio {short} · Desktop manual</title>",
-            f"<small>Version {version}</small>",
-            f'<h1 id="start">Rekala Studio <em>{short}</em></h1>',
-        ],
     }
 
 

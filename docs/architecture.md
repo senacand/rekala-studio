@@ -142,7 +142,7 @@ From the checkout root on Windows, run the following before proposing a change a
 .\tools\check_architecture.ps1 -WithBridge
 ```
 
-The [check script](../tools/check_architecture.ps1) runs formatting, Clippy and tests. It tests the component library, including its documentation examples, and verifies its dependency boundary. It builds the core alone, adds MCP and then checks the desktop with shader tools. The two headless configurations reject desktop dependencies in their normal dependency trees. `-WithBridge` adds the Python adapter tests and wire contract. Set `MV_STUDIO_TEST_PYTHON` to the full path of a compatible interpreter if the local runtime is elsewhere.
+The [check script](../tools/check_architecture.ps1) runs formatting, Clippy and tests. It tests the component library, including its documentation examples, and verifies its dependency boundary. It builds the core alone, adds MCP and then checks the desktop with shader tools. The two headless configurations reject desktop dependencies in their normal dependency trees. `-WithBridge` adds the Python adapter tests and wire contract. Set `REKALA_STUDIO_TEST_PYTHON` to the full path of a compatible interpreter if the local runtime is elsewhere.
 
 This command skips hardware-dependent tests. [Parity checks](parity.md) cover GPU readback, real window interactions, rendering comparisons and packaged MCP workflows. For a desktop regression, register input in [Exercise::begin](../src/desktop/exercise.rs). Put the steps and their checks in the module for that workflow. Use [interaction](../src/desktop/exercise/interaction.rs) for continuous input and hover behavior. A test should check the actual cursor, selection, value or resulting frame.
 

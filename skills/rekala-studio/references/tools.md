@@ -6,7 +6,7 @@ Use the connected adapter's `tools/list` for exact JSON signatures. The recipes 
 
 For [a rigged drawing](puppet.md), define `pins` on the layer. Use `edit_puppet` for a single adjustment. To show the handles use `set_editor_view` with `mode="puppet"`. For [cross-project copies](packages.md), use `export_package` and `import_package`. Both offer `action="inspect"`. Follow the transfer with `package_status` or stop it with `cancel_package`.
 
-For 0.10, see [native editing recipes](editor.md). They cover `scene_overview`, `list_beats`, `edit_beats`, `analyze_audio`, `list_captions`, `edit_captions`, `import_captions`, `export_captions`, `list_text_styles`, `edit_text_style`, `list_curves`, `apply_grade` and `track_video`. Use `arrange_layer` for crop, `edit_keys` for easing and `apply_motion` for tracked centers, position and word highlights.
+See [native editing recipes](editor.md). They cover `scene_overview`, `list_beats`, `edit_beats`, `analyze_audio`, `list_captions`, `edit_captions`, `import_captions`, `export_captions`, `list_text_styles`, `edit_text_style`, `list_curves`, `apply_grade` and `track_video`. Use `arrange_layer` for crop, `edit_keys` for easing and `apply_motion` for tracked centers, position and word highlights.
 
 Use [declarative editing](declarative.md) for a complete agent workflow and runnable example.
 

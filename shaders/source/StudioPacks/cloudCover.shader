@@ -1,4 +1,4 @@
-Shader "Hidden/MVStudio/Packs/cloudCover" {
+Shader "Hidden/RekalaStudio/Packs/cloudCover" {
     SubShader {
         Pass {
             Cull Off ZWrite Off ZTest Always

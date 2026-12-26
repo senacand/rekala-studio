@@ -1,4 +1,4 @@
-Shader "Hidden/MVStudio/Packs/threshold" {
+Shader "Hidden/RekalaStudio/Packs/threshold" {
     SubShader {
         Pass {
             Cull Off ZWrite Off ZTest Always

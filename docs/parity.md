@@ -1,6 +1,6 @@
-# Comparing Rekala Studio 0.10.0 with 0.9.9
+# Verifying the editor
 
-The reference is the standalone Windows editor built with Unity. Compare the same project, open Scene or Set, local frame, editor view, active property, theme and window size. A different selection changes the controls even when the output picture stays the same.
+The optional comparison tests use a local Unity prototype as a reference. Compare the same project, open Scene or Set, local frame, editor view, active property, theme and window size. A different selection changes the controls even when the output picture stays the same.
 
 [Architecture and development checks](architecture.md#verification) cover the dependency boundaries and the tool contract. Run them before comparing the application on a GPU.
 
@@ -37,9 +37,9 @@ The media exercise uses a known test movie with two different audio streams. Sup
 Run the pointer exercise with an empty output folder. It sends 64 moves on consecutive editor updates for each drag. The checks cover moving and resizing a title, moving a 3D object, scrubbing its scale, cancelling a drag and releasing the button at a new position.
 
 ```powershell
-$env:MV_STUDIO_TEST_INTERACTION = "1"
+$env:REKALA_STUDIO_TEST_INTERACTION = "1"
 .\target\debug\rekala-studio.exe --check-layout work\input-first
-$env:MV_STUDIO_TEST_INTERACTION = $null
+$env:REKALA_STUDIO_TEST_INTERACTION = $null
 ```
 
 Read the four `interaction *.txt` files in the output folder. Each reports the number of changed values, the number of previews shown before release and the delay from each sampled edit to the corresponding preview texture. The measurement ends before the monitor displays the picture. The final preview must match the committed edit. Undo must restore its original position.
@@ -48,9 +48,9 @@ Repeat the check in a new folder with any of these options. Clear each variable 
 
 | Environment variable | What it tests |
 | --- | --- |
-| `MV_STUDIO_TEST_FULL_FX=1` | Six output effects at Full preview quality. |
-| `MV_STUDIO_TEST_SLOW_PREVIEW=1` | A 32 ms delay per render. The editor should keep showing completed frames while the pointer moves. |
-| `MV_STUDIO_TEST_DRAG_PROJECT` | Set this to the absolute path of a disposable project copy. The test adds its layers in a temporary Scene unless you also set `MV_STUDIO_TEST_DRAG_SCENE` to a source ID. It skips the menu checks that rely on a fixed timeline layout. |
+| `REKALA_STUDIO_TEST_FULL_FX=1` | Six output effects at Full preview quality. |
+| `REKALA_STUDIO_TEST_SLOW_PREVIEW=1` | A 32 ms delay per render. The editor should keep showing completed frames while the pointer moves. |
+| `REKALA_STUDIO_TEST_DRAG_PROJECT` | Set this to the absolute path of a disposable project copy. The test adds its layers in a temporary Scene unless you also set `REKALA_STUDIO_TEST_DRAG_SCENE` to a source ID. It skips the menu checks that rely on a fixed timeline layout. |
 
 For the menu checks, compare the following screenshots from the same run.
 
@@ -68,7 +68,7 @@ The exercise also checks search focus on return, Esc, clicking the toolbar butto
 
 ### Puppet and 3D placement
 
-Set `MV_STUDIO_TEST_PINS` to the local Petals illustration from the desktop test fixture. Run `--check-layout` again in a new folder. The test poses the drawing, checks its keyframes, opens the mesh, removes and restores the pins, places the drawing in 3D, then crops and resets its source. Clear the variable before returning to the general layout test. Pass the capture folder name to `tools/ui_review.py --pins` to include these states in the comparison.
+Set `REKALA_STUDIO_TEST_PINS` to the local Petals illustration from the desktop test fixture. Run `--check-layout` again in a new folder. The test poses the drawing, checks its keyframes, opens the mesh, removes and restores the pins, places the drawing in 3D, then crops and resets its source. Clear the variable before returning to the general layout test. Pass the capture folder name to `tools/ui_review.py --pins` to include these states in the comparison.
 
 ### Transitions
 
@@ -79,10 +79,10 @@ Use a video with audio for the media exercise. The pointer test right-clicks the
 Run `tools/check_release.ps1` with `-Check surface_check` as described below. Use the printed test folder from a successful run. The desktop check drives the real controls, including creation, assignment, texture drag, color picker, numeric edits, independent copies, undo, keyframing and shader changes.
 
 ```powershell
-$env:MV_STUDIO_TEST_SURFACES = Join-Path (Read-Host "Surface test run folder") "Test Cut 東京"
+$env:REKALA_STUDIO_TEST_SURFACES = Join-Path (Read-Host "Surface test run folder") "Test Cut 東京"
 .\target\debug\rekala-studio.exe --check-layout work\ui-materials
 .\target\debug\rekala-studio.exe --check-layout work\ui-materials-light --light
-Remove-Item Env:MV_STUDIO_TEST_SURFACES
+Remove-Item Env:REKALA_STUDIO_TEST_SURFACES
 ```
 
 Both tests expect a disposable copy of the example. They leave the saved files unchanged. Inspect `instance.png`, `shared.png` and `keyed.png` together.
@@ -94,7 +94,7 @@ The same run opens **Find 2 uses** from the layer menu and again from a property
 The full test run needs a driver, FFmpeg and a skinned FBX with movable bones. Supply a local test asset. The file does not ship with the editor.
 
 ```powershell
-$env:MV_STUDIO_FBX_TEST = Read-Host "Absolute path to a rigged FBX test file"
+$env:REKALA_STUDIO_FBX_TEST = Read-Host "Absolute path to a rigged FBX test file"
 $env:WGPU_BACKEND = "vulkan"
 .\studio.ps1 test --locked --features shader-tools --lib --bins --tests '--' --include-ignored
 $env:WGPU_BACKEND = "dx12"
@@ -146,10 +146,11 @@ Reopen each project. Compare the canvas at ticks 0, 22, 60 and 96. Only the oran
 
 The compatibility suite uses the `-batchmode` interface in the debug executable. Run `cargo build --locked` first. For a packaged app use `tools/check_release.ps1`, which connects through the public MCP interface.
 
-The compatibility suite needs the original checkout and its verification scripts. Some checks also use the original documentation assets, downloaded skill and a local production project. These are optional development inputs. They are not installation requirements.
+The compatibility suite needs the prototype checkout and its verification scripts. Some checks also use the original documentation assets, downloaded skill and a local production project. These are optional development inputs. They are not installation requirements.
 
 ```powershell
-$unity = Read-Host "Path to the Rekala Studio 0.9.9 checkout"
+$unity = Read-Host "Path to the reference checkout"
+$referenceBuild = Read-Host "Path to the reference Windows build folder"
 $build = ".\dist\My local build"
 .\Runtime\python.exe -I -B tools\stage_checks.py $build --name comparison
 $player = ".\work\comparison"
@@ -172,7 +173,7 @@ Use a full FFmpeg on your development PATH to **generate** test media. The `soun
 
 ```powershell
 $site = Read-Host "Path to the landing page checkout containing the demo"
-& $python -B tools\compare_workspaces.py $unity $site "$unity\Builds\Windows-0.9.9" unity-check --controls --plane
+& $python -B tools\compare_workspaces.py $unity $site $referenceBuild unity-check --controls --plane
 & $python -B tools\compare_workspaces.py $unity $site $player rust-check --controls --plane
 & $python -I -B tools\layout_audit.py work\offsets.json work\unity-check work\rust-check
 ```
@@ -188,7 +189,7 @@ Check wheel zoom after panning away from the center. The content under the point
 To check the media controls, capture the same two-stream clip in both editors. The script creates its own temporary media and project.
 
 ```powershell
-& $python -B tools\compare_media.py "$unity\Tools\verify" "$unity\Builds\Windows-0.9.9" work\unity-media
+& $python -B tools\compare_media.py "$unity\Tools\verify" $referenceBuild work\unity-media
 & $python -B tools\compare_media.py "$unity\Tools\verify" $player work\rust-media
 ```
 

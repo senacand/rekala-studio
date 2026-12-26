@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MPL-2.0
-"""Use a blank, connected Rekala Studio 0.10 project and its public MCP endpoint."""
+"""Use a blank, connected Rekala Studio project and its public MCP endpoint."""
 import argparse
 import importlib.util
 import json
@@ -36,7 +36,7 @@ def sources(project):
 
 def build(studio,*,apply=False):
     if not studio.start.get("supportsSurfaceMaterials"):
-        raise RuntimeError("Use a material-enabled Rekala Studio 0.10 build.")
+        raise RuntimeError("Connect to a Rekala Studio session that supports surface materials.")
     if any(studio.start.get(k) for k in ("dirty","playing","dragging","sceneProposal","hasDraft")):
         raise RuntimeError("Use an empty saved project. Stop playback and finish other edits first.")
     snapshot=studio.read()

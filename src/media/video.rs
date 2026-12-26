@@ -336,7 +336,7 @@ impl Decoders {
             Err(error) => return Err(error),
         };
         #[cfg(debug_assertions)]
-        if start_read.elapsed().as_millis() >= 25 && std::env::var_os("MV_STUDIO_VIDEO_TRACE").is_some() {
+        if start_read.elapsed().as_millis() >= 25 && std::env::var_os("REKALA_STUDIO_VIDEO_TRACE").is_some() {
             eprintln!(
                 "Video tick={frame} {}x{} {}ms opens={} hw={} fallback={}",
                 dims[0],

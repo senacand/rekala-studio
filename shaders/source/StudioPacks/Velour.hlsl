@@ -1,5 +1,5 @@
-#ifndef MV_STUDIO_VELOUR
-#define MV_STUDIO_VELOUR
+#ifndef REKALA_STUDIO_VELOUR
+#define REKALA_STUDIO_VELOUR
 // Straight alpha. A fan of curved folds hangs from each side, with the
 // innermost pleat drawn back most tightly around the tie near the floor.
 float4 StudioDrape(float2 uv,float aperture,float depth,float folds,float sweep,float gold,float3 fabric){

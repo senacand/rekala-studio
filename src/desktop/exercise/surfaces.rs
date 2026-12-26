@@ -190,7 +190,7 @@ pub(super) fn input() -> impl Iterator<Item = Step> {
 }
 pub(super) fn check(qa: &mut Exercise, app: &mut App, case: &str) -> Result<()> {
     if case == "surface setup" {
-        let path = std::env::var_os("MV_STUDIO_TEST_SURFACES")
+        let path = std::env::var_os("REKALA_STUDIO_TEST_SURFACES")
             .map(PathBuf::from)
             .context("Set the example path")?;
         app.e.open(&path)?;

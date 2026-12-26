@@ -54,7 +54,7 @@ class Session:
                 tool = "export_document"
                 args.update(scope="project", revision=self.context()["revision"])
             elif "file" in self.schemas.get(tool, {}).get("properties", {}):
-                # Unity 0.9 has a combined operation. Never fall back after a failed write.
+                # Some servers expose a combined operation. Never fall back after a failed write.
                 args["file"] = True
             else:
                 raise ValueError("Document export is unavailable. Check permissions or use an inline read.")
@@ -78,7 +78,7 @@ class Session:
     def materials(self,**query):
         """List slots, shader inputs or users without editing the project."""
         if not self.start.get("supportsSurfaceMaterials") or "inspect_materials" not in self.schemas:
-            raise ValueError("Open Rekala Studio 0.10 with its matching MCP server for reusable materials.")
+            raise ValueError("For reusable materials, connect to the MCP server bundled with Rekala Studio.")
         return self.client.call("inspect_materials",query)
 
     def edit(self,read,*,action,scenes=None,sets=None,assets=None,materials=None,format=None,title=None):

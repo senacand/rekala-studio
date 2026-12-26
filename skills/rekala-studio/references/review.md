@@ -1,6 +1,6 @@
 # Visual review in Rekala Studio
 
-For a whole edit in 0.10, use [the overview workflow](editor.md#understand-an-edit-in-a-small-context) to choose representative frames. Check a contact sheet before spending context on a long series of renders. For a specific gesture, inspect its beginning, fastest part, settling frame and the handoff to the next clip.
+For a whole edit, use [the overview workflow](editor.md#understand-an-edit-in-a-small-context) to choose representative frames. Check a contact sheet before spending context on a long series of renders. For a specific gesture, inspect its beginning, fastest part, settling frame and the handoff to the next clip.
 
 Read `get_context` and verify the project, scene, playhead, revision and pending take. Native workspaces expose `supportsSceneReview`. Each call renders only the requested ticks in a separate wgpu renderer. The artist can keep working. Pass the reviewed `revision` on a new request if you want Studio to reject a changed edit.
 
@@ -67,4 +67,4 @@ The first MCP content block is JSON text. A completed sheet also has an `image/j
 - For `starting` or `rendering`, call the same tool with only the returned `resume` object, such as `{"reviewId":"…"}`. An ID retrieves existing work. `baseline` starts a new comparison. `job_status` follows the artist's export separately.
 - If `stale` is true or the artist changed the scene, read fresh context and review the new state. A comparison can legitimately use an older baseline. Check the right-hand revision and take before judging it.
 - If review fails, check `workspace`, the scene path, the script approval state and whether a gesture or export is in progress. Leave script decisions to the artist. Avoid retrying a failed change until you know what took effect.
-- On older players use the matching [adapter](connection.md). If visual review is unavailable, open actual stills or inspect the appropriate excerpt. For a pending take, use the current workspace capture with the artist's view preserved. Respect restrictions on rendering and disclose any gap in visual or audio checks.
+- Use the [adapter](connection.md) bundled with the editor. If visual review is unavailable, open actual stills or inspect the appropriate excerpt. For a pending take, use the current workspace capture with the artist's view preserved. Respect restrictions on rendering and disclose any gap in visual or audio checks.

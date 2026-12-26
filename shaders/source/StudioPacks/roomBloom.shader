@@ -1,4 +1,4 @@
-Shader "Hidden/MVStudio/Packs/roomBloom" {
+Shader "Hidden/RekalaStudio/Packs/roomBloom" {
     SubShader {
         Pass {
             Cull Off ZWrite Off ZTest Always

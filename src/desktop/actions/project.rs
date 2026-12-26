@@ -112,13 +112,13 @@ impl App {
     }
 
     pub(super) fn pick_font(&mut self) -> Result<()> {
-        let mut fonts = formats::FONT.to_vec();
-        fonts.push(formats::BITMAP_SOURCE);
         if let Some(path) = rfd::FileDialog::new()
-            .add_filter("Fonts", &fonts)
+            .add_filter("Fonts", &formats::font_picker_extensions())
+            .add_filter("All files", &["*"])
             .set_title("Import font")
             .pick_file()
         {
+            ensure!(formats::is_font_input(&path), "Select a font file");
             let root = self.e.root.clone();
             self.e.edit("Import font", |p, f, _| {
                 let file = p.import_asset(&path, &root)?;
@@ -140,9 +140,11 @@ impl App {
 
     pub(super) fn pick_package(&mut self) -> Result<()> {
         if let Some(path) = rfd::FileDialog::new()
-            .add_filter("Rekala Studio package", &formats::PACKAGE.extensions())
+            .add_filter("Rekala Studio package", &[formats::PACKAGE.preferred])
+            .add_filter("All files", &["*"])
             .pick_file()
         {
+            ensure!(formats::PACKAGE.matches(&path), "Select a Rekala Studio package");
             self.show_package(Some(path), "")?;
         }
         Ok(())
@@ -151,9 +153,11 @@ impl App {
     pub(super) fn pick_composition(&mut self) -> Result<()> {
         if let Some(path) = rfd::FileDialog::new()
             .set_title("Import scenes")
-            .add_filter("Rekala Studio scene", &formats::SCENE.extensions())
+            .add_filter("Rekala Studio scene", &[formats::SCENE.preferred])
+            .add_filter("All files", &["*"])
             .pick_file()
         {
+            ensure!(formats::SCENE.matches(&path), "Select a Rekala Studio scene");
             self.import_recipe(&path)?;
         }
         Ok(())

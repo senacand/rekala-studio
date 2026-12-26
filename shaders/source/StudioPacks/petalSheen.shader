@@ -1,4 +1,4 @@
-Shader "Hidden/MVStudio/Packs/petalSheen" {
+Shader "Hidden/RekalaStudio/Packs/petalSheen" {
     SubShader {
         Cull Off
         HLSLINCLUDE

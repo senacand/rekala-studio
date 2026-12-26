@@ -1,4 +1,4 @@
-Shader "Hidden/MVStudio/Packs/ribbonTrail" {
+Shader "Hidden/RekalaStudio/Packs/ribbonTrail" {
     SubShader {
         Pass {
             Cull Off ZWrite Off ZTest Always

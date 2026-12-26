@@ -1,4 +1,4 @@
-Shader "Hidden/MVStudio/Packs/cyanPrint" {
+Shader "Hidden/RekalaStudio/Packs/cyanPrint" {
     SubShader {
         Pass {
             Cull Off ZWrite Off ZTest Always

@@ -189,11 +189,11 @@ impl Exercise {
                 tracks::tree(&mut queue);
                 settings::dialogs(&mut queue);
             }
-        } else if std::env::var_os("MV_STUDIO_TEST_INTERACTION").is_some() {
+        } else if std::env::var_os("REKALA_STUDIO_TEST_INTERACTION").is_some() {
             queue.extend(interaction::input());
-        } else if std::env::var_os("MV_STUDIO_TEST_SURFACES").is_some() {
+        } else if std::env::var_os("REKALA_STUDIO_TEST_SURFACES").is_some() {
             queue.extend(surfaces::input());
-        } else if std::env::var_os("MV_STUDIO_TEST_PINS").is_some() {
+        } else if std::env::var_os("REKALA_STUDIO_TEST_PINS").is_some() {
             queue.extend(pins::input());
         } else {
             project::first_clip(&mut queue);
