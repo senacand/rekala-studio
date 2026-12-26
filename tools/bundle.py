@@ -20,6 +20,7 @@ import tarfile
 # Isolated Python (-I) does not add the script directory to sys.path.
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from media_kit import install_media
+import release_version
 
 ROOT = Path(__file__).resolve().parents[1]
 SKIP = {'__pycache__', '.git', '.cargo-ok', '.cargo_vcs_info.json', 'Thumbs.db'}
@@ -178,7 +179,7 @@ def stage_sdk(home, package):
         require(row['asset'] == (editor/path.name).read_bytes(), f'Rebuild the package to update {path.name}')
         allowed.remove(path.name)
     require(not allowed, 'Incomplete Unity package')
-    copy(package, output/'MV-Studio-Creator-0.10.0.unitypackage')
+    copy(package, output/f'MV-Studio-Creator-{release_version.current()}.unitypackage')
 
 
 # Ship the public host and templates. Tests and development helpers live
@@ -209,6 +210,7 @@ def stage_tools(home):
 
 def stage(home, kit, unity_package=None):
     require(not home.exists(), f'Use a fresh build name. {home} exists.')
+    release_version.plan(ROOT, 'none')
     release = ROOT/'target/release'
     home.mkdir(parents=True)
     copy(release/'mv-studio-2.exe',home/'MV Studio.exe')

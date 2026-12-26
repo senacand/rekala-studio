@@ -12,10 +12,13 @@ import stat
 import struct
 import subprocess
 import tempfile
-import tomllib
+import sys
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tools"))
+import release_version
+
 SETUP = ROOT / "tools/setup"
 ISCC = "e0f9f1dc32032650c6629f6dee41eb6d20ba140e4e3c07c25d8a24f9ba781644"
 NOTICE = "2e5346868c2a18434489824e11d65c3031620f792fefc415d05f19cd441abf5c"
@@ -119,7 +122,7 @@ def portable(home, output, entries):
 
 
 def create(source, compiler, destination, version):
-    require(re.fullmatch(r"0\.10\.\d+", version), "Review the installation folder and installer ID first")
+    require(version == release_version.current(), "Packaging version differs from Cargo.toml")
     require(compiler.name.casefold() == "iscc.exe" and digest(compiler) == ISCC and
             subprocess.check_output([compiler, "--version"], text=True).strip() == "7.1.1",
             "Expected the reviewed Inno Setup 7.1.1 x64 compiler")
@@ -163,5 +166,5 @@ if __name__ == "__main__":
     parser.add_argument("--compiler", required=True, type=Path)
     parser.add_argument("--output", required=True, type=Path)
     args = parser.parse_args()
-    version = tomllib.loads((ROOT / "Cargo.toml").read_text(encoding="utf-8"))["package"]["version"]
+    version, _ = release_version.plan(ROOT, "none")
     create(args.build.resolve(strict=True), args.compiler.resolve(strict=True), args.output.resolve(), version)

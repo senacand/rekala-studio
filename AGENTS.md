@@ -1,6 +1,6 @@
 # Developing MV Studio
 
-This workspace builds **MV Studio**, the standalone Windows video editor. The internal Cargo package is `mv-studio-2`. Use **MV Studio** in the app, documentation, installer and default install folder. The current release line is 0.10. Read the exact version from [Cargo.toml](Cargo.toml). The older Unity editor is a reference for behavior and visual comparisons. The optional Unity SDK exports assets.
+This workspace builds **MV Studio**, the standalone Windows video editor. The internal Cargo package is `mv-studio-2`. Use **MV Studio** in the app, documentation, installer and default install folder. Read the current version from [Cargo.toml](Cargo.toml). The older Unity editor is a reference for behavior and visual comparisons. The optional Unity SDK exports assets.
 
 ## Start here
 

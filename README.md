@@ -4,7 +4,7 @@ A standalone video editor with a 2D canvas, a 3D workspace and a shared timeline
 
 **MV Studio 0.10.0 · Windows x64**
 
-[Build from source](#build-from-this-checkout) · [Media tools](tools/media/README.md) · [Developer documentation](docs/architecture.md) · [0.10.0 notes](docs/build-0.10.0.md) · [License](#license)
+[Build from source](#build-from-this-checkout) · [Windows builds and releases](docs/releases.md) · [Media tools](tools/media/README.md) · [Developer documentation](docs/architecture.md) · [0.10.0 notes](docs/build-0.10.0.md) · [License](#license)
 
 ![MV Studio with the REWIND title selected on the 2D canvas, the Effects gallery on the left, text controls on the right and animation keyframes below](docs/images/mv-studio-editor.png)
 

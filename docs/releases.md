@@ -1,0 +1,57 @@
+# Windows builds and releases
+
+Open [Build and release](https://github.com/senacand/mvstudio/actions/workflows/windows.yml), choose **Run workflow** and select **master**. Choose a task and a version bump. Leave **Run ID** empty unless you are using a previous build.
+
+| Task | Result |
+| --- | --- |
+| `build` | Download a tested installer, portable ZIP, FFmpeg source and checksums from the run summary. |
+| `build-and-draft` | Build the same files and attach them to an unpublished GitHub release. |
+| `draft-existing` | Attach the exact files from an earlier successful run. This skips compilation. |
+| `verify` | Test a complete Windows build, including an optional version bump. Leaves the branch, releases and download list unchanged. |
+
+**The default is a build at the current version.** A build artifact is visible to people who can download artifacts from the repository. Use `verify` if you want to check packaging without sharing an installer.
+
+## Test a build before release
+
+1. Choose `build`. If the current version has already shipped, select the next bump now.
+2. Open the finished run. Download **MV-Studio-Windows-x64** and copy the numeric **run ID** from the summary. The ID is also the number after `/actions/runs/` in its URL.
+3. Test the app on a Windows desktop with a supported GPU. Check playback, an export, the MCP connection and an upgrade from the previous version. See [desktop checks](parity.md#verify-the-distributed-folder).
+4. Run the workflow again. Choose `draft-existing`, set **bump** to `none` and paste the **run ID**. Check the draft under [Releases](https://github.com/senacand/mvstudio/releases). The draft targets the tested commit even if the branch has moved on.
+5. Review the release notes, licenses, source and checksums. Publish the draft in GitHub when you are ready.
+
+Build artifacts are kept for up to 30 days. If a run has expired, build again and test the new files. Re-running a build replaces its artifact. Use the checked run’s current download when comparing checksums.
+
+## Choose a version
+
+The workflow takes the version from [Cargo.toml](../Cargo.toml). These examples start at `0.10.0`.
+
+| Bump | Example result |
+| --- | --- |
+| `none` | `0.10.0` |
+| `patch` | `0.10.1` |
+| `minor` | `0.11.0` |
+| `major` | `1.0.0` |
+
+When you choose a bump, the builder prepares a local commit for the two Rust crates, lockfile, MCP bridge, Unity exporter, manual and README. It builds from that commit and embeds the matching source. After verification and artifact upload, a separate job reproduces the commit and compares its ID with the one tested. Only then can it push the bump to `master`. A `verify` run discards its candidate.
+
+To check a version locally, run `python -I -B tools/release_version.py --preview patch` with Python 3.12. This only prints the version.
+
+## What the build checks
+
+- Ubuntu builds and caches the [pinned media kit](../tools/media/README.md). Windows checks both executable hashes and every file in the corresponding source archive.
+- Windows builds the editor and shader validator with the locked Rust dependencies. It checks the MCP bridge against the Rust tool registry, verifies the compiler and Python dependencies, and prepares the packages.
+- Setup extracts its payload in a temporary directory, checks the files against the portable ZIP and exercises runtime upgrade rollback. The workflow verifies source revisions and SHA-256 checksums. Automated checks do not replace testing the installed app on a GPU.
+- The manual workflow uses GitHub’s built-in token. Only the final job can write repository contents. It never force-pushes, replaces an existing release or publishes a draft.
+
+## Troubleshooting
+
+| Message or symptom | What to check |
+| --- | --- |
+| Master advanced while building | Start a fresh build on the latest commit. Check the version first if another bump completed. |
+| Version or tag already exists | Review the existing tag or draft. Choose a new version for a new release. |
+| Artifact missing | Use the run ID of a successful `build` run. A `verify` run has no installer artifact. |
+| Push denied | Check branch protection and repository Actions permissions. For a protected branch, submit version changes through your normal review process and build the merged commit with `none`. |
+| Media checksum mismatch | Check the [recipe](../tools/media/README.md) and the upstream files. Review any dependency changes before updating a pin. |
+| Draft creation failed after the commit was pushed | Check the branch and Releases page before retrying. Use `none` if the bump is already present. A failed run cannot be promoted. |
+
+See [local Windows packaging](../README.md#assemble-a-windows-build) for the equivalent developer commands.

@@ -10,6 +10,10 @@ $dist = (Resolve-Path -LiteralPath (Join-Path $root "dist")).Path
 if (-not $dir.StartsWith($dist + '\', [StringComparison]::OrdinalIgnoreCase)) {
     throw 'Select an output directory below dist.'
 }
+$null=[IO.Directory]::CreateDirectory((Join-Path $root 'work'))
+$version=(& (Join-Path $root 'Runtime\python.exe') -I -B -X utf8 (Join-Path $PSScriptRoot 'release_version.py'))
+if ($LASTEXITCODE -or !$version) { throw 'Unable to read the product version.' }
+$prefix="MV-Studio-$version-Windows-x64"
 $installer=$null
 $zip=$null
 $hashes=Get-Content -LiteralPath (Join-Path $dir 'SHA256SUMS.txt')
@@ -19,8 +23,8 @@ foreach ($row in $hashes) {
     $name=$Matches[2]
     $file=Join-Path $dir $name
     if ((Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash -ne $hash) { throw "File changed: $name" }
-    if ($name -match '^MV-Studio-0\.10\.\d+-Windows-x64-Setup\.exe$') { $installer=$file }
-    if ($name -match '^MV-Studio-0\.10\.\d+-Windows-x64-Portable\.zip$') { $zip=$file }
+    if ($name -ceq "$prefix-Setup.exe") { $installer=$file }
+    if ($name -ceq "$prefix-Portable.zip") { $zip=$file }
 }
 if (!$installer -or !$zip) { throw "Missing MV Studio release artifacts" }
 Add-Type -AssemblyName System.IO.Compression.FileSystem

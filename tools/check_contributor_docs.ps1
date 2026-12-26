@@ -6,7 +6,7 @@ $ErrorActionPreference = 'Stop'
 $root = [IO.Path]::GetFullPath((Split-Path -Parent $PSScriptRoot))
 $files = @(
     'AGENTS.md', 'README.md', 'NOTICE.md', 'docs/architecture.md', 'docs/design-system.md',
-    'docs/build-0.10.0.md', 'docs/release-review.md', 'tools/media/README.md',
+    'docs/releases.md', 'docs/build-0.10.0.md', 'docs/release-review.md', 'tools/media/README.md',
     'docs/parity.md', 'crates/mv-studio-ui/icons/README.md'
 )
 $files += @(Get-ChildItem -LiteralPath (Join-Path $root '.agents') -Filter '*.md' -File -Recurse |

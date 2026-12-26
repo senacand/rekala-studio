@@ -1,0 +1,210 @@
+# SPDX-License-Identifier: MPL-2.0
+name: Build and release
+run-name: Windows x64 · ${{ inputs.task }} · ${{ inputs.bump == 'none' && 'current version' || inputs.bump }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      task:
+        description: Build a Windows package, prepare a draft release, or test without uploading
+        type: choice
+        required: true
+        default: build
+        options:
+          - build
+          - build-and-draft
+          - draft-existing
+          - verify
+      bump:
+        description: Bump the version after a successful build (use none for draft-existing)
+        type: choice
+        required: true
+        default: none
+        options:
+          - none
+          - patch
+          - minor
+          - major
+      previous:
+        description: Run ID of a successful build (only for draft-existing)
+        type: string
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+  actions: read
+
+env:
+  TASK: ${{ inputs.task }}
+  BUMP: ${{ inputs.bump }}
+  PYTHONUTF8: '1'
+
+jobs:
+  plan:
+    name: Check source and release options
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      base: ${{ steps.input.outputs.base }}
+      build_id: ${{ steps.input.outputs.build_id }}
+      media_key: ${{ steps.media.outputs.key }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: input
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PREVIOUS: ${{ inputs.previous }}
+        run: python3 -I -B tools/ci/release.py plan
+      - name: Test version changes and artifact validation
+        run: |
+          python3 -I -B tools/release_version.py --preview "$BUMP"
+          python3 -I -B tools/ci/test_release.py
+      - id: media
+        run: echo 'key=windows-media-v1-${{ hashFiles('tools/media/**', 'tools/media_kit.py', 'tools/ci/media.sh') }}' >> "$GITHUB_OUTPUT"
+
+  media:
+    name: Prepare FFmpeg and ffprobe
+    if: inputs.task != 'draft-existing'
+    needs: plan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Reuse the exact media recipe
+        id: kit
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .tools/media-kit.zip
+          key: ${{ needs.plan.outputs.media_key }}
+          enableCrossOsArchive: true
+      - name: Build and verify the Windows media tools and their sources
+        if: steps.kit.outputs.cache-hit != 'true'
+        run: bash tools/ci/media.sh
+
+  windows:
+    name: Build and verify Windows x64
+    needs: [plan, media]
+    runs-on: windows-2025
+    timeout-minutes: 75
+    env:
+      RUSTUP_TOOLCHAIN: 1.100.1-x86_64-pc-windows-msvc
+      CARGO_TERM_COLOR: always
+      CARGO_INCREMENTAL: '0'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Prepare the candidate commit locally
+        id: source
+        run: python -I -B tools/ci/release.py prepare
+      - name: Get the Windows media kit
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .tools/media-kit.zip
+          key: ${{ needs.plan.outputs.media_key }}
+          enableCrossOsArchive: true
+          fail-on-cache-miss: true
+      - name: Prepare Python, DXC and the installer compiler
+        run: |
+          ./tools/setup_dev.ps1 -WithDxc
+          ./tools/ci/compiler.ps1 -Destination "$env:RUNNER_TEMP/InnoSetup"
+      - name: Install the pinned Rust compiler
+        run: rustup toolchain install $env:RUSTUP_TOOLCHAIN --profile minimal
+      - name: Build the editor and shader validator
+        run: |
+          ./tools/check_contributor_docs.ps1
+          ./studio.ps1 build --locked --release --features shader-tools --bin mv-studio-2 --example validate_shader
+      - name: Test the MCP bridge and Rust tool contract
+        run: |
+          $env:MV_STUDIO_TEST_PYTHON = (Resolve-Path ./Runtime/python.exe).Path
+          ./Runtime/python.exe -I -B -X utf8 tools/bridge/test_bridge.py
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          ./studio.ps1 test --locked --release --features shader-tools --lib stdio_matches_app '--' --ignored
+      - name: Stage the application and matching source
+        run: ./Runtime/python.exe -I -B -X utf8 tools/bundle.py --name "Application"
+      - name: Build the installer, portable ZIP and checksums
+        run: ./Runtime/python.exe -I -B -X utf8 tools/windows_release.py --build dist/Application --compiler "$env:RUNNER_TEMP/InnoSetup/ISCC.exe" --output dist/Windows
+      - name: Verify setup extraction, rollback and release assets
+        run: |
+          ./tools/verify_setup.ps1 -Release dist/Windows
+          python -I -B tools/ci/release.py verify
+      - name: Upload the tested Windows files
+        if: inputs.task != 'verify'
+        id: artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: MV-Studio-Windows-x64
+          path: dist/Windows/
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 30
+          overwrite: true
+      - name: Show build details
+        shell: bash
+        env:
+          VERSION: ${{ steps.source.outputs.version }}
+          REVISION: ${{ steps.source.outputs.revision }}
+          ARCHIVE: ${{ steps.artifact.outputs.artifact-url }}
+        run: |
+          {
+            echo "## MV Studio $VERSION for Windows x64"
+            echo "Source commit \`$REVISION\`"
+            echo
+            if [[ -n "$ARCHIVE" ]]; then
+              echo "[Download the verified build]($ARCHIVE)"
+              echo
+              echo "To draft a release later, choose **draft-existing** and enter run ID \`$GITHUB_RUN_ID\`."
+            else
+              echo "Verification only. No build uploaded or version pushed."
+            fi
+            echo
+            echo '~~~'
+            cat dist/Windows/SHA256SUMS.txt
+            echo '~~~'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  finish:
+    name: Commit the tested bump or create a draft
+    needs: [plan, windows]
+    if: >-
+      ${{ !cancelled() && github.ref == 'refs/heads/master' && needs.plan.result == 'success' &&
+        ((inputs.task == 'draft-existing' && needs.windows.result == 'skipped') ||
+         (needs.windows.result == 'success' && inputs.task != 'verify' &&
+          (inputs.task == 'build-and-draft' || inputs.bump != 'none'))) }}
+    permissions:
+      contents: write
+      actions: read
+    concurrency: mv-studio-release
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: MV-Studio-Windows-x64
+          github-token: ${{ github.token }}
+          run-id: ${{ needs.plan.outputs.build_id }}
+          digest-mismatch: error
+          path: dist/Windows
+      - name: Verify provenance and finish
+        id: release
+        env:
+          BUILD_ID: ${{ needs.plan.outputs.build_id }}
+          BASE_SHA: ${{ needs.plan.outputs.base }}
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -I -B tools/ci/release.py finish
+      - name: Show draft
+        if: steps.release.outputs.draft_url
+        env:
+          URL: ${{ steps.release.outputs.draft_url }}
+        run: echo "[Review the draft release]($URL)" >> "$GITHUB_STEP_SUMMARY"
