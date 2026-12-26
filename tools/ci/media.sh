@@ -4,6 +4,12 @@
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 repo="$PWD"
+# Match build.sh before fetching the compiler or upstream archives.
+export PATH=/usr/bin:/bin
+for tool in cmake pkg-config make perl git xz python3 curl gpg gpgv dpkg-deb; do
+    command -v "$tool" || { echo "Missing build prerequisite: $tool" >&2; exit 1; }
+done
+cmake --version
 build=$(mktemp -d "$RUNNER_TEMP/media-XXXXXXXX")
 cp -r tools/media/ffmpeg "$build/recipe"
 cd "$build/recipe"
