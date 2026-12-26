@@ -6,6 +6,8 @@ A standalone video editor with a 2D canvas, a 3D workspace and a shared timeline
 
 [Build from source](#build-from-this-checkout) · [Media tools](tools/media/README.md) · [Developer documentation](docs/architecture.md) · [0.10.0 notes](docs/build-0.10.0.md) · [License](#license)
 
+![MV Studio with the REWIND title selected on the 2D canvas, the Effects gallery on the left, text controls on the right and animation keyframes below](docs/images/mv-studio-editor.png)
+
 ## Run the app
 
 1. Open an installed or extracted Windows build. For a source checkout, start with the [build instructions](#build-from-this-checkout).
