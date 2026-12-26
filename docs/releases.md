@@ -21,6 +21,16 @@ Open [Build and release](https://github.com/senacand/rekala-studio/actions/workf
 
 Build artifacts are kept for up to 30 days. If a run has expired, build again and test the new files. Re-running a build replaces its artifact. Use the checked run’s current download when comparing checksums.
 
+## Website updates after publication
+
+Publish the release on GitHub with a stable `vMAJOR.MINOR.PATCH` tag and mark it **Latest**. The website refreshes automatically. An ordinary build, saved draft or prerelease leaves the public links unchanged.
+
+[Refresh website downloads](https://github.com/senacand/rekala-studio/actions/workflows/website.yml) hands the event to `master`. The first run starts the update. The second checks GitHub’s latest release and the public SHA-256 manifest, waiting briefly for new uploads. Only a verified change starts a separate job with the website deploy key. That job updates `site.json` on [rekala-web](https://github.com/senacand/rekala-web). The push triggers [the Pages build](https://github.com/senacand/rekala-web/actions/workflows/pages.yml), which checks the downloads again before deployment. Repeated notifications for the same version and manifest need no commit.
+
+If the release is public but the website settings did not update, check the release assets and run **Refresh website downloads** on `master` with the tag field empty. This also works for releases from tags that predate the workflow. If the website commit landed and the Pages build failed, rerun the Pages build in `rekala-web`.
+
+The `rekala-web-release` environment permits only the `master` branch. Its `REKALA_WEB_DEPLOY_KEY` secret holds a dedicated SSH private key. To rotate it, add the replacement public key to **rekala-web → Settings → Deploy keys** with write access. Replace the environment secret in this repository, verify the next website push and remove the former key. Keep personal credentials out of this workflow.
+
 ## Choose a version
 
 The workflow reads the current version from [Cargo.toml](../Cargo.toml).
