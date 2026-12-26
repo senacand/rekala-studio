@@ -14,9 +14,24 @@ A standalone video editor with a 2D canvas, a 3D workspace and a shared timeline
 2. Run **Rekala Studio.exe**. Choose **New project** for an empty timeline or **Open project** for an existing project folder.
 3. The offline manual is in `Guide/index.html`. The optional Unity exporter is in `SDK`.
 
-**Opening an older project** — Choose its folder as usual. Rekala Studio saves existing `.mvstudio` projects in place and creates new projects as `.rekala`. You can import older packages, scenes, materials, bitmap fonts and Looks without renaming them. If you use MCP, copy the current configuration from **Connect MCP** after upgrading.
+## Project files
 
-To edit with an agent, open the project, choose **Connect MCP**, and copy the local stdio configuration into your client. Give the agent the included `Skills/rekala-studio` folder. It contains the command reference, project and Scene examples, and templates for GPU effects. The tools act on the running editor. Confirm the path and the `wgpu` backend in `get_context` before editing.
+Open the project folder as usual. Rekala Studio saves existing `.mvstudio` projects in place. You can import older assets without renaming them.
+
+| File | New extension | Also supported |
+| --- | --- | --- |
+| Project | `.rekala` | `.mvstudio` |
+| Look | `.rekalalook` | `.mvlook` |
+| Material | `.rekalamat` | `.mvmat` |
+| Package | `.rekalapackage` | `.mvpackage` |
+| Scene | `.rekalascene` | `.mvscene` |
+| Bitmap font | `.rekalafont` | `.mvfont` |
+
+## Connect an AI agent
+
+Open a project, choose **Connect MCP** and copy the local stdio configuration into your client. If you moved the app, refresh the configuration so the client can find the new installation. Give your agent the included [Rekala Studio skill](skills/rekala-studio/SKILL.md). It provides the command reference, editable project and Scene examples, and templates for GPU effects.
+
+The tools act on the running editor. Use `get_context` to confirm the project path and the `wgpu` backend before editing.
 
 A project may contain executable Python. Only enable scripts you trust. Approval applies to the open session. The worker has the current user’s permissions.
 
@@ -44,7 +59,7 @@ Use **Windows x64**, PowerShell 7, Git, [Rust](https://rustup.rs/) 1.95 or newer
 
 ```powershell
 git clone https://github.com/senacand/rekala-studio.git
-Set-Location rekala
+Set-Location rekala-studio
 .\studio.ps1 run --locked
 ```
 
