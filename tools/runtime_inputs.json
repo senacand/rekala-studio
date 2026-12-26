@@ -1,0 +1,26 @@
+{
+  "cpython": {
+    "version": "3.12.16",
+    "file": "cpython-3.12.16-20261215-windows64.tar.gz",
+    "url": "https://github.com/astral-sh/python-build-standalone/releases/download/20261215/cpython-3.12.16%2B20261215-x86_64-pc-windows-msvc-install_only_stripped.tar.gz",
+    "sha256": "51ce1061f62891598a63d3adefd55d4e6381ac82f2d2dbc7fe352511789831da"
+  },
+  "pillow": {
+    "version": "13.0.0",
+    "file": "pillow-13.0.0-cp312-cp312-win_amd64.whl",
+    "url": "https://files.pythonhosted.org/packages/ff/cd/73a79ecdc822076002eb24b5e1e4a530b0bb5310fcb6d239abbec877110b/pillow-13.0.0-cp312-cp312-win_amd64.whl",
+    "sha256": "ff3fe9eb621fbb9db4c4be33ab946f6bac5f98ab50ca8d3260503653656c961b"
+  },
+  "numpy": {
+    "version": "2.5.5",
+    "file": "numpy-2.5.5-cp312-cp312-win_amd64.whl",
+    "url": "https://files.pythonhosted.org/packages/d1/71/b1ce51834c21020d189332979d38ba7350eb6cd7ca8c8ec424a663b0ca6f/numpy-2.5.5-cp312-cp312-win_amd64.whl",
+    "sha256": "919eb420662b0b4ba34889df503f3d5329775b0c1d5f7e5f5af4fba8315b1e30"
+  },
+  "ufbx": {
+    "version": "0.0.5",
+    "file": "ufbx-0.0.5-cp312-cp312-win_amd64.whl",
+    "url": "https://files.pythonhosted.org/packages/16/e5/798255b6356997193bd03d0e8403314d6b2687d32c540335a2aa072ee1e9/ufbx-0.0.5-cp312-cp312-win_amd64.whl",
+    "sha256": "9ca3ca979bcb6dbce20376103110c0618407cb50f1f2844557a2a3a2f10eafb8"
+  }
+}

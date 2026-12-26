@@ -1,0 +1,167 @@
+// SPDX-License-Identifier: MPL-2.0
+//! Output clock. Only samples accepted by the audio backend advance playback.
+//! Mixing, decoding and meter computation stay on the producer thread.
+use super::*;
+use rodio::cpal::{self, traits::DeviceTrait, traits::HostTrait};
+use std::sync::atomic::{AtomicU32, AtomicUsize};
+
+#[derive(Default)]
+pub(super) struct Clock {
+    samples: AtomicUsize,
+    gain: AtomicU32,
+    pub stopped: AtomicBool,
+    pub rate: AtomicU32,
+    #[cfg(debug_assertions)]
+    pub tap: Option<Arc<[AtomicU32]>>,
+}
+impl Clock {
+    pub fn volume(&self, gain: f32) {
+        self.gain.store(gain.to_bits(), Ordering::Relaxed);
+    }
+    pub fn elapsed(&self) -> i32 {
+        (self.samples.load(Ordering::Acquire) / (audio::TICK * 2)) as i32
+    }
+    pub fn stop(&self) {
+        self.stopped.store(true, Ordering::Release);
+    }
+}
+struct Block {
+    pcm: Vec<[f32; 2]>,
+    index: usize,
+    base: usize,
+    clock: Arc<Clock>,
+    gain: f32,
+}
+impl Block {
+    fn new(pcm: Vec<[f32; 2]>, first: usize, clock: Arc<Clock>) -> Self {
+        Self {
+            pcm,
+            index: 0,
+            base: first,
+            clock,
+            gain: 0.,
+        }
+    }
+}
+impl Iterator for Block {
+    type Item = f32;
+    fn next(&mut self) -> Option<Self::Item> {
+        let channel = self.index % 2;
+        let sample = self.pcm.get(self.index / 2)?[channel];
+        if channel == 0 {
+            if self.clock.stopped.load(Ordering::Relaxed) {
+                return None;
+            }
+            self.gain = f32::from_bits(self.clock.gain.load(Ordering::Relaxed));
+        }
+        let position = self.base + self.index;
+        self.index += 1;
+        let value = sample * self.gain;
+        #[cfg(debug_assertions)]
+        if let Some(tap) = &self.clock.tap {
+            // A diagnostic tap is always silent, even after its buffer is full.
+            if let Some(v) = tap.get(position) {
+                v.store(value.to_bits(), Ordering::Relaxed);
+            }
+            if channel == 1 {
+                self.clock.samples.store(position + 1, Ordering::Release);
+            }
+            return Some(0.);
+        }
+        if channel == 1 {
+            self.clock.samples.store(position + 1, Ordering::Release);
+        }
+        Some(value)
+    }
+}
+impl rodio::Source for Block {
+    fn current_frame_len(&self) -> Option<usize> {
+        None
+    }
+    fn sample_rate(&self) -> u32 {
+        audio::HZ
+    }
+    fn channels(&self) -> u16 {
+        2
+    }
+    fn total_duration(&self) -> Option<Duration> {
+        Some(Duration::from_secs_f64(self.pcm.len() as f64 / audio::HZ as f64))
+    }
+}
+
+fn device() -> Result<(rodio::OutputStream, rodio::OutputStreamHandle, u32)> {
+    let output = cpal::default_host()
+        .default_output_device()
+        .context("No default playback device")?;
+    let config = output.default_output_config()?;
+    let rate = config.sample_rate().0;
+    let (stream, handle) =
+        rodio::OutputStream::try_from_device(&output).context("Audio output unavailable")?;
+    Ok((stream, handle, rate))
+}
+
+pub(super) fn play(rx: &Receiver<Option<Cursor>>, mut at: Cursor, levels: &Sender<Peak>) -> Result<()> {
+    let (_stream, device, rate) = device()?;
+    at.clock.rate.store(rate, Ordering::Release);
+    let mut sink = rodio::Sink::try_new(&device)?;
+    let mut mix = Mixer::default();
+    let mut next = at.start;
+    loop {
+        if next < at.end && sink.len() < 4 && !at.clock.stopped.load(Ordering::Acquire) {
+            let block = Sound::new(&at.p, &at.root, &at.id, next, (at.end - next).min(5));
+            let pcm = mix.mix(&block)?;
+            for (i, tick) in pcm.chunks(audio::TICK).enumerate() {
+                let pair = tick
+                    .iter()
+                    .fold([0f32; 2], |v, k| [v[0].max(k[0].abs()), v[1].max(k[1].abs())]);
+                let _ = levels.try_send(Peak {
+                    epoch: at.epoch,
+                    t: next + i as i32,
+                    pair,
+                });
+            }
+            let base = usize::try_from(next - at.start)?
+                .checked_mul(audio::TICK * 2)
+                .context("Audio time overflow")?;
+            next += block.length;
+            sink.append(Block::new(pcm, base, at.clock.clone()));
+        }
+        let cursor = match rx.recv_timeout(Duration::from_millis(4)) {
+            Ok(Some(current)) => current,
+            Err(crossbeam_channel::RecvTimeoutError::Timeout) => continue,
+            _ => break,
+        };
+        if !Arc::ptr_eq(&at.clock, &cursor.clock) {
+            at.clock.stop();
+            sink.stop();
+            sink = rodio::Sink::try_new(&device)?;
+            next = cursor.start;
+            cursor.clock.rate.store(rate, Ordering::Release);
+        }
+        at = cursor;
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn frames_require_both_channels() {
+        let clock = Arc::new(Clock::default());
+        clock.volume(0.5);
+        let mut block = Block::new(vec![[0.5, -1.]; audio::TICK + 1], 0, clock.clone());
+        assert_eq!(block.next(), Some(0.25));
+        clock.volume(0.);
+        assert_eq!(block.next(), Some(-0.5));
+        assert_eq!(
+            block.by_ref().take(audio::TICK * 2 - 3).count(),
+            audio::TICK * 2 - 3
+        );
+        assert_eq!(clock.elapsed(), 0);
+        assert_eq!(block.next(), Some(0.));
+        assert_eq!(clock.elapsed(), 1);
+        clock.stop();
+        assert_eq!(block.next(), None);
+    }
+}

@@ -1,0 +1,20 @@
+// mvstudio: {"kind":"surface","description":"Soft vinyl shading with a separate luminous print.","timeDependent":false,"textures":[{"id":"fabric","role":"baseColorTexture","label":"Fabric","description":"Use the original texture or choose a replacement."},{"id":"print","role":"emissiveTexture","label":"Print mask","description":"White areas light up. Black stays dark.","default":"black"}],"parameters":[{"id":"tint","role":"baseColorFactor","kind":"color","label":"Tint","default":[1,1,1,1]},{"id":"rimStrength","label":"Edge light","description":"Strength of the blue edge reflection.","min":0,"max":2,"default":0.23},{"id":"shine","label":"Gloss","min":0,"max":1,"default":0.16},{"id":"emission","label":"Emission","min":0,"max":4,"default":0.08},{"id":"ink","role":"emissiveFactor","kind":"color","label":"Light color","default":[1,0.93,0.69]}]}
+fn shade(v:Surface)->vec4f {
+    let base=sample_fabric(v)*v.color*param_tint();
+    let n=normalize(v.normal);
+    let eye=normalize(look.eye.xyz-v.point);
+    var light=vec3f(0.);
+    var spec=vec3f(0.);
+    for (var i=0u; i<u32(look.clock.z);i++){
+        let lamp=light_at(i,v.point,n);
+        let facing=dot(lamp.direction,n);
+        let band=smoothstep(-0.16,0.06,facing)*0.33+max(facing,0.)*0.67;
+        light+=lamp.radiance*band;
+        let half=normalize(eye+lamp.direction);
+        spec+=lamp.radiance*pow(saturate(dot(half,n)),36.);
+    }
+    let rim=pow(1.-saturate(dot(n,eye)),3.)*param_rimStrength();
+    let coat=base.rgb*(vec3f(0.51,0.55,0.78)*look.eye.w+light);
+    let print=sample_print(v).r*param_ink()*param_emission();
+    return rgba(coat+print+rim*vec3f(0.55,0.8,1.)+spec*param_shine(),base.a);
+}

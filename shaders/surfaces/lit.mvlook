@@ -1,0 +1,34 @@
+// mvstudio: {"kind":"surface","blend":true,"description":"Shaded material with metal, roughness and normal maps.","timeDependent":false,"textures":[{"id":"baseColorTexture","label":"Base color","description":"Use the original surface image or choose another image."},{"id":"normalTexture","label":"Normal map","description":"Tangent-space surface detail."},{"id":"metallicRoughnessTexture","label":"Metal / rough","description":"Blue controls metallic, green controls roughness."},{"id":"occlusionTexture","label":"Occlusion"},{"id":"emissiveTexture","label":"Emission map"}],"parameters":[{"id":"baseColorFactor","label":"Base color","kind":"color","default":[1,1,1,1],"description":"Tint the texture. Alpha controls opacity."},{"id":"normalScale","label":"Normal strength","default":1,"min":0,"max":4,"description":""},{"id":"metallicFactor","label":"Metallic","default":0,"min":0,"max":1,"description":""},{"id":"roughnessFactor","label":"Roughness","default":0.55,"min":0,"max":1,"description":""},{"id":"occlusionStrength","label":"Occlusion","default":1,"min":0,"max":1,"description":""},{"id":"emissiveFactor","label":"Emission color","kind":"color","default":[0,0,0],"description":"Set a color to add light."},{"id":"emission","label":"Emission strength","default":1,"min":0,"max":16,"description":""}]}
+// Derive the tangent frame from the selected mesh's UVs. Mirrored islands
+// keep their own handedness, and degenerate UVs use the geometric normal.
+fn mapped_normal(v:Surface)->vec3f {
+  let n=normalize(v.normal);
+  let u=dpdx(uv_normalTexture(v));let w=dpdy(uv_normalTexture(v));
+  let a=cross(dpdy(v.point),n);let b=cross(n,dpdx(v.point));
+  let t=a*u.x+b*w.x;let h=a*u.y+b*w.y;
+  let inv=inverseSqrt(max(1e-14,max(dot(t,t),dot(h,h))));
+  let map=2.*sample_normalTexture(v).xyz-1.;
+  let bent=(t*map.x+h*map.y)*inv*param_normalScale()+n*map.z;
+  return select(n,normalize(bent),dot(bent,bent)>1e-10);
+}
+fn shade(v:Surface)->vec4f {
+  let n=mapped_normal(v);
+  let c=sample_baseColorTexture(v)*v.color*param_baseColorFactor();
+  if c.a<0.001 {discard;}
+  let mr=sample_metallicRoughnessTexture(v);
+  let metal=mr.b*param_metallicFactor();
+  let rough=clamp(mr.g*param_roughnessFactor(),0.06,1.);
+  let occlusion=mix(1.,sample_occlusionTexture(v).r,param_occlusionStrength());
+  let eye=normalize(look.eye.xyz-v.point);
+  let specular=mix(vec3f(0.04),c.rgb,metal);
+  var color=c.rgb*look.eye.w*occlusion;
+  for(var i=0u;i<u32(look.clock.z);i++){
+    let lamp=light_at(i,v.point,n);
+    let light=saturate(dot(n,lamp.direction));
+    let half=normalize(eye+lamp.direction);
+    let highlight=pow(saturate(dot(n,half)),max(2.,2./(rough*rough)-2.));
+    color+=lamp.radiance*light*(c.rgb*(1.-metal)+specular*highlight*(1.+metal));
+  }
+  color+=param_emission()*sample_emissiveTexture(v).rgb*param_emissiveFactor();
+  return rgba(color,c.a);
+}

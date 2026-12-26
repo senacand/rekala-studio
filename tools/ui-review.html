@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>MV Studio · Compare builds</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--bg:#131519;--bar:#21242a;--sub:#b4b9c2;--line:#393f48;--hi:#85e6db}
+body{background:var(--bg);color:#f8f5ed;font:14px/1.4 'Segoe UI',sans-serif;margin:0;min-height:100vh;display:flex;flex-direction:column}
+header,footer,.controls,.pair, label{display:flex;align-items:center;gap:12px}
+header,footer{justify-content:space-between;padding:14px 22px;background:var(--bar);border-bottom:1px solid var(--line);flex-wrap:wrap}
+header{gap:17px}h1{margin:0;font-size:19px;font-weight:640;letter-spacing:-.45px;white-space:nowrap}h1 span{font-weight:440;color:var(--sub);margin-left:10px}
+button,select{font:inherit;font-weight:550;padding:7px 13px;background:#2f3239;border:1px solid transparent;border-radius:5px;color:inherit;cursor:pointer}
+button:hover,select:hover{background:#393e45}button[aria-pressed="true"]{color:var(--hi);background:#173c3b;border-color:#3d7069}
+input{accent-color:var(--hi);cursor:pointer}input[type=range]{width:min(34vw,460px);margin:0}
+.controls{gap:5px}label{gap:6px}.controls label{margin-left:12px}small,footer{color:var(--sub);font-size:13px}
+main{flex:auto;display:flex;flex-direction:column;min-height:360px}
+#scroll{flex:auto;position:relative;overflow:auto;margin:12px}
+#pad{position:absolute;min-height:100%;min-width:100%;display:grid;place-content:center;padding:9px}
+#images{position:relative;overflow:hidden;outline:1px solid var(--line);background:#101215}
+img{position:absolute;max-width:none;pointer-events:none;user-select:none}
+#images section{position:absolute;inset:0;overflow:hidden}
+#sep{position:absolute;height:100%;width:1px;left:50%;background:var(--hi);pointer-events:none;box-shadow:0 0 2px #131519}
+footer{border-top:1px solid var(--line);border-bottom:none;justify-content:center;gap:22px}
+#compare{display:flex;justify-content:center;align-items:center;gap:16px;padding:12px 10px 5px;min-height:39px}
+#compare b{color:var(--hi);font-weight:600}#compare span{color:#ff805f;font-weight:600}
+#compare [hidden]{display:none}
+#pixels{font-variant-numeric:tabular-nums}
+[hidden]{display:none}kbd{font:12px 'Segoe UI',sans-serif;border:1px solid #575c66;padding:1px 5px;border-radius:4px;color:#e7e7ee}
+:focus-visible{outline:2px solid var(--hi);outline-offset:2px}
+@media(max-width:810px){header{padding:10px;gap:8px}#pixels{display:none}#compare{font-size:12px}.controls{flex-wrap:wrap}.controls label{margin-left:2px}button,select{padding:6px 9px}footer{font-size:12px;gap:6px}}
+</style>
+<header>
+<h1>MV Studio<span>Compare builds</span></h1>
+<div class="pair"><select aria-label="Workspace or control" id="view"></select><small id="pixels"></small></div>
+<div class="controls">
+<button data-mode="unity">Unity</button><button data-mode="wipe" aria-pressed="true">Compare</button><button data-mode="rust">Rust</button>
+<label><input id="actual" type="checkbox"> Actual pixels</label>
+</div>
+</header>
+<main>
+<div id="compare"><b id="original">Unity 0.9.9</b><input type="range" min="0" max="1000" value="500" id="slider" aria-label="Comparison divider"><span id="new">Rust</span></div>
+<div id="scroll"><div id="pad"><div id="images">
+<section id="right"><img alt="Rust editor"></section>
+<section id="left"><img alt="Unity editor"></section>
+<i id="sep"></i>
+</div></div></div>
+</main>
+<footer><div>Drag the divider to compare. Hold <kbd>Space</kbd> to see Unity.</div>
+<div>Use <kbd>↑</kbd> <kbd>↓</kbd> to switch views.</div></footer>
+<script>
+'use strict';
+const pairs=__CAPTURES__;
+const by=id=>document.getElementById(id);
+const view=by("view"),slider=by("slider"),frame=by("images"),scrollBox=by("scroll"),actual=by("actual");
+const panels=[by("left"),by("right")],images=panels.map(p=>p.firstElementChild);
+let mode="wipe",hold=false,section;
+for(const [i,[group,title]] of pairs.entries()){
+    if(section?.label!==group){section=document.createElement("optgroup");section.label=group;view.append(section)}
+    section.append(new Option(title,String(i)));
+}
+function display(){
+    const split=hold||mode==="unity"?100:mode==="rust"?0:Number(slider.value)/10;
+    panels[0].style.clipPath="inset(0 "+(100-split)+"% 0 0)";
+    by("sep").style.left=split+"%";
+    by("sep").hidden=hold||mode!=="wipe";
+    slider.hidden=mode!=="wipe";by("original").hidden=!hold&&mode==="rust";by("new").hidden=hold||mode==="unity";
+    for(const el of document.querySelectorAll("[data-mode]"))el.setAttribute("aria-pressed",String(el.dataset.mode===mode));
+}
+function fit(){
+    const [,,x,y,w,h]=pairs[view.selectedIndex];
+    const zoom=actual.checked?1:Math.min(1,(scrollBox.clientWidth-22)/w,(scrollBox.clientHeight-22)/h);
+    frame.style.width=w*zoom+"px";frame.style.height=h*zoom+"px";
+    for (const img of images){img.style.left=-x*zoom+"px";img.style.top=-y*zoom+"px";img.style.transformOrigin="0 0";img.style.transform="scale("+zoom+")";}
+    by("pixels").textContent=w+" × "+h+" · "+Math.round(zoom*100)+"%";
+}
+function choose(){
+    const selected=pairs[view.selectedIndex];
+    images.forEach((img,i)=>img.src=selected[i+6]);
+    scrollBox.scrollTo(0,0);fit();display();
+    history.replaceState(null,"","#"+view.value);
+}
+for(const el of document.querySelectorAll("[data-mode]"))el.onclick=()=>{mode=el.dataset.mode;display()};
+function move(e){
+    const r=frame.getBoundingClientRect();
+    slider.value=String(Math.round(1000*(e.clientX-r.left)/r.width));display();
+}
+frame.style.touchAction="pan-y";frame.style.cursor="ew-resize";
+frame.onpointerdown=e=>{if(mode==="wipe"){frame.setPointerCapture(e.pointerId);move(e)}};
+frame.onpointermove=e=>{if(frame.hasPointerCapture(e.pointerId))move(e)};
+slider.oninput=display;view.onchange=choose;actual.onchange=fit;
+window.addEventListener("keydown",e=>{
+    if(e.metaKey||e.altKey||e.ctrlKey||e.target===view)return;
+    if(e.code==="Space"&&!e.target.matches("button,input")){hold=true;e.preventDefault();display();}
+    if(["ArrowDown","ArrowUp"].includes(e.key)&&e.target!==slider){
+        e.preventDefault();view.selectedIndex=(view.selectedIndex+(e.key==="ArrowDown"?1:pairs.length-1))%pairs.length;
+        choose();
+    }
+});
+function release(){hold=false;display()}
+window.addEventListener("keyup",e=>{if(e.code==="Space")release()});window.addEventListener("blur",release);
+new ResizeObserver(fit).observe(scrollBox);
+const index=Number(location.hash.slice(1));
+view.selectedIndex=pairs[index]?index:0;choose();
+</script></html>

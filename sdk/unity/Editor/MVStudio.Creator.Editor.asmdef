@@ -1,0 +1,9 @@
+{
+    "name": "MVStudio.Creator.Editor",
+    "rootNamespace": "MVStudio.Creator",
+    "includePlatforms": [
+        "Editor"
+    ],
+    "autoReferenced": true,
+    "allowUnsafeCode": false
+}

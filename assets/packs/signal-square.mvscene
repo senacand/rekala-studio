@@ -1,0 +1,343 @@
+{
+  "version": 1,
+  "scenes": [
+    {
+      "id": "signal",
+      "name": "Night shift",
+      "duration": 240,
+      "width": 1080,
+      "height": 1080,
+      "output": {
+        "values": {
+          "r": 0.03137,
+          "g": 0.05098,
+          "b": 0.1098,
+          "ambient": 0.5
+        },
+        "effects": [
+          {
+            "kind": "pack_tapeLock",
+            "values": {
+              "param_breakup": 0.27,
+              "param_noise": 0.7,
+              "param_fringe": 0.97
+            },
+            "keys": {
+              "param_breakup": [
+                [
+                  0,
+                  0.83
+                ],
+                [
+                  14,
+                  0.2
+                ],
+                [
+                  74,
+                  0.21
+                ],
+                [
+                  79,
+                  1.12
+                ],
+                [
+                  81,
+                  0.14
+                ],
+                [
+                  163,
+                  0.18
+                ],
+                [
+                  169,
+                  1.31
+                ],
+                [
+                  177,
+                  0.14
+                ],
+                [
+                  239,
+                  0.63
+                ]
+              ]
+            }
+          },
+          {
+            "kind": "pack_monitor",
+            "values": {
+              "param_paneFade": 0.03
+            },
+            "keys": {
+              "param_paneFade": [
+                [
+                  0,
+                  0.9
+                ],
+                [
+                  17,
+                  0
+                ],
+                [
+                  206,
+                  0.02
+                ],
+                [
+                  239,
+                  1
+                ]
+              ]
+            }
+          }
+        ]
+      },
+      "layers": [
+        {
+          "kind": "script",
+          "name": "Tape dust",
+          "values": {
+            "param_strength": 0.37,
+            "param_cell": 1.9,
+            "param_color": 0.6,
+            "opacity": 0.57
+          },
+          "asset": "pack_signalSnow"
+        },
+        {
+          "kind": "text",
+          "name": "ON AIR",
+          "values": {
+            "r": 1,
+            "g": 0.96078,
+            "b": 0.80784,
+            "x": 0,
+            "y": 0,
+            "width": 0.9776,
+            "height": 0.26038,
+            "weight": 890
+          },
+          "text": "ON AIR",
+          "effects": [
+            {
+              "kind": "pack_inkShift",
+              "values": {
+                "param_splitX": 10,
+                "param_jitter": 2.5,
+                "param_flicker": 0.39
+              },
+              "keys": {
+                "param_splitX": [
+                  [
+                    0,
+                    78
+                  ],
+                  [
+                    32,
+                    7
+                  ],
+                  [
+                    173,
+                    11
+                  ],
+                  [
+                    182,
+                    -36
+                  ],
+                  [
+                    187,
+                    10
+                  ],
+                  [
+                    239,
+                    12
+                  ]
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "kind": "text",
+          "name": "NIGHT SHIFT",
+          "values": {
+            "r": 0.5451,
+            "g": 0.93333,
+            "b": 0.93333,
+            "x": 0,
+            "y": 0,
+            "width": 1.76,
+            "height": 0.191,
+            "weight": 820
+          },
+          "text": "NIGHT SHIFT",
+          "effects": [
+            {
+              "kind": "pack_orbitType",
+              "values": {
+                "param_radius": 0.72004,
+                "param_height": 0.12878,
+                "param_count": 3,
+                "param_waver": 0.19,
+                "param_gap": 0.19,
+                "param_speed": 0.58,
+                "param_echo": 0
+              }
+            }
+          ]
+        },
+        {
+          "kind": "script",
+          "name": "Tuning rings",
+          "values": {
+            "param_hole": 0.7426,
+            "param_throb": 0.27,
+            "param_silver": 0.82,
+            "param_fadeCore": 1,
+            "opacity": 0.62
+          },
+          "asset": "pack_resonance"
+        },
+        {
+          "kind": "ellipse",
+          "name": "On the record",
+          "values": {
+            "r": 0.93333,
+            "g": 0.17255,
+            "b": 0.23529,
+            "x": 0,
+            "y": 0,
+            "width": 1.1712399999999998,
+            "height": 1.1712399999999998
+          },
+          "keys": {
+            "scale": [
+              [
+                0,
+                0.24
+              ],
+              [
+                24,
+                0.99
+              ],
+              [
+                59,
+                1
+              ],
+              [
+                82,
+                1.04
+              ],
+              [
+                118,
+                1
+              ],
+              [
+                155,
+                1
+              ],
+              [
+                181,
+                1.07
+              ],
+              [
+                209,
+                1
+              ],
+              [
+                239,
+                0.4
+              ]
+            ]
+          },
+          "curves": {
+            "scale": "smooth"
+          }
+        },
+        {
+          "kind": "solid",
+          "name": "Left / led 1",
+          "values": {
+            "r": 0.21961,
+            "g": 0.32549,
+            "b": 0.43922,
+            "x": 0,
+            "y": -0.765,
+            "width": 0.14880000000000002,
+            "height": 0.017
+          },
+          "folder": "Meters"
+        },
+        {
+          "kind": "solid",
+          "name": "Left / led 2",
+          "values": {
+            "r": 0.99216,
+            "g": 0.15686,
+            "b": 0.36078,
+            "x": 0,
+            "y": -0.855,
+            "width": 0.28055,
+            "height": 0.017
+          },
+          "folder": "Meters"
+        },
+        {
+          "kind": "solid",
+          "name": "Left / led 3",
+          "values": {
+            "r": 0.21961,
+            "g": 0.32549,
+            "b": 0.43922,
+            "x": 0,
+            "y": -0.945,
+            "width": 0.14880000000000002,
+            "height": 0.017
+          },
+          "folder": "Meters"
+        },
+        {
+          "kind": "solid",
+          "name": "Right / led 1",
+          "values": {
+            "r": 0.21961,
+            "g": 0.32549,
+            "b": 0.43922,
+            "x": 0,
+            "y": 0.945,
+            "width": 0.14880000000000002,
+            "height": 0.017
+          },
+          "folder": "Meters"
+        },
+        {
+          "kind": "solid",
+          "name": "Right / led 2",
+          "values": {
+            "r": 0.99216,
+            "g": 0.15686,
+            "b": 0.36078,
+            "x": 0,
+            "y": 0.855,
+            "width": 0.28055,
+            "height": 0.017
+          },
+          "folder": "Meters"
+        },
+        {
+          "kind": "solid",
+          "name": "Right / led 3",
+          "values": {
+            "r": 0.21961,
+            "g": 0.32549,
+            "b": 0.43922,
+            "x": 0,
+            "y": 0.765,
+            "width": 0.14880000000000002,
+            "height": 0.017
+          },
+          "folder": "Meters"
+        }
+      ]
+    }
+  ]
+}

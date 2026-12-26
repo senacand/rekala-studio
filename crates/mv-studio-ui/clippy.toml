@@ -1,0 +1,3 @@
+# The component library owns native widget construction. Application code
+# uses the root clippy.toml. Rust safety lints come from the workspace
+# Cargo.toml and apply equally here.

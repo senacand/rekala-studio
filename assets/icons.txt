@@ -1,0 +1,10 @@
+
+        NewFile, Open, Save, Undo, Redo, Mcp, Snapshot, Export, Stop,
+        Import, Script, Search, Plus, FolderPlus, NewScene, Copy, Music, Sliders,
+        World, Canvas, Shot, Move, Rotate, Scale, Aim, Lens, Home, Plane, Match,
+        Sparkles, Refresh, Fit, Guides, Layout, Crop, Expand, Restore,
+        Previous, Play, Pause, Next, Loop, Pin, In, Out, Reset, ZoomOut, ZoomIn, FitTime,
+        Back, Enter, Clips, Transition, Trim, Split, Link, Unlink, Key, Filter,
+        Help, Locked, Unlocked, Trash, Check, Close, More, Layers, Tree, Assets,
+        Landscape, Portrait, Square, Note, Edit, Type, Picture, Circle, Sun, Bulb, Clock,
+        Cylinder, Sphere, Feed, Magnet, Down, Right, Volume, Muted, Warn, Moon, Info, CloseFile, Up, Puppet, PinDisc

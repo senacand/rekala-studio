@@ -1,0 +1,15 @@
+// mvstudio: {"kind":"surface","description":"Matte cel shading with a blue rim.","timeDependent":false,"parameters":[{"id":"bands","label":"Shading steps","kind":"integer","min":2,"max":12,"default":3},{"id":"rim","label":"Rim strength","min":0,"max":1,"default":0.62},{"id":"edge","label":"Rim width","min":0.05,"max":0.95,"default":0.35}]}
+fn shade(v:Surface)->vec4f {
+  let normal=normalize(v.normal);
+  let eye=normalize(look.eye.xyz-v.point);
+  var light=vec3f(look.eye.w);
+  for(var i=0u;i<u32(look.clock.z);i++){
+    let lamp=light_at(i,v.point,normal);
+    let level=floor(saturate(dot(normal,lamp.direction))*param_bands()+0.5)/param_bands();
+    light+=lamp.radiance*level;
+  }
+  let rim=1.-smoothstep(0.,param_edge(),abs(dot(normal,eye)));
+  let base=albedo(v);
+  if base.a<0.5 {discard;}
+  return rgba(base.rgb*light+rim*param_rim()*vec3f(0.28,0.8,1.),1.);
+}

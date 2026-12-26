@@ -1,0 +1,34 @@
+FFmpeg and ffprobe 8.1.4 for Windows x64
+
+Copyright (c) 2000-2026 the FFmpeg developers (FFmpeg)
+Copyright (c) 2007-2026 the FFmpeg developers (ffprobe)
+https://ffmpeg.org/
+
+These two separate command-line programs are free software. You may copy,
+redistribute and modify them under the GNU General Public License version
+3 or, at your option, any later version. The full terms are in
+Notices/GPL-3.0.txt. They come without warranty, including any implied
+warranty of merchantability or fitness for a particular purpose. No terms
+for MV Studio limit the rights you receive under the media tools' licenses.
+
+Open FFmpeg-8.1.4-Windows-x64-Source.zip in this folder for their complete
+corresponding source, build scripts and instructions. The source is included
+at no extra cost. Extract the ZIP and start with README.md. You can rebuild
+from the supplied source archives with a prepared Linux cross compiler.
+The reference folder records the exact program hashes and configure options.
+
+MV Studio calls these tools as separate processes for local media. You may
+replace either executable in the application folder or run it on its own.
+The editor looks beside MV Studio.exe first. Reinstalling or upgrading can
+replace files in that folder. Keep a copy of your own changes elsewhere.
+
+This software is based in part on the work of the Independent JPEG Group.
+The three IJG-derived files in FFmpeg (jfdctfst.c, jfdctint_template.c and
+jrevdct.c under libavcodec) are unchanged from the FFmpeg release.
+See Notices/IJG-README.txt. All FFmpeg sources are unmodified.
+
+The build uses x264, dav1d, libvpx, zlib, Snappy, the Intel VPL dispatcher,
+the NVIDIA codec headers, AMD AMF public headers and the MinGW/GCC runtimes.
+See Notices for license texts, attributions and the GCC runtime exception.
+Each source archive also carries the upstream authors' notices. Drivers are
+provided by your system. GPU acceleration depends on your hardware.

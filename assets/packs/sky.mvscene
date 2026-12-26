@@ -1,0 +1,1099 @@
+{
+  "version": 1,
+  "scenes": [
+    {
+      "id": "sky",
+      "name": "After the rain",
+      "duration": 240,
+      "width": 1920,
+      "height": 1080,
+      "output": {
+        "values": {
+          "r": 1,
+          "g": 0.72157,
+          "b": 0.54118,
+          "ambient": 0.42
+        },
+        "effects": [
+          {
+            "kind": "glow",
+            "values": {
+              "strength": 0.18,
+              "threshold": 0.81,
+              "radius": 22
+            }
+          },
+          {
+            "kind": "grain",
+            "values": {
+              "strength": 0.037
+            }
+          }
+        ],
+        "material": "pack_daybreak",
+        "keys": {
+          "material_direction": [
+            [
+              0,
+              6
+            ],
+            [
+              239,
+              13
+            ]
+          ],
+          "material_sun": [
+            [
+              0,
+              0.18
+            ],
+            [
+              239,
+              0.81
+            ]
+          ],
+          "material_exposure": [
+            [
+              0,
+              0.676
+            ],
+            [
+              239,
+              0.78
+            ]
+          ],
+          "material_red": [
+            [
+              0,
+              0.94
+            ],
+            [
+              239,
+              1.12
+            ]
+          ],
+          "material_green": [
+            [
+              0,
+              0.76
+            ],
+            [
+              239,
+              0.91
+            ]
+          ],
+          "material_blue": [
+            [
+              0,
+              0.92
+            ],
+            [
+              239,
+              0.722
+            ]
+          ],
+          "material_disk": [
+            [
+              0,
+              0.067
+            ],
+            [
+              239,
+              0.087
+            ]
+          ],
+          "material_elevation": [
+            [
+              0,
+              0.015
+            ],
+            [
+              239,
+              0.181
+            ]
+          ],
+          "material_clouds": [
+            [
+              0,
+              2.42
+            ],
+            [
+              239,
+              0.71
+            ]
+          ]
+        },
+        "curves": {
+          "material_direction": "smooth",
+          "material_sun": "smooth",
+          "material_exposure": "smooth",
+          "material_red": "smooth",
+          "material_green": "smooth",
+          "material_blue": "smooth",
+          "material_disk": "smooth",
+          "material_elevation": "smooth",
+          "material_clouds": "smooth"
+        }
+      },
+      "layers": [
+        {
+          "kind": "text",
+          "name": "After the rain",
+          "values": {
+            "r": 1,
+            "g": 0.97647,
+            "b": 0.90196,
+            "x": -0.58,
+            "y": -0.732,
+            "width": 1.44,
+            "height": 0.228,
+            "weight": 810
+          },
+          "text": "After the rain",
+          "effects": [
+            {
+              "kind": "pack_chalk",
+              "values": {
+                "param_tooth": 2.4,
+                "param_dye": 0.15
+              },
+              "keys": {
+                "param_reveal": [
+                  [
+                    0,
+                    0
+                  ],
+                  [
+                    68,
+                    1
+                  ]
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "kind": "camera",
+          "name": "Lens",
+          "values": {
+            "x": 0,
+            "y": 0,
+            "z": -4.3,
+            "aimX": 0,
+            "aimY": 0,
+            "aimZ": 4,
+            "fov": 39
+          },
+          "id": "cam",
+          "keys": {
+            "x": [
+              [
+                0,
+                -1.4
+              ],
+              [
+                239,
+                1.42
+              ]
+            ],
+            "y": [
+              [
+                0,
+                0.08
+              ],
+              [
+                239,
+                0.632
+              ]
+            ]
+          },
+          "curves": {
+            "x": "smooth",
+            "y": "smooth"
+          }
+        },
+        {
+          "kind": "pack_rain",
+          "name": "Passing shower",
+          "values": {
+            "y": 0,
+            "wind": 0.27,
+            "radius": 4,
+            "span": 5,
+            "opacity": 0.47
+          },
+          "keys": {
+            "opacity": [
+              [
+                0,
+                0.85
+              ],
+              [
+                99,
+                0.48
+              ],
+              [
+                180,
+                0.1
+              ],
+              [
+                239,
+                0
+              ]
+            ]
+          },
+          "curves": {
+            "opacity": "smooth"
+          }
+        },
+        {
+          "kind": "cube",
+          "name": "Tower 1",
+          "values": {
+            "r": 0.45098,
+            "g": 0.44314,
+            "b": 0.6,
+            "x": -8,
+            "y": -1.61,
+            "z": 7,
+            "sizeX": 1.66,
+            "sizeY": 4,
+            "sizeZ": 1.1
+          },
+          "folder": "Far rooftops"
+        },
+        {
+          "kind": "cube",
+          "name": "Tower 2",
+          "values": {
+            "r": 0.59216,
+            "g": 0.5098,
+            "b": 0.7098,
+            "x": -6.4,
+            "y": -1.9100000000000001,
+            "z": 7.3,
+            "sizeX": 1.66,
+            "sizeY": 4,
+            "sizeZ": 1.1
+          },
+          "folder": "Far rooftops"
+        },
+        {
+          "kind": "cube",
+          "name": "Tower 3",
+          "values": {
+            "r": 0.45098,
+            "g": 0.44314,
+            "b": 0.6,
+            "x": -4.800000000000001,
+            "y": -2.91,
+            "z": 7.6,
+            "sizeX": 1.66,
+            "sizeY": 4,
+            "sizeZ": 1.1
+          },
+          "folder": "Far rooftops"
+        },
+        {
+          "kind": "cube",
+          "name": "Tower 4",
+          "values": {
+            "r": 0.59216,
+            "g": 0.5098,
+            "b": 0.7098,
+            "x": -3.2,
+            "y": -2.09,
+            "z": 7,
+            "sizeX": 1.66,
+            "sizeY": 4,
+            "sizeZ": 1.1
+          },
+          "folder": "Far rooftops"
+        },
+        {
+          "kind": "cube",
+          "name": "Tower 5",
+          "values": {
+            "r": 0.45098,
+            "g": 0.44314,
+            "b": 0.6,
+            "x": -1.6,
+            "y": -2.58,
+            "z": 7.3,
+            "sizeX": 1.66,
+            "sizeY": 4,
+            "sizeZ": 1.1
+          },
+          "folder": "Far rooftops"
+        },
+        {
+          "kind": "cube",
+          "name": "Tower 6",
+          "values": {
+            "r": 0.59216,
+            "g": 0.5098,
+            "b": 0.7098,
+            "x": 0,
+            "y": -2.8600000000000003,
+            "z": 7.6,
+            "sizeX": 1.66,
+            "sizeY": 4,
+            "sizeZ": 1.1
+          },
+          "folder": "Far rooftops"
+        },
+        {
+          "kind": "cube",
+          "name": "Tower 7",
+          "values": {
+            "r": 0.45098,
+            "g": 0.44314,
+            "b": 0.6,
+            "x": 1.6,
+            "y": -2.5300000000000002,
+            "z": 7,
+            "sizeX": 1.66,
+            "sizeY": 4,
+            "sizeZ": 1.1
+          },
+          "folder": "Far rooftops"
+        },
+        {
+          "kind": "cube",
+          "name": "Tower 8",
+          "values": {
+            "r": 0.59216,
+            "g": 0.5098,
+            "b": 0.7098,
+            "x": 3.2,
+            "y": -2.23,
+            "z": 7.3,
+            "sizeX": 1.66,
+            "sizeY": 4,
+            "sizeZ": 1.1
+          },
+          "folder": "Far rooftops"
+        },
+        {
+          "kind": "cube",
+          "name": "Tower 9",
+          "values": {
+            "r": 0.45098,
+            "g": 0.44314,
+            "b": 0.6,
+            "x": 4.800000000000001,
+            "y": -1.53,
+            "z": 7.6,
+            "sizeX": 1.66,
+            "sizeY": 4,
+            "sizeZ": 1.1
+          },
+          "folder": "Far rooftops"
+        },
+        {
+          "kind": "cube",
+          "name": "Tower 10",
+          "values": {
+            "r": 0.59216,
+            "g": 0.5098,
+            "b": 0.7098,
+            "x": 6.4,
+            "y": -1.29,
+            "z": 7,
+            "sizeX": 1.66,
+            "sizeY": 4,
+            "sizeZ": 1.1
+          },
+          "folder": "Far rooftops"
+        },
+        {
+          "kind": "cube",
+          "name": "Tower 11",
+          "values": {
+            "r": 0.45098,
+            "g": 0.44314,
+            "b": 0.6,
+            "x": 8,
+            "y": -1.73,
+            "z": 7.3,
+            "sizeX": 1.66,
+            "sizeY": 4,
+            "sizeZ": 1.1
+          },
+          "folder": "Far rooftops"
+        },
+        {
+          "kind": "cube",
+          "name": "Block 1",
+          "values": {
+            "r": 0.18824,
+            "g": 0.18039,
+            "b": 0.32941,
+            "x": -5.04,
+            "y": -1.08,
+            "z": 2,
+            "sizeX": 1.29,
+            "sizeY": 3.4,
+            "sizeZ": 1
+          },
+          "folder": "City"
+        },
+        {
+          "kind": "cube",
+          "name": "Lift 1",
+          "values": {
+            "r": 0.23922,
+            "g": 0.20784,
+            "b": 0.33725,
+            "x": -4.81,
+            "y": 0.72,
+            "z": 2,
+            "sizeX": 0.53,
+            "sizeY": 0.2,
+            "sizeZ": 0.68
+          },
+          "folder": "City"
+        },
+        {
+          "kind": "cube",
+          "name": "Light 1 / 1",
+          "values": {
+            "r": 1,
+            "g": 0.68627,
+            "b": 0.37647,
+            "x": -5.39,
+            "y": 0.41000000000000003,
+            "z": 1.49,
+            "sizeX": 0.178,
+            "sizeY": 0.161,
+            "sizeZ": 0.025
+          },
+          "folder": "Windows"
+        },
+        {
+          "kind": "cube",
+          "name": "Light 1 / 7",
+          "values": {
+            "r": 1,
+            "g": 0.86275,
+            "b": 0.6549,
+            "x": -5.39,
+            "y": -0.20999999999999996,
+            "z": 1.49,
+            "sizeX": 0.178,
+            "sizeY": 0.161,
+            "sizeZ": 0.025
+          },
+          "folder": "Windows"
+        },
+        {
+          "kind": "cube",
+          "name": "Light 1 / 6",
+          "values": {
+            "r": 1,
+            "g": 0.86275,
+            "b": 0.6549,
+            "x": -4.69,
+            "y": 0.10000000000000003,
+            "z": 1.49,
+            "sizeX": 0.178,
+            "sizeY": 0.161,
+            "sizeZ": 0.025
+          },
+          "folder": "Windows"
+        },
+        {
+          "kind": "cube",
+          "name": "Block 2",
+          "values": {
+            "r": 0.26275,
+            "g": 0.19608,
+            "b": 0.36078,
+            "x": -3.78,
+            "y": -1.53,
+            "z": 2.4,
+            "sizeX": 1.29,
+            "sizeY": 3.4,
+            "sizeZ": 1
+          },
+          "folder": "City"
+        },
+        {
+          "kind": "cube",
+          "name": "Light 2 / 1",
+          "values": {
+            "r": 1,
+            "g": 0.68627,
+            "b": 0.37647,
+            "x": -4.13,
+            "y": -0.03999999999999998,
+            "z": 1.89,
+            "sizeX": 0.178,
+            "sizeY": 0.161,
+            "sizeZ": 0.025
+          },
+          "folder": "Windows"
+        },
+        {
+          "kind": "cube",
+          "name": "Light 2 / 2",
+          "values": {
+            "r": 1,
+            "g": 0.68627,
+            "b": 0.37647,
+            "x": -3.78,
+            "y": -0.03999999999999998,
+            "z": 1.89,
+            "sizeX": 0.178,
+            "sizeY": 0.161,
+            "sizeZ": 0.025
+          },
+          "folder": "Windows"
+        },
+        {
+          "kind": "cube",
+          "name": "Light 2 / 8",
+          "values": {
+            "r": 1,
+            "g": 0.86275,
+            "b": 0.6549,
+            "x": -3.78,
+            "y": -0.6599999999999999,
+            "z": 1.89,
+            "sizeX": 0.178,
+            "sizeY": 0.161,
+            "sizeZ": 0.025
+          },
+          "folder": "Windows"
+        },
+        {
+          "kind": "cube",
+          "name": "Light 2 / 3",
+          "values": {
+            "r": 1,
+            "g": 0.68627,
+            "b": 0.37647,
+            "x": -3.4299999999999997,
+            "y": -0.03999999999999998,
+            "z": 1.89,
+            "sizeX": 0.178,
+            "sizeY": 0.161,
+            "sizeZ": 0.025
+          },
+          "folder": "Windows"
+        },
+        {
+          "kind": "cube",
+          "name": "Block 3",
+          "values": {
+            "r": 0.18824,
+            "g": 0.18039,
+            "b": 0.32941,
+            "x": -2.52,
+            "y": -2.08,
+            "z": 2.8,
+            "sizeX": 1.29,
+            "sizeY": 3.4,
+            "sizeZ": 1
+          },
+          "folder": "City"
+        },
+        {
+          "kind": "cube",
+          "name": "Lift 3",
+          "values": {
+            "r": 0.23922,
+            "g": 0.20784,
+            "b": 0.33725,
+            "x": -2.29,
+            "y": -0.28,
+            "z": 2.8,
+            "sizeX": 0.53,
+            "sizeY": 0.2,
+            "sizeZ": 0.68
+          },
+          "folder": "City"
+        },
+        {
+          "kind": "cube",
+          "name": "Block 4",
+          "values": {
+            "r": 0.26275,
+            "g": 0.19608,
+            "b": 0.36078,
+            "x": -1.26,
+            "y": -2.29,
+            "z": 2,
+            "sizeX": 1.29,
+            "sizeY": 3.4,
+            "sizeZ": 1
+          },
+          "folder": "City"
+        },
+        {
+          "kind": "cube",
+          "name": "Lift 4",
+          "values": {
+            "r": 0.23922,
+            "g": 0.20784,
+            "b": 0.33725,
+            "x": -1.03,
+            "y": -0.49,
+            "z": 2,
+            "sizeX": 0.53,
+            "sizeY": 0.2,
+            "sizeZ": 0.68
+          },
+          "folder": "City"
+        },
+        {
+          "kind": "cube",
+          "name": "Block 5",
+          "values": {
+            "r": 0.18824,
+            "g": 0.18039,
+            "b": 0.32941,
+            "x": 0,
+            "y": -2.36,
+            "z": 2.4,
+            "sizeX": 1.29,
+            "sizeY": 3.4,
+            "sizeZ": 1
+          },
+          "folder": "City"
+        },
+        {
+          "kind": "cube",
+          "name": "Block 6",
+          "values": {
+            "r": 0.26275,
+            "g": 0.19608,
+            "b": 0.36078,
+            "x": 1.26,
+            "y": -2.13,
+            "z": 2.8,
+            "sizeX": 1.29,
+            "sizeY": 3.4,
+            "sizeZ": 1
+          },
+          "folder": "City"
+        },
+        {
+          "kind": "cube",
+          "name": "Lift 6",
+          "values": {
+            "r": 0.23922,
+            "g": 0.20784,
+            "b": 0.33725,
+            "x": 1.49,
+            "y": -0.32999999999999996,
+            "z": 2.8,
+            "sizeX": 0.53,
+            "sizeY": 0.2,
+            "sizeZ": 0.68
+          },
+          "folder": "City"
+        },
+        {
+          "kind": "cube",
+          "name": "Light 6 / 1",
+          "values": {
+            "r": 1,
+            "g": 0.68627,
+            "b": 0.37647,
+            "x": 0.91,
+            "y": -0.64,
+            "z": 2.29,
+            "sizeX": 0.178,
+            "sizeY": 0.161,
+            "sizeZ": 0.025
+          },
+          "folder": "Windows"
+        },
+        {
+          "kind": "cube",
+          "name": "Light 6 / 2",
+          "values": {
+            "r": 1,
+            "g": 0.68627,
+            "b": 0.37647,
+            "x": 1.26,
+            "y": -0.64,
+            "z": 2.29,
+            "sizeX": 0.178,
+            "sizeY": 0.161,
+            "sizeZ": 0.025
+          },
+          "folder": "Windows"
+        },
+        {
+          "kind": "cube",
+          "name": "Light 6 / 8",
+          "values": {
+            "r": 1,
+            "g": 0.86275,
+            "b": 0.6549,
+            "x": 1.26,
+            "y": -1.26,
+            "z": 2.29,
+            "sizeX": 0.178,
+            "sizeY": 0.161,
+            "sizeZ": 0.025
+          },
+          "folder": "Windows"
+        },
+        {
+          "kind": "cube",
+          "name": "Light 6 / 3",
+          "values": {
+            "r": 1,
+            "g": 0.68627,
+            "b": 0.37647,
+            "x": 1.6099999999999999,
+            "y": -0.64,
+            "z": 2.29,
+            "sizeX": 0.178,
+            "sizeY": 0.161,
+            "sizeZ": 0.025
+          },
+          "folder": "Windows"
+        },
+        {
+          "kind": "cube",
+          "name": "Block 7",
+          "values": {
+            "r": 0.18824,
+            "g": 0.18039,
+            "b": 0.32941,
+            "x": 2.52,
+            "y": -2.35,
+            "z": 2,
+            "sizeX": 1.29,
+            "sizeY": 3.4,
+            "sizeZ": 1
+          },
+          "folder": "City"
+        },
+        {
+          "kind": "cube",
+          "name": "Lift 7",
+          "values": {
+            "r": 0.23922,
+            "g": 0.20784,
+            "b": 0.33725,
+            "x": 2.75,
+            "y": -0.55,
+            "z": 2,
+            "sizeX": 0.53,
+            "sizeY": 0.2,
+            "sizeZ": 0.68
+          },
+          "folder": "City"
+        },
+        {
+          "kind": "cube",
+          "name": "Light 7 / 4",
+          "values": {
+            "r": 1,
+            "g": 0.86275,
+            "b": 0.6549,
+            "x": 2.17,
+            "y": -1.17,
+            "z": 1.49,
+            "sizeX": 0.178,
+            "sizeY": 0.161,
+            "sizeZ": 0.025
+          },
+          "folder": "Windows"
+        },
+        {
+          "kind": "cube",
+          "name": "Light 7 / 3",
+          "values": {
+            "r": 1,
+            "g": 0.68627,
+            "b": 0.37647,
+            "x": 2.87,
+            "y": -0.86,
+            "z": 1.49,
+            "sizeX": 0.178,
+            "sizeY": 0.161,
+            "sizeZ": 0.025
+          },
+          "folder": "Windows"
+        },
+        {
+          "kind": "cube",
+          "name": "Light 7 / 9",
+          "values": {
+            "r": 1,
+            "g": 0.86275,
+            "b": 0.6549,
+            "x": 2.87,
+            "y": -1.48,
+            "z": 1.49,
+            "sizeX": 0.178,
+            "sizeY": 0.161,
+            "sizeZ": 0.025
+          },
+          "folder": "Windows"
+        },
+        {
+          "kind": "cube",
+          "name": "Block 8",
+          "values": {
+            "r": 0.26275,
+            "g": 0.19608,
+            "b": 0.36078,
+            "x": 3.78,
+            "y": -1.67,
+            "z": 2.4,
+            "sizeX": 1.29,
+            "sizeY": 3.4,
+            "sizeZ": 1
+          },
+          "folder": "City"
+        },
+        {
+          "kind": "cube",
+          "name": "Light 8 / 1",
+          "values": {
+            "r": 1,
+            "g": 0.68627,
+            "b": 0.37647,
+            "x": 3.4299999999999997,
+            "y": -0.18,
+            "z": 1.89,
+            "sizeX": 0.178,
+            "sizeY": 0.161,
+            "sizeZ": 0.025
+          },
+          "folder": "Windows"
+        },
+        {
+          "kind": "cube",
+          "name": "Light 8 / 2",
+          "values": {
+            "r": 1,
+            "g": 0.68627,
+            "b": 0.37647,
+            "x": 3.78,
+            "y": -0.18,
+            "z": 1.89,
+            "sizeX": 0.178,
+            "sizeY": 0.161,
+            "sizeZ": 0.025
+          },
+          "folder": "Windows"
+        },
+        {
+          "kind": "cube",
+          "name": "Light 8 / 5",
+          "values": {
+            "r": 1,
+            "g": 0.86275,
+            "b": 0.6549,
+            "x": 3.78,
+            "y": -0.49,
+            "z": 1.89,
+            "sizeX": 0.178,
+            "sizeY": 0.161,
+            "sizeZ": 0.025
+          },
+          "folder": "Windows"
+        },
+        {
+          "kind": "cube",
+          "name": "Light 8 / 3",
+          "values": {
+            "r": 1,
+            "g": 0.68627,
+            "b": 0.37647,
+            "x": 4.13,
+            "y": -0.18,
+            "z": 1.89,
+            "sizeX": 0.178,
+            "sizeY": 0.161,
+            "sizeZ": 0.025
+          },
+          "folder": "Windows"
+        },
+        {
+          "kind": "cube",
+          "name": "Block 9",
+          "values": {
+            "r": 0.18824,
+            "g": 0.18039,
+            "b": 0.32941,
+            "x": 5.04,
+            "y": -1.3599999999999999,
+            "z": 2.8,
+            "sizeX": 1.29,
+            "sizeY": 3.4,
+            "sizeZ": 1
+          },
+          "folder": "City"
+        },
+        {
+          "kind": "cube",
+          "name": "Lift 9",
+          "values": {
+            "r": 0.23922,
+            "g": 0.20784,
+            "b": 0.33725,
+            "x": 5.2700000000000005,
+            "y": 0.44000000000000006,
+            "z": 2.8,
+            "sizeX": 0.53,
+            "sizeY": 0.2,
+            "sizeZ": 0.68
+          },
+          "folder": "City"
+        },
+        {
+          "kind": "cube",
+          "name": "Light 9 / 1",
+          "values": {
+            "r": 1,
+            "g": 0.68627,
+            "b": 0.37647,
+            "x": 4.69,
+            "y": 0.13000000000000003,
+            "z": 2.29,
+            "sizeX": 0.178,
+            "sizeY": 0.161,
+            "sizeZ": 0.025
+          },
+          "folder": "Windows"
+        },
+        {
+          "kind": "cube",
+          "name": "Light 9 / 7",
+          "values": {
+            "r": 1,
+            "g": 0.86275,
+            "b": 0.6549,
+            "x": 4.69,
+            "y": -0.49,
+            "z": 2.29,
+            "sizeX": 0.178,
+            "sizeY": 0.161,
+            "sizeZ": 0.025
+          },
+          "folder": "Windows"
+        },
+        {
+          "kind": "cube",
+          "name": "Light 9 / 6",
+          "values": {
+            "r": 1,
+            "g": 0.86275,
+            "b": 0.6549,
+            "x": 5.39,
+            "y": -0.17999999999999997,
+            "z": 2.29,
+            "sizeX": 0.178,
+            "sizeY": 0.161,
+            "sizeZ": 0.025
+          },
+          "folder": "Windows"
+        },
+        {
+          "kind": "cube",
+          "name": "Mast",
+          "values": {
+            "r": 0.09412,
+            "g": 0.11373,
+            "b": 0.20784,
+            "x": -2.43,
+            "y": 0.68,
+            "z": 1.82,
+            "sizeX": 0.041,
+            "sizeY": 1.62,
+            "sizeZ": 0.04
+          },
+          "folder": "Aerial"
+        },
+        {
+          "kind": "cube",
+          "name": "Receiver 1",
+          "values": {
+            "r": 0.09412,
+            "g": 0.11373,
+            "b": 0.20784,
+            "x": -2.43,
+            "y": 1.4,
+            "z": 1.82,
+            "sizeX": 0.82,
+            "sizeY": 0.031,
+            "sizeZ": 0.03,
+            "rz": 5
+          },
+          "folder": "Aerial"
+        },
+        {
+          "kind": "cube",
+          "name": "Receiver 2",
+          "values": {
+            "r": 0.09412,
+            "g": 0.11373,
+            "b": 0.20784,
+            "x": -2.43,
+            "y": 1.299,
+            "z": 1.82,
+            "sizeX": 0.6439999999999999,
+            "sizeY": 0.031,
+            "sizeZ": 0.03,
+            "rz": 5
+          },
+          "folder": "Aerial"
+        },
+        {
+          "kind": "cube",
+          "name": "Receiver 3",
+          "values": {
+            "r": 0.09412,
+            "g": 0.11373,
+            "b": 0.20784,
+            "x": -2.43,
+            "y": 1.198,
+            "z": 1.82,
+            "sizeX": 0.46799999999999997,
+            "sizeY": 0.031,
+            "sizeZ": 0.03,
+            "rz": 5
+          },
+          "folder": "Aerial"
+        },
+        {
+          "kind": "directional",
+          "name": "Key light",
+          "values": {
+            "r": 1,
+            "g": 0.81176,
+            "b": 0.67451,
+            "rx": 27,
+            "ry": -30,
+            "intensity": 0.7
+          },
+          "folder": "Light"
+        },
+        {
+          "kind": "point",
+          "name": "Cafe",
+          "values": {
+            "r": 1,
+            "g": 0.52157,
+            "b": 0.21961,
+            "x": 3,
+            "y": 0,
+            "z": -0.3,
+            "intensity": 2.41,
+            "radius": 6.7
+          },
+          "folder": "Light"
+        }
+      ]
+    }
+  ]
+}

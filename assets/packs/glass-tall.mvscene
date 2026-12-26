@@ -1,0 +1,410 @@
+{
+  "version": 1,
+  "scenes": [
+    {
+      "id": "glass",
+      "name": "Blue hour",
+      "duration": 240,
+      "width": 1080,
+      "height": 1920,
+      "output": {
+        "values": {
+          "r": 0.04706,
+          "g": 0.08235,
+          "b": 0.22353,
+          "ambient": 0.64
+        },
+        "effects": [
+          {
+            "kind": "pack_peephole",
+            "values": {
+              "param_bend": 0.09,
+              "param_rad": 1.16,
+              "param_drift": 0.12,
+              "param_noiseGain": 0.27
+            },
+            "keys": {
+              "param_rad": [
+                [
+                  0,
+                  0.16
+                ],
+                [
+                  47,
+                  1.14
+                ],
+                [
+                  185,
+                  1.22
+                ],
+                [
+                  239,
+                  0.08
+                ]
+              ]
+            }
+          }
+        ]
+      },
+      "layers": [
+        {
+          "kind": "script",
+          "name": "Lens rim",
+          "values": {
+            "param_radius": 1.19,
+            "param_light": 1.82,
+            "param_inversion": 0.09,
+            "param_throb": 0.48,
+            "opacity": 0.77
+          },
+          "asset": "pack_cutGlass"
+        },
+        {
+          "kind": "camera",
+          "name": "Lens",
+          "values": {
+            "x": 0,
+            "y": 0,
+            "z": -3.2,
+            "aimX": 0,
+            "aimY": 0,
+            "aimZ": 0,
+            "fov": 39
+          },
+          "id": "cam",
+          "keys": {
+            "z": [
+              [
+                0,
+                -4.556
+              ],
+              [
+                119,
+                -3.9262
+              ],
+              [
+                239,
+                -4.556
+              ]
+            ]
+          },
+          "curves": {
+            "z": "smooth"
+          }
+        },
+        {
+          "kind": "ellipse",
+          "name": "Peach sky",
+          "values": {
+            "r": 0.99608,
+            "g": 0.57255,
+            "b": 0.40784,
+            "x": 0.15,
+            "y": 0.27,
+            "width": 1.38,
+            "height": 1.38,
+            "afterLayer": -1
+          },
+          "inside": "cam"
+        },
+        {
+          "kind": "script",
+          "name": "Reflections",
+          "values": {
+            "param_count": 100,
+            "param_size": 1.53,
+            "param_fall": 0.09,
+            "param_speed": 0.42,
+            "param_glow": 0.38,
+            "afterLayer": -1
+          },
+          "asset": "pack_inkStars",
+          "inside": "cam"
+        },
+        {
+          "kind": "pack_phone",
+          "name": "Open my screen",
+          "values": {
+            "y": 0,
+            "scale": 0.587
+          },
+          "source": "chat",
+          "keys": {
+            "turn": [
+              [
+                0,
+                -28
+              ],
+              [
+                119,
+                9
+              ],
+              [
+                239,
+                -28
+              ]
+            ],
+            "tilt": [
+              [
+                0,
+                -4
+              ],
+              [
+                119,
+                9
+              ],
+              [
+                239,
+                -4
+              ]
+            ],
+            "fold": [
+              [
+                0,
+                6
+              ],
+              [
+                119,
+                -13
+              ],
+              [
+                239,
+                6
+              ]
+            ]
+          },
+          "curves": {
+            "turn": "smooth",
+            "tilt": "smooth",
+            "fold": "smooth"
+          }
+        },
+        {
+          "kind": "directional",
+          "name": "Key light",
+          "values": {
+            "r": 1,
+            "g": 0.90588,
+            "b": 0.82353,
+            "rx": 27,
+            "ry": -30,
+            "intensity": 0.58
+          },
+          "folder": "Light"
+        },
+        {
+          "kind": "point",
+          "name": "Rim",
+          "values": {
+            "r": 0.27451,
+            "g": 0.78824,
+            "b": 1,
+            "x": -0.74,
+            "y": 0.85,
+            "z": -0.53,
+            "intensity": 1.79,
+            "radius": 5
+          },
+          "folder": "Light"
+        }
+      ]
+    },
+    {
+      "id": "chat",
+      "name": "Blue hour / Pocket chat",
+      "duration": 240,
+      "width": 540,
+      "height": 960,
+      "libraryOnly": true,
+      "output": {
+        "values": {
+          "r": 0.06275,
+          "g": 0.13333,
+          "b": 0.25098,
+          "ambient": 0.58
+        },
+        "effects": []
+      },
+      "layers": [
+        {
+          "kind": "text",
+          "name": "18:14",
+          "values": {
+            "r": 0.91373,
+            "g": 0.98039,
+            "b": 0.98431,
+            "x": 0,
+            "y": 0.69,
+            "width": 0.53,
+            "height": 0.147,
+            "weight": 780
+          },
+          "text": "18:14"
+        },
+        {
+          "kind": "text",
+          "name": "M O N D A Y",
+          "values": {
+            "r": 0.71373,
+            "g": 0.9098,
+            "b": 1,
+            "x": 0,
+            "y": 0.526,
+            "width": 0.6,
+            "height": 0.046,
+            "weight": 600
+          },
+          "text": "M O N D A Y"
+        },
+        {
+          "kind": "text",
+          "name": "See the sky?",
+          "values": {
+            "r": 0.96863,
+            "g": 0.99608,
+            "b": 0.99608,
+            "x": -0.107,
+            "y": 0.09,
+            "width": 0.62,
+            "height": 0.097,
+            "weight": 680
+          },
+          "text": "See the sky?",
+          "effects": [
+            {
+              "kind": "pack_message",
+              "values": {
+                "param_padX": 46,
+                "param_padY": 34,
+                "param_round": 46
+              }
+            }
+          ],
+          "keys": {
+            "y": [
+              [
+                0,
+                0.09
+              ],
+              [
+                38,
+                0.09
+              ],
+              [
+                52,
+                0.243
+              ]
+            ],
+            "opacity": [
+              [
+                9,
+                0
+              ],
+              [
+                26,
+                1
+              ]
+            ]
+          },
+          "curves": {
+            "y": "smooth",
+            "opacity": "smooth"
+          }
+        },
+        {
+          "kind": "text",
+          "name": "So blue!",
+          "values": {
+            "r": 0.01961,
+            "g": 0.12549,
+            "b": 0.26667,
+            "x": 0.168,
+            "y": 0.01,
+            "width": 0.54,
+            "height": 0.106,
+            "weight": 760
+          },
+          "text": "So blue!",
+          "effects": [
+            {
+              "kind": "pack_message",
+              "values": {
+                "param_red": 0.13,
+                "param_green": 0.92,
+                "param_blue": 0.89,
+                "param_side": 1,
+                "param_padX": 46,
+                "param_padY": 32,
+                "param_round": 48
+              }
+            }
+          ],
+          "keys": {
+            "y": [
+              [
+                45,
+                -0.1
+              ],
+              [
+                61,
+                -0.027
+              ]
+            ],
+            "opacity": [
+              [
+                39,
+                0
+              ],
+              [
+                54,
+                1
+              ]
+            ]
+          },
+          "curves": {
+            "y": "smooth",
+            "opacity": "smooth"
+          }
+        },
+        {
+          "kind": "script",
+          "name": "Sky dust",
+          "values": {
+            "param_size": 0.8,
+            "param_count": 35,
+            "param_clear": 0.7,
+            "param_glow": 0.2,
+            "opacity": 0.53
+          },
+          "asset": "pack_inkStars"
+        },
+        {
+          "kind": "solid",
+          "name": "Handle",
+          "values": {
+            "r": 0.76078,
+            "g": 0.93333,
+            "b": 1,
+            "x": 0,
+            "y": -0.901,
+            "width": 0.35,
+            "height": 0.015
+          }
+        },
+        {
+          "kind": "ellipse",
+          "name": "Sunset",
+          "values": {
+            "r": 1,
+            "g": 0.52157,
+            "b": 0.41176,
+            "x": 0.18,
+            "y": -1.09,
+            "width": 1.22,
+            "height": 1.22
+          }
+        }
+      ]
+    }
+  ]
+}

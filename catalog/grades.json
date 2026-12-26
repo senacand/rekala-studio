@@ -1,0 +1,150 @@
+[
+ {
+  "id": "neutral",
+  "name": "Neutral",
+  "values": {}
+ },
+ {
+  "id": "amber",
+  "name": "Honey light",
+  "values": {
+   "temperature": 0.34,
+   "tint": 0.08,
+   "lowX": -0.14,
+   "contrast": 0.13,
+   "highlights": -0.3,
+   "vibrance": 0.22,
+   "curveBlue3": 0.7
+  }
+ },
+ {
+  "id": "winter",
+  "name": "Ice blue",
+  "values": {
+   "temperature": -0.34,
+   "lowY": -0.25,
+   "contrast": 0.2,
+   "vibrance": -0.23,
+   "whites": 0.18,
+   "curveBlue0": 0.06
+  }
+ },
+ {
+  "id": "paper",
+  "name": "Faded print",
+  "values": {
+   "fade": 0.48,
+   "gamma": 0.16,
+   "curveBlue4": 0.9,
+   "saturation": -0.25,
+   "hueGreen": -20,
+   "shadows": 0.18
+  }
+ },
+ {
+  "id": "teal",
+  "name": "Teal and copper",
+  "values": {
+   "lowX": -0.52,
+   "lowY": -0.24,
+   "highX": 0.43,
+   "highY": 0.27,
+   "contrast": 0.25,
+   "hueBlue": -25,
+   "satGreen": -0.34,
+   "curveMaster1": 0.22
+  }
+ },
+ {
+  "id": "pop",
+  "name": "Pop video",
+  "values": {
+   "vibrance": 0.57,
+   "contrast": 0.18,
+   "exposure": 0.14,
+   "sharpness": 0.22,
+   "satBlue": 0.27,
+   "satPink": 0.28,
+   "lumYellow": 0.15
+  }
+ },
+ {
+  "id": "neon",
+  "name": "Neon city",
+  "values": {
+   "contrast": 0.27,
+   "lowY": -0.55,
+   "midX": 0.18,
+   "highX": -0.33,
+   "highY": -0.32,
+   "hueRed": -12,
+   "satPurple": 0.48,
+   "curveBlue1": 0.35
+  }
+ },
+ {
+  "id": "pastel",
+  "name": "Strawberry milk",
+  "values": {
+   "fade": 0.32,
+   "tint": 0.22,
+   "contrast": -0.12,
+   "saturation": -0.18,
+   "lumPink": 0.29,
+   "curveRed2": 0.56,
+   "curveMaster3": 0.82
+  }
+ },
+ {
+  "id": "mint",
+  "name": "Mint leaf",
+  "values": {
+   "temperature": -0.12,
+   "tint": -0.19,
+   "hueGreen": 19,
+   "satYellow": -0.27,
+   "lowX": -0.2,
+   "highlights": -0.35,
+   "fade": 0.14
+  }
+ },
+ {
+  "id": "noir",
+  "name": "Silver screen",
+  "values": {
+   "saturation": -1,
+   "contrast": 0.31,
+   "clarity": 0.32,
+   "blacks": -0.06,
+   "highlights": -0.13,
+   "curveMaster1": 0.18
+  }
+ },
+ {
+  "id": "night",
+  "name": "Blue hour",
+  "values": {
+   "exposure": -0.65,
+   "temperature": -0.37,
+   "lowY": -0.45,
+   "midY": -0.22,
+   "contrast": 0.12,
+   "whites": 0.23,
+   "satOrange": 0.6
+  }
+ },
+ {
+  "id": "sunset",
+  "name": "Sunset",
+  "values": {
+   "temperature": 0.36,
+   "lowY": -0.33,
+   "highX": 0.32,
+   "highY": 0.28,
+   "hueYellow": -18,
+   "satOrange": 0.3,
+   "shadows": -0.12,
+   "vibrance": 0.29
+  }
+ }
+]

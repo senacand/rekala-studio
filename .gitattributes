@@ -1,0 +1,14 @@
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.ttf binary
+*.alpha binary
+*.mvscene text eol=lf
+*.mvlook text eol=lf
+# These upstream files have byte-level checksums, including original line endings.
+tools/media/ffmpeg/** -text linguist-vendored=true
+tools/media/*.txt -text
+licenses/ufbx-LICENSE.txt -text
+# Preserve source language statistics for hand-written editor code.
+vendor/** linguist-vendored=true
+shaders/generated/** linguist-generated=true

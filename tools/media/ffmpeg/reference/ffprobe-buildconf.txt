@@ -1,0 +1,33 @@
+configuration:
+    --prefix=/mvstudio-media
+    --arch=x86_64
+    --target-os=mingw32
+    --enable-cross-compile
+    --cross-prefix=x86_64-w64-mingw32-
+    --pkg-config=pkg-config --pkg-config-flags=--static
+    --disable-autodetect
+    --disable-network
+    --disable-debug
+    --disable-doc
+    --disable-ffplay
+    --enable-static
+    --disable-shared
+    --enable-gpl
+    --enable-version3
+    --disable-nonfree
+    --disable-devices
+    --enable-indev=lavfi
+    --enable-w32threads
+    --enable-zlib
+    --enable-libx264
+    --enable-libvpx
+    --enable-libdav1d
+    --enable-libsnappy
+    --enable-ffnvcodec
+    --enable-nvenc
+    --enable-nvdec
+    --enable-cuvid
+    --enable-d3d11va
+    --enable-dxva2
+    --enable-amf
+    --enable-libvpl

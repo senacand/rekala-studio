@@ -1,0 +1,344 @@
+{
+  "version": 1,
+  "scenes": [
+    {
+      "id": "paper",
+      "name": "Air mail",
+      "duration": 240,
+      "width": 1920,
+      "height": 1080,
+      "output": {
+        "values": {
+          "r": 0.12941,
+          "g": 0.26275,
+          "b": 0.66667,
+          "ambient": 0.75
+        },
+        "effects": [
+          {
+            "kind": "grain",
+            "values": {
+              "strength": 0.037
+            }
+          }
+        ]
+      },
+      "layers": [
+        {
+          "kind": "script",
+          "name": "Glints",
+          "values": {
+            "param_count": 54,
+            "param_clear": 0.52,
+            "param_size": 1.57,
+            "param_speed": 0.38,
+            "param_glow": 0.2,
+            "param_outline": 0.26,
+            "opacity": 0.85,
+            "afterLayer": -1
+          },
+          "asset": "pack_inkStars",
+          "inside": "cam"
+        },
+        {
+          "kind": "text",
+          "name": "Air mail",
+          "values": {
+            "r": 0.99216,
+            "g": 0.96471,
+            "b": 0.8902,
+            "x": -0.82,
+            "y": 0.06,
+            "width": 1.01,
+            "height": 0.297,
+            "weight": 840
+          },
+          "text": "Air mail",
+          "effects": [
+            {
+              "kind": "pack_foldedNote",
+              "values": {
+                "param_width": 703,
+                "param_height": 294,
+                "param_turn": -8,
+                "param_breeze": 0.21,
+                "param_curl": 0.23,
+                "param_inkB": 0.63,
+                "param_inkG": 0.18
+              },
+              "keys": {
+                "param_turn": [
+                  [
+                    0,
+                    -13
+                  ],
+                  [
+                    119,
+                    -6
+                  ],
+                  [
+                    239,
+                    -13
+                  ]
+                ],
+                "param_curl": [
+                  [
+                    0,
+                    0.19
+                  ],
+                  [
+                    119,
+                    0.46
+                  ],
+                  [
+                    239,
+                    0.19
+                  ]
+                ],
+                "param_breeze": [
+                  [
+                    0,
+                    0
+                  ],
+                  [
+                    239,
+                    2.8
+                  ]
+                ]
+              }
+            }
+          ],
+          "keys": {
+            "y": [
+              [
+                0,
+                0.1
+              ],
+              [
+                119,
+                0.02
+              ],
+              [
+                239,
+                0.1
+              ]
+            ]
+          },
+          "curves": {
+            "y": "smooth"
+          }
+        },
+        {
+          "kind": "camera",
+          "name": "Lens",
+          "values": {
+            "x": 0,
+            "y": 0,
+            "z": -3.3,
+            "aimX": 0,
+            "aimY": 0,
+            "aimZ": 0,
+            "fov": 39
+          },
+          "id": "cam"
+        },
+        {
+          "kind": "script",
+          "name": "Post route",
+          "values": {
+            "param_width": 9,
+            "param_count": 25,
+            "param_startX": -1.96,
+            "param_startY": -0.36,
+            "param_aX": -1.1,
+            "param_aY": -1.35,
+            "param_bX": -0.15,
+            "param_bY": 0.13,
+            "param_endX": 0.78,
+            "param_endY": 0.04,
+            "param_red": 1,
+            "param_green": 0.93,
+            "param_blue": 0.76,
+            "afterLayer": -1
+          },
+          "asset": "pack_flightPath",
+          "keys": {
+            "param_trace": [
+              [
+                0,
+                0
+              ],
+              [
+                116,
+                1
+              ],
+              [
+                239,
+                1
+              ]
+            ]
+          },
+          "inside": "cam"
+        },
+        {
+          "kind": "ellipse",
+          "name": "Sun",
+          "values": {
+            "r": 1,
+            "g": 0.69804,
+            "b": 0.20392,
+            "x": 0.79,
+            "y": 0.16,
+            "width": 1.18,
+            "height": 1.18,
+            "afterLayer": -1
+          },
+          "keys": {
+            "y": [
+              [
+                0,
+                0.02
+              ],
+              [
+                239,
+                0.29
+              ]
+            ]
+          },
+          "inside": "cam"
+        },
+        {
+          "kind": "pack_glider",
+          "name": "Paper dart",
+          "values": {
+            "y": 0,
+            "scale": 0.8,
+            "fill": 0.49
+          },
+          "keys": {
+            "x": [
+              [
+                0,
+                -2.85
+              ],
+              [
+                65,
+                0.23
+              ],
+              [
+                110,
+                0.82
+              ],
+              [
+                188,
+                0.38
+              ],
+              [
+                239,
+                2.94
+              ]
+            ],
+            "y": [
+              [
+                0,
+                -0.68
+              ],
+              [
+                65,
+                -0.34
+              ],
+              [
+                110,
+                0.15
+              ],
+              [
+                188,
+                -0.11
+              ],
+              [
+                239,
+                0.7
+              ]
+            ],
+            "turn": [
+              [
+                0,
+                86
+              ],
+              [
+                119,
+                70
+              ],
+              [
+                239,
+                86
+              ]
+            ],
+            "tilt": [
+              [
+                0,
+                -7
+              ],
+              [
+                119,
+                -24
+              ],
+              [
+                239,
+                -7
+              ]
+            ],
+            "fold": [
+              [
+                0,
+                8
+              ],
+              [
+                119,
+                16
+              ],
+              [
+                239,
+                8
+              ]
+            ]
+          },
+          "curves": {
+            "tilt": "smooth",
+            "turn": "smooth",
+            "fold": "smooth",
+            "y": "smooth"
+          }
+        },
+        {
+          "kind": "directional",
+          "name": "Key light",
+          "values": {
+            "r": 1,
+            "g": 0.95294,
+            "b": 0.87059,
+            "rx": 27,
+            "ry": -30,
+            "intensity": 0.56
+          },
+          "folder": "Light"
+        },
+        {
+          "kind": "point",
+          "name": "Sky bounce",
+          "values": {
+            "r": 0.39216,
+            "g": 0.79216,
+            "b": 1,
+            "x": 1,
+            "y": -1,
+            "z": -1,
+            "intensity": 1.48,
+            "radius": 5
+          },
+          "folder": "Light"
+        }
+      ]
+    }
+  ]
+}

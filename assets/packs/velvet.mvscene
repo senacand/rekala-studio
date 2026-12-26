@@ -1,0 +1,333 @@
+{
+  "version": 1,
+  "scenes": [
+    {
+      "id": "velvet",
+      "name": "Curtain call",
+      "duration": 240,
+      "width": 1920,
+      "height": 1080,
+      "output": {
+        "values": {
+          "r": 0.27843,
+          "g": 0.0549,
+          "b": 0.14118,
+          "ambient": 0.29
+        },
+        "effects": [
+          {
+            "kind": "particles",
+            "values": {
+              "strength": 0.72,
+              "density": 0.21,
+              "size": 4,
+              "speed": 0.67,
+              "angle": 11,
+              "sparkle": 0.63,
+              "red": 1,
+              "green": 0.75,
+              "blue": 0.46,
+              "seed": 7,
+              "edge": 0.58,
+              "trail": 0.26
+            }
+          },
+          {
+            "kind": "glow",
+            "values": {
+              "strength": 0.16,
+              "threshold": 0.82,
+              "radius": 18
+            }
+          },
+          {
+            "kind": "grain",
+            "values": {
+              "strength": 0.037
+            }
+          }
+        ]
+      },
+      "layers": [
+        {
+          "kind": "camera",
+          "name": "Lens",
+          "values": {
+            "x": 0,
+            "y": 0,
+            "z": -4.1,
+            "aimX": 0,
+            "aimY": 0,
+            "aimZ": 0,
+            "fov": 39
+          },
+          "id": "cam",
+          "keys": {
+            "z": [
+              [
+                0,
+                -4.64
+              ],
+              [
+                119,
+                -3.96
+              ],
+              [
+                239,
+                -4.64
+              ]
+            ],
+            "y": [
+              [
+                0,
+                0.27
+              ],
+              [
+                119,
+                0.44
+              ],
+              [
+                239,
+                0.27
+              ]
+            ]
+          },
+          "curves": {
+            "z": "smooth",
+            "y": "smooth"
+          }
+        },
+        {
+          "kind": "pack_cardFlight",
+          "name": "Royal flush",
+          "values": {
+            "y": 0.12,
+            "z": -0.44,
+            "scale": 1.02,
+            "radius": 0.997,
+            "count": 5,
+            "lift": 0.125,
+            "size": 1.25,
+            "fill": 0.33,
+            "tilt": 7,
+            "arc": 158,
+            "turn": 0,
+            "spin": 0
+          },
+          "keys": {
+            "arc": [
+              [
+                0,
+                62
+              ],
+              [
+                119,
+                172
+              ],
+              [
+                239,
+                62
+              ]
+            ],
+            "fold": [
+              [
+                0,
+                73
+              ],
+              [
+                119,
+                21
+              ],
+              [
+                239,
+                73
+              ]
+            ],
+            "turn": [
+              [
+                0,
+                -48
+              ],
+              [
+                119,
+                6
+              ],
+              [
+                239,
+                -48
+              ]
+            ]
+          },
+          "curves": {
+            "arc": "smooth",
+            "fold": "smooth",
+            "turn": "smooth"
+          }
+        },
+        {
+          "kind": "pack_arcade",
+          "name": "Proscenium",
+          "values": {
+            "y": -0.38,
+            "scale": 1.31,
+            "fill": 0.51,
+            "z": 1,
+            "count": 7,
+            "spacing": 0.83
+          }
+        },
+        {
+          "kind": "pack_wheel",
+          "name": "The table",
+          "values": {
+            "y": -0.99,
+            "z": 0.36,
+            "fill": 0.52,
+            "scale": 1.4,
+            "tilt": 0,
+            "spin": 36
+          }
+        },
+        {
+          "kind": "pack_token",
+          "name": "Left chip",
+          "values": {
+            "y": -0.46,
+            "x": -1.76,
+            "fill": 0.47,
+            "scale": 0.36,
+            "z": -0.27,
+            "tilt": -17,
+            "turn": 100,
+            "spin": -60
+          },
+          "keys": {
+            "y": [
+              [
+                0,
+                0.42
+              ],
+              [
+                119,
+                -0.56
+              ],
+              [
+                239,
+                0.42
+              ]
+            ],
+            "turn": [
+              [
+                0,
+                51
+              ],
+              [
+                119,
+                90
+              ],
+              [
+                239,
+                51
+              ]
+            ]
+          },
+          "curves": {
+            "y": "smooth",
+            "turn": "smooth"
+          }
+        },
+        {
+          "kind": "pack_token",
+          "name": "Right chip",
+          "values": {
+            "y": 0.46,
+            "x": 1.76,
+            "fill": 0.47,
+            "scale": 0.36,
+            "z": -0.27,
+            "tilt": 17,
+            "turn": -100,
+            "spin": 60
+          },
+          "keys": {
+            "y": [
+              [
+                0,
+                -0.42
+              ],
+              [
+                119,
+                0.56
+              ],
+              [
+                239,
+                -0.42
+              ]
+            ],
+            "turn": [
+              [
+                0,
+                -51
+              ],
+              [
+                119,
+                -90
+              ],
+              [
+                239,
+                -51
+              ]
+            ]
+          },
+          "curves": {
+            "y": "smooth",
+            "turn": "smooth"
+          }
+        },
+        {
+          "kind": "directional",
+          "name": "Key light",
+          "values": {
+            "r": 1,
+            "g": 0.81176,
+            "b": 0.49412,
+            "rx": 37,
+            "ry": -34,
+            "intensity": 0.47
+          },
+          "folder": "Light"
+        },
+        {
+          "kind": "point",
+          "name": "Backlight",
+          "values": {
+            "r": 1,
+            "g": 0.16078,
+            "b": 0.29804,
+            "x": -0.6,
+            "y": 0.5,
+            "z": 0.22,
+            "intensity": 1.31,
+            "radius": 5
+          },
+          "folder": "Light"
+        },
+        {
+          "kind": "point",
+          "name": "Spot",
+          "values": {
+            "r": 1,
+            "g": 0.87843,
+            "b": 0.6,
+            "x": 0.89,
+            "y": 0.7,
+            "z": -1.23,
+            "intensity": 0.68,
+            "radius": 5
+          },
+          "folder": "Light"
+        }
+      ]
+    }
+  ]
+}

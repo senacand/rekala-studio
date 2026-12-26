@@ -1,0 +1,10 @@
+28bfabbf64a68813a56360bca056072af9ff71ef4090a4b8a8a085afcda3e4dd  https://archive.ubuntu.com/ubuntu/pool/universe/b/binutils-mingw-w64/binutils-mingw-w64-x86-64_2.41.90.20240122-1ubuntu1+11.4_amd64.deb
+52c3613f386e462ae71105d1a0b2a48d866ccb048ad253acff629c5a2291252d  https://archive.ubuntu.com/ubuntu/pool/universe/g/gcc-mingw-w64/g++-mingw-w64-x86-64-posix_13.2.0-6ubuntu1+26.1_amd64.deb
+a30c07e807e9874ea93909448c5d6d37f9569ebe60ad32de8e490aad198538a3  https://archive.ubuntu.com/ubuntu/pool/universe/g/gcc-mingw-w64/gcc-mingw-w64-base_13.2.0-6ubuntu1+26.1_amd64.deb
+0855fa1d4a618550faac3a3e4352aa3226833b28184ad3c3b496a68a22c4eda2  https://archive.ubuntu.com/ubuntu/pool/universe/g/gcc-mingw-w64/gcc-mingw-w64-x86-64-posix_13.2.0-6ubuntu1+26.1_amd64.deb
+aca6b438e0b55b11cedcf1170a1ee26e7979e34192e34f6e6389e560908a5bfc  https://archive.ubuntu.com/ubuntu/pool/universe/g/gcc-mingw-w64/gcc-mingw-w64-x86-64-posix-runtime_13.2.0-6ubuntu1+26.1_amd64.deb
+5a9ab497255cc51f97866c359fc5cc75a1be4890ad376e471ca45d76bbea4803  https://archive.ubuntu.com/ubuntu/pool/universe/m/meson/meson_1.3.2-1ubuntu1_all.deb
+4a42fd30fbc3838c58c929d8a4882682fc12408bb7a0e6cafa913c0f0a57c187  https://archive.ubuntu.com/ubuntu/pool/universe/m/mingw-w64/mingw-w64-common_11.0.1-3build1_all.deb
+018480a62907fcca19c6bf2975ae01f5c92c23dee8c3cf7a8355c10bf7d42c6f  https://archive.ubuntu.com/ubuntu/pool/universe/m/mingw-w64/mingw-w64-x86-64-dev_11.0.1-3build1_all.deb
+22eede0f2dd62343b0298182f62f7485704fe02f166395b02c92a8883377e0b3  https://archive.ubuntu.com/ubuntu/pool/universe/n/nasm/nasm_2.16.01-1build1_amd64.deb
+6a17f76a0f75586f1292f6c61a9b07fd0dec963baf6a102b17673f601c6b323a  https://archive.ubuntu.com/ubuntu/pool/universe/n/ninja-build/ninja-build_1.11.1-2_amd64.deb

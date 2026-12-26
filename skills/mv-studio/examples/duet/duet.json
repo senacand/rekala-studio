@@ -1,0 +1,35 @@
+{
+  "format": {"width": 1920, "height": 1080, "fps": 30},
+  "scenes": [
+    {"new": "film", "name": "Duet", "duration": 240, "layers": [
+      {"new": "pair", "kind": "scene", "source": "@wide", "start": 0, "duration": 120},
+      {"new": "solo", "kind": "scene", "source": "@detail", "start": 120, "duration": 120}
+    ]},
+    {"new": "wide", "name": "Wide", "duration": 120, "layers": [
+      {"new": "lens", "kind": "camera", "values": {"y": 2.76, "z": -4.8, "aimY": 0.94, "fov": 32}},
+      {"new": "left", "name": "Left", "kind": "set", "source": "@bounce", "values": {"x": -1.1}},
+      {"new": "right", "name": "Right", "kind": "set", "source": "@bounce", "values": {"x": 1.1, "phase": 30}},
+      {"new": "sun", "kind": "directional", "values": {"rx": 48, "ry": 34, "intensity": 1.1}},
+      {"new": "floor", "kind": "plane", "values": {"sizeX": 95, "sizeY": 95, "z": 28, "r": 0.14, "g": 0.22, "b": 0.37}}
+    ]},
+    {"new": "detail", "name": "Detail", "duration": 120, "layers": [
+      {"new": "lens", "kind": "camera", "values": {"y": 2.9, "z": -3.7, "aimY": 0.94, "fov": 34},
+       "keys": {"x": [[0, -1.5], [119, 1.5]]}},
+      {"new": "single", "kind": "set", "source": "@bounce"},
+      {"new": "sun", "kind": "directional", "values": {"rx": 48, "ry": 34, "intensity": 1.1}},
+      {"new": "floor", "kind": "plane", "values": {"sizeX": 95, "sizeY": 95, "z": 28, "r": 0.14, "g": 0.22, "b": 0.37}}
+    ]}
+  ],
+  "sets": [
+    {"new": "bounce", "name": "Bounce", "duration": 60, "layers": [
+      {"new": "ball", "name": "Ball", "kind": "sphere",
+       "values": {"scale": 0.78, "r": 1, "g": 0.35, "b": 0.16},
+       "keys": {"y": [[0, 0.58, [0.33, 0.67, 0.67, 1]], [30, 1.72, [0.33, 0, 0.67, 0.33]], [59, 0.58]]}},
+      {"new": "pad", "kind": "cylinder", "name": "Pad",
+       "values": {"y": 0.095, "sizeX": 1.5, "sizeY": 0.19, "sizeZ": 1.5, "r": 0.18, "g": 0.85, "b": 0.79}},
+      {"new": "lamp", "kind": "point", "name": "Pulse",
+       "values": {"y": 0.75, "z": -0.65, "radius": 2.4, "r": 1, "g": 0.73, "b": 0.45},
+       "keys": {"intensity": [[0, 1.5], [12, 0], [48, 0], [59, 1.5]]}}
+    ]}
+  ]
+}
