@@ -29,9 +29,27 @@ Choose **File → Open project** and select the project folder. To move a projec
 
 ## Connect an AI agent
 
-Open a project, choose **Connect MCP** and copy the local stdio configuration into your client. If you moved the app, refresh the configuration so the client can find the new installation. Give your agent the included [Rekala Studio skill](skills/rekala-studio/SKILL.md). It provides the command reference, editable project and Scene examples, and templates for GPU effects.
+Open a project and choose **Help → MCP settings**. Copy the connection details into your AI app so it can edit the open project. If you move Rekala Studio, update those settings.
 
-The tools act on the running editor. Use `get_context` to confirm the project path and the `wgpu` backend before editing.
+The [Rekala Studio skill](skills/rekala-studio/SKILL.md) teaches your agent to plan whole scenes, edit individual layers and review the results. Choose one way to install it.
+
+**Skills CLI**
+
+Run this in the folder where you work with your agent.
+
+```sh
+npx skills add senacand/rekala-studio
+```
+
+**Claude Code plugin**
+
+Run this in your terminal to add the Rekala marketplace and install its skill.
+
+```sh
+claude plugin install rekala-studio --marketplace senacand/rekala-studio
+```
+
+See [setup instructions](https://senacand.github.io/rekala-web/docs/assistant.html#install-the-rekala-studio-skill) for older Claude Code clients and manual installation. Before editing, ask your agent to run `get_context` and confirm the project path and the `wgpu` backend.
 
 A project may contain executable Python. Only enable scripts you trust. Approval applies to the open session. The worker has the current user’s permissions.
 

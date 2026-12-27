@@ -1,0 +1,28 @@
+{
+  "name": "rekala",
+  "owner": {
+    "name": "Sena Cahya"
+  },
+  "metadata": {
+    "description": "Tools for working with Rekala Studio in Claude Code."
+  },
+  "plugins": [
+    {
+      "name": "rekala-studio",
+      "source": "./skills/rekala-studio",
+      "description": "Create and edit videos in Rekala Studio. Plan scenes, animate 2D and 3D layers, and review frames and audio through the editor’s local MCP connection.",
+      "author": {
+        "name": "Sena Cahya"
+      },
+      "homepage": "https://senacand.github.io/rekala-web/docs/assistant.html",
+      "repository": "https://github.com/senacand/rekala-studio",
+      "license": "MPL-2.0",
+      "keywords": [
+        "video-editing",
+        "animation",
+        "3d",
+        "mcp"
+      ]
+    }
+  ]
+}

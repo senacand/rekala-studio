@@ -15,6 +15,19 @@ import zipfile
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import release
 from release import release_version as versions
+import skill_release
+
+
+class SkillDistributionTests(unittest.TestCase):
+    def test_claude_and_skills_cli_use_the_packaged_skill(self):
+        catalog = release.ROOT / ".claude-plugin" / "marketplace.json"
+        marketplace = json.loads(catalog.read_text(encoding="utf-8"))
+        self.assertEqual(marketplace["name"], "rekala")
+        skill = release.ROOT / "skills" / "rekala-studio"
+        self.assertEqual(skill, skill_release.SKILL)
+        self.assertIn(f"name: {skill.name}", (skill / "SKILL.md").read_text(encoding="utf-8").splitlines())
+        sources = [entry["source"] for entry in marketplace["plugins"] if entry["name"] == skill.name]
+        self.assertEqual(sources, ["./" + skill.relative_to(release.ROOT).as_posix()])
 
 
 class VersionTests(unittest.TestCase):
