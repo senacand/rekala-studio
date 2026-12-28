@@ -1,35 +1,34 @@
-# Windows builds and releases
+# Windows and Linux builds and releases
 
-Open [Build and release](https://github.com/senacand/rekala-studio/actions/workflows/windows.yml), choose **Run workflow** and select **master**. Choose a task and a version bump. Leave **Run ID** empty unless you are using a previous build.
+Use [Build and release](https://github.com/senacand/rekala-studio/actions/workflows/windows.yml) on **master**. Each build produces the Windows and Linux packages from one commit. Choose **Run workflow**, select a task and choose a version bump. Only `draft-existing` needs a run ID.
 
-| Task | Result |
+| Task | What happens |
 | --- | --- |
-| `build` | Download a tested installer, portable ZIP, FFmpeg source and checksums from the run summary. |
-| `build-and-draft` | Build the same files and attach them to an unpublished GitHub release. |
-| `draft-existing` | Attach the exact files from an earlier successful run. This skips compilation. |
-| `verify` | Test a complete Windows build, including an optional version bump. Leaves the branch, releases and download list unchanged. |
+| `build` | Upload two downloadable artifacts to the run. If you chose a bump, push it after both builds pass. |
+| `build-and-draft` | Build the same files and attach them to a single unpublished GitHub release. |
+| `draft-existing` | Create a draft with the exact Windows and Linux files from a previous successful run. Skip compilation. |
+| `verify` | Build and test both platforms, including any requested bump. Discard the candidate without uploading packages, pushing a bump or creating a release. |
 
-**The default is a build at the current version.** A build artifact is visible to people who can download artifacts from the repository. Use `verify` if you want to check packaging without sharing an installer.
+The default is `build` at the current version. To ship a new patch in one run, choose **build-and-draft** and **patch**. Review the draft on [Releases](https://github.com/senacand/rekala-studio/releases) before publishing. Creating a release manually on GitHub bypasses the package builds.
+
+## Release files
+
+| Actions artifact | Files attached to the draft |
+| --- | --- |
+| `Rekala-Studio-Windows-x64` | Setup installer, portable ZIP, Windows FFmpeg source ZIP and `SHA256SUMS.txt` |
+| `Rekala-Studio-Linux-x64` | AppImage, Flatpak, native Arch package for Arch Linux and Omarchy, and `SHA256SUMS-Linux.txt` |
+
+The two `build.json` files are receipts for Actions. They stay out of the draft. Each Linux package includes its matching editor and media source archives. The [Linux instructions](../tools/linux/README.md) cover installation, system requirements and package testing.
 
 ## Test a build before release
 
-1. Choose `build`. If the current version has already shipped, select the next bump now.
-2. Open the finished run. Download **Rekala-Studio-Windows-x64** and copy the numeric **run ID** from the summary. The ID is also the number after `/actions/runs/` in its URL.
-3. Test the app on a Windows desktop with a supported GPU. Check playback, an export, the MCP connection and an upgrade from the previous version. See [desktop checks](parity.md#verify-the-distributed-folder).
-4. Run the workflow again. Choose `draft-existing`, set **bump** to `none` and paste the **run ID**. Check the draft under [Releases](https://github.com/senacand/rekala-studio/releases). The draft targets the tested commit even if the branch has moved on.
-5. Review the release notes, licenses, source and checksums. Publish the draft in GitHub when you are ready.
+1. Choose `build`. If the current version has already shipped, choose the next bump now.
+2. Download both artifacts from the finished run. Copy its numeric ID from the URL after `/actions/runs/`.
+3. Test the [Windows installation and upgrade](parity.md#verify-the-distributed-folder) and [Linux packages](../tools/linux/README.md#check-the-finished-packages) on systems with supported graphics drivers. Check playback, export, opening a project and MCP.
+4. Choose `draft-existing`, set **bump** to `none` and enter that run ID. The draft targets the tested commit even if `master` has advanced.
+5. Review the release notes, all eight assets, licenses and both checksum files. Publish the draft when ready.
 
-Build artifacts are kept for up to 30 days. If a run has expired, build again and test the new files. Re-running a build replaces its artifact. Use the checked run’s current download when comparing checksums.
-
-## Website updates after publication
-
-Publish the release on GitHub with a stable `vMAJOR.MINOR.PATCH` tag and mark it **Latest**. The website refreshes automatically. An ordinary build, saved draft or prerelease leaves the public links unchanged.
-
-[Refresh website downloads](https://github.com/senacand/rekala-studio/actions/workflows/website.yml) hands the event to `master`. The first run starts the update. The second checks GitHub’s latest release and the public SHA-256 manifest, waiting briefly for new uploads. Only a verified change starts a separate job with the website deploy key. That job updates `site.json` on [rekala-web](https://github.com/senacand/rekala-web). The push triggers [the Pages build](https://github.com/senacand/rekala-web/actions/workflows/pages.yml), which checks the downloads again before deployment. Repeated notifications for the same version and manifest need no commit.
-
-If the release is public but the website settings did not update, check the release assets and run **Refresh website downloads** on `master` with the tag field empty. This also works for releases from tags that predate the workflow. If the website commit landed and the Pages build failed, rerun the Pages build in `rekala-web`.
-
-The `rekala-web-release` environment permits only the `master` branch. Its `REKALA_WEB_DEPLOY_KEY` secret holds a dedicated SSH private key. To rotate it, add the replacement public key to **rekala-web → Settings → Deploy keys** with write access. Replace the environment secret in this repository, verify the next website push and remove the former key. Keep personal credentials out of this workflow.
+Artifacts expire after 30 days. A rerun can replace the artifacts. If that happens, check the new downloads before promoting the run. Both artifacts must be present and agree on the version, source and run. An older Windows-only run cannot be promoted.
 
 ## Choose a version
 
@@ -42,24 +41,30 @@ The workflow reads the current version from [Cargo.toml](../Cargo.toml).
 | `minor` | Increase the minor number and reset the patch number to zero. |
 | `major` | Increase the major number and reset both other numbers to zero. |
 
-When you choose a bump, the builder prepares a local commit for the two Rust crates, lockfile, MCP bridge and Unity exporter. Version bumps leave the README and user manuals unchanged. It builds from that commit and embeds the matching source. After verification and artifact upload, a separate job reproduces the commit and compares its ID with the one tested. Only then can it push the bump to `master`. A `verify` run discards its candidate.
+The planning job computes a local candidate using the run creation time. Each builder recreates that commit and checks its ID before compiling. A bump updates both Rust crates, the lockfile, MCP bridge and Unity exporter. It leaves the README and user manuals unchanged.
 
-To check a version locally, run `python -I -B tools/release_version.py --preview patch` with Python 3.12. This only prints the version.
+After both builds pass, the final job compares their receipts and checksums and verifies the candidate again. Only this job can push a bump to `master` or create a draft. It never force-pushes or replaces an existing release.
+
+To preview a bump locally, use `python -I -B tools/release_version.py --preview patch` with Python 3.12.
 
 ## What the build checks
 
-- Ubuntu builds and caches the [pinned media kit](../tools/media/README.md). Windows checks both executable hashes and every file in the corresponding source archive.
-- Windows builds the editor and shader validator with the locked Rust dependencies. It checks the MCP bridge against the Rust tool registry, verifies the compiler and Python dependencies, and prepares the packages.
-- Setup extracts its payload in a temporary directory, checks the files against the portable ZIP and exercises runtime upgrade rollback. The workflow verifies source revisions and SHA-256 checksums. Automated checks do not replace testing the installed app on a GPU.
-- The manual workflow uses GitHub’s built-in token. Only the final job can write repository contents. It never force-pushes, replaces an existing release or publishes a draft.
+- Windows verifies its [pinned media kit](../tools/media/README.md), Python runtime, shader compiler, MCP contract, installer extraction and upgrade rollback.
+- Ubuntu builds the native Linux editor, AppImage and Flatpak. An isolated Arch container builds the generated `PKGBUILD` as an unprivileged user, installs it with pacman and checks the installed files.
+- The Linux job extracts all three packages, checks the editor source revision, media sources and build scripts, and compares the bundled runtimes and MCP bridges. It imports the Flatpak bundle into a temporary OSTree repository for inspection.
+- The AppImage runs on a virtual X11 display with software Vulkan. The test uses MCP to review frames, import audio, reject a stale edit, export a short MP4, save and reopen the project. Physical GPU performance and desktop integration still need testing on the target devices.
 
-## Website downloads
+## Website updates after publication
 
-The [website and documentation](https://senacand.github.io/rekala-web/) live in [senacand/rekala-web](https://github.com/senacand/rekala-web). Publish a stable GitHub Release in this repository when the tested build is ready. An Actions build or draft alone leaves the website unchanged.
+Publish the release on GitHub with a stable `vMAJOR.MINOR.PATCH` tag and mark it **Latest**. The website refreshes automatically. An ordinary build, saved draft or prerelease leaves the public links unchanged.
 
-Keep the versioned installer, portable ZIP, matching FFmpeg source ZIP and `SHA256SUMS.txt` from the same run together. The homepage and [installation page](https://senacand.github.io/rekala-web/docs/installation.html) read public release metadata on load. They update the links together when GitHub lists a newer stable release with all four assets. Visitors can download the installer without signing in.
+[Refresh website downloads](https://github.com/senacand/rekala-studio/actions/workflows/website.yml) hands the event to `master`. The first run starts the update. The second checks GitHub’s latest release and the public SHA-256 manifest, waiting briefly for new uploads. Only a verified change starts a separate job with the website deploy key. That job updates `site.json` on [rekala-web](https://github.com/senacand/rekala-web). The push triggers [the Pages build](https://github.com/senacand/rekala-web/actions/workflows/pages.yml), which checks the downloads again before deployment. Repeated notifications for the same version and manifest need no commit.
 
-After publishing, run [Check and publish the website](https://github.com/senacand/rekala-web/actions/workflows/pages.yml) on `master` to refresh the static links for visitors with JavaScript disabled or a rate-limited connection. The Pages build compares the public checksum file with GitHub’s SHA-256 digests before deployment. Check the [release contract](https://github.com/senacand/rekala-web/blob/master/src/release.js) before changing filenames.
+If the release is public but the website settings did not update, check the release assets and run **Refresh website downloads** on `master` with the tag field empty. This also works for releases from tags that predate the workflow. If the website commit landed and the Pages build failed, rerun the Pages build in `rekala-web`.
+
+The `rekala-web-release` environment permits only the `master` branch. Its `REKALA_WEB_DEPLOY_KEY` secret holds a dedicated SSH private key. To rotate it, add the replacement public key to **rekala-web → Settings → Deploy keys** with write access. Replace the environment secret in this repository, verify the next website push and remove the former key. Keep personal credentials out of this workflow.
+
+The website reads the Windows assets and validates `SHA256SUMS.txt`. Keep that manifest specific to Windows. Linux packages have their own manifest and are available from the same GitHub Release.
 
 ## Troubleshooting
 
@@ -67,9 +72,9 @@ After publishing, run [Check and publish the website](https://github.com/senacan
 | --- | --- |
 | Master advanced while building | Start a fresh build on the latest commit. Check the version first if another bump completed. |
 | Version or tag already exists | Review the existing tag or draft. Choose a new version for a new release. |
-| Artifact missing | Use the run ID of a successful `build` run. A `verify` run has no installer artifact. |
+| Artifact missing | Use the run ID of a successful `build` run. Both artifacts must be available. For a Windows-only run or an expired artifact, build again. |
 | Push denied | Check branch protection and repository Actions permissions. For a protected branch, submit version changes through your normal review process and build the merged commit with `none`. |
 | Media checksum mismatch | Check the [recipe](../tools/media/README.md) and the upstream files. Review any dependency changes before updating a pin. |
 | Draft creation failed after the commit was pushed | Check the branch and Releases page before retrying. Use `none` if the bump is already present. A failed run cannot be promoted. |
 
-See [local Windows packaging](../README.md#assemble-a-windows-build) for the equivalent developer commands.
+See [local Windows packaging](../README.md#assemble-a-windows-build) and [local Linux packaging](../tools/linux/README.md) for the equivalent developer commands.

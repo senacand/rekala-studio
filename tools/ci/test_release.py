@@ -145,5 +145,107 @@ class PromotionTests(unittest.TestCase):
                 release.verify_assets(folder, receipt)
 
 
+class CrossPlatformReleaseTests(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.windows = Path(temp.name) / "Windows"
+        self.linux = Path(temp.name) / "Linux"
+        self.receipt = dict(version="0.10.1", revision="b" * 40, base="a" * 40,
+                            bump="patch", epoch=1800000000, run="42")
+        for folder in (self.windows, self.linux):
+            folder.mkdir()
+            (folder / release.RECEIPT).write_text(json.dumps(self.receipt), encoding="utf-8")
+        for name in release.linux_packages(self.receipt["version"]):
+            (self.linux / name).write_bytes(name.encode())
+        lines = release.checksum_lines(self.linux, release.linux_packages(self.receipt["version"]))
+        (self.linux / release.LINUX_SUMS).write_text("\n".join(lines) + "\n", encoding="ascii")
+
+    def test_all_linux_files_are_required_and_checked(self):
+        files = release.verify_linux(self.linux, self.receipt)
+        self.assertEqual(len(files), 4)
+        self.assertNotIn(release.SUMS, [Path(f).name for f in files])
+        for file in files:
+            with self.subTest(asset=file):
+                path = Path(file)
+                original = path.read_bytes()
+                path.unlink()
+                with self.assertRaisesRegex(ValueError, "missing"):
+                    release.verify_linux(self.linux, self.receipt)
+                path.write_bytes(original + b"tampered")
+                with self.assertRaisesRegex(ValueError, "checksum"):
+                    release.verify_linux(self.linux, self.receipt)
+                path.write_bytes(original)
+        (self.linux / "unwanted.zip").touch()
+        with self.assertRaisesRegex(ValueError, "Unexpected"):
+            release.verify_linux(self.linux, self.receipt)
+
+    def test_promotion_requires_both_unexpired_artifacts(self):
+        both = "\n".join(release.ARTIFACTS)
+        with patch.object(release, "command", return_value=both) as query:
+            release.check_artifacts("example/editor", "42")
+            for invalid in ("", *release.ARTIFACTS, both + "\n" + both):
+                query.return_value = invalid
+                with self.assertRaisesRegex(ValueError, "both Windows and Linux"):
+                    release.check_artifacts("example/editor", "42")
+
+    def finish(self, task):
+        release.finalize(self.windows, self.linux, task, self.receipt["base"], "none"
+                         if task == "draft-existing" else "patch", "example/editor", "42")
+
+    def test_mixed_candidates_never_write(self):
+        with patch.object(release, "command") as command:
+            for field, value in (("revision", "e" * 40), ("version", "0.10.2"),
+                                 ("epoch", 1800000001), ("run", "7")):
+                mismatch = {**self.receipt, field: value}
+                (self.linux / release.RECEIPT).write_text(json.dumps(mismatch), encoding="utf-8")
+                for task in ("build", "build-and-draft", "draft-existing"):
+                    with self.assertRaisesRegex(ValueError, "different candidates"):
+                        self.finish(task)
+            command.assert_not_called()
+
+    def test_bad_linux_bytes_block_bump_and_draft(self):
+        next(self.linux.glob("*.flatpak")).write_bytes(b"changed")
+        with patch.object(release, "verify_assets", return_value=[]), patch.object(release, "command") as command:
+            for task in ("build", "build-and-draft", "draft-existing"):
+                with self.assertRaisesRegex(ValueError, "checksum"):
+                    self.finish(task)
+            command.assert_not_called()
+
+    def test_drafts_include_both_platforms_and_only_public_files(self):
+        windows = ["Setup.exe", "Portable.zip", "Media.zip", release.SUMS]
+        candidate = {key: value for key, value in self.receipt.items() if key != "run"}
+        sha = self.receipt["revision"]
+        base = self.receipt["base"]
+        for task in ("build-and-draft", "draft-existing"):
+            with (
+                self.subTest(task=task),
+                patch.dict(release.os.environ, {"GITHUB_SERVER_URL": "https://github.com"}),
+                patch.object(release, "git") as git,
+                patch.object(release, "verify_assets", return_value=windows),
+                patch.object(release, "prepare", return_value=candidate) as prepare,
+                patch.object(release, "record"),
+                patch.object(release, "check_draft"),
+                patch.object(release, "command", return_value="https://example.org/draft") as create,
+            ):
+                if task == "draft-existing":
+                    git.side_effect = ["", base, '[package]\nversion = "0.10.1"']
+                else:
+                    git.side_effect = [base + " refs/heads/master", ""]
+                self.finish(task)
+                if task == "draft-existing":
+                    prepare.assert_not_called()
+                else:
+                    git.assert_called_with("push", "origin", "HEAD:refs/heads/master")
+                create.assert_called_once()
+                args = create.call_args.args
+                self.assertEqual(args[:4], ("gh", "release", "create", "v0.10.1"))
+                self.assertIn("--draft", args)
+                self.assertEqual(args[args.index("--target") + 1], sha)
+                public = args[args.index("--notes") + 2:]
+                self.assertCountEqual(public, windows + release.verify_linux(self.linux, self.receipt))
+                self.assertEqual(len(public), 8)
+
+
 if __name__ == "__main__":
     unittest.main()

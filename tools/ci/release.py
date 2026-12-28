@@ -1,8 +1,9 @@
 # SPDX-License-Identifier: MPL-2.0
-"""Prepare a versioned checkout and promote only verified Windows artifacts."""
+"""Prepare a versioned checkout and promote matching Windows and Linux artifacts."""
 from __future__ import annotations
 
 import argparse
+from datetime import datetime
 import hashlib
 import io
 import json
@@ -11,7 +12,6 @@ from pathlib import Path
 import re
 import subprocess
 import sys
-import time
 import tomllib
 import zipfile
 
@@ -21,9 +21,12 @@ from media_kit import SOURCE as MEDIA_SOURCE
 import release_version
 
 WORKFLOW = ".github/workflows/windows.yml"
-BUILD = ROOT / "dist/Windows"
+WINDOWS = ROOT / "dist/Windows"
+LINUX = ROOT / "dist/Linux"
+ARTIFACTS = ("Rekala-Studio-Windows-x64", "Rekala-Studio-Linux-x64")
 RECEIPT = "build.json"
 SUMS = "SHA256SUMS.txt"
+LINUX_SUMS = "SHA256SUMS-Linux.txt"
 BRANCH = "master"
 
 
@@ -59,9 +62,17 @@ def plan_run(task, bump, previous, repo, run_id, sha):
     require(data["path"] == WORKFLOW and data["head_repository"]["full_name"] == repo
             and data["event"] == "workflow_dispatch" and data["head_branch"] == BRANCH
             and data["conclusion"] == "success" and data["status"] == "completed",
-            "Only a successful Windows build from this repository's master branch can be promoted.")
+            "Only a successful build from this repository's master branch can be promoted.")
     require(re.fullmatch("[0-9a-f]{40}", data["head_sha"]), "Invalid source revision.")
     return previous, data["head_sha"]
+
+
+def check_artifacts(repo, run):
+    names = command("gh", "api", "--paginate", f"repos/{repo}/actions/runs/{run}/artifacts?per_page=100",
+                    "--jq", ".artifacts[] | select(.expired == false) | .name").splitlines()
+    require(all(names.count(name) == 1 for name in ARTIFACTS),
+            "Choose a build run that still has both Windows and Linux artifacts. "
+            "For expired or Windows-only runs, start a new build.")
 
 
 def prepare(root, base, bump, epoch):
@@ -91,6 +102,41 @@ def digest(path):
         return hashlib.file_digest(stream, "sha256").hexdigest()
 
 
+def checksum_lines(folder, names):
+    return [f"{digest(folder / name)}  {name}" for name in sorted(names)]
+
+
+def check_files(folder, names, manifest):
+    """The write job only inspects fixed names and data, never executes a download."""
+    require({file.name for file in folder.iterdir()} == names | {manifest, RECEIPT},
+            f"Unexpected or missing release files in {folder.name}.")
+    require(all(file.is_file() and not file.is_symlink() and file.stat().st_size > 0
+                for file in folder.iterdir()), "Expected non-empty regular files in the artifact.")
+    sums = (folder / manifest).read_text("utf-8").splitlines()
+    require(sorted(sums) == sorted(checksum_lines(folder, names)),
+            "A release file differs from its build checksum.")
+    return [str(folder / name) for name in sorted(names | {manifest})]
+
+
+def verify_snapshot(editor, receipt):
+    require(editor.comment.decode("ascii") == receipt["revision"],
+            "The editor source snapshot belongs to another revision.")
+    manifest = editor.getinfo("rekala-studio/Cargo.toml")
+    require(manifest.file_size <= 1024**2, "Unexpected Cargo manifest size.")
+    source = tomllib.loads(editor.read(manifest).decode())
+    require(source["package"]["version"] == receipt["version"], "Source version does not match the build.")
+
+
+def linux_packages(version):
+    release_version.components(version)
+    stem = f"Rekala-Studio-{version}-x86_64"
+    return {f"{stem}.AppImage", f"{stem}.flatpak", f"rekala-studio-bin-{version}-1-x86_64.pkg.tar.zst"}
+
+
+def verify_linux(folder, receipt):
+    return check_files(folder, linux_packages(receipt["version"]), LINUX_SUMS)
+
+
 def verify_assets(folder, receipt):
     """Treat the downloaded artifact as data. Do not extract or execute its contents."""
     version = receipt["version"]
@@ -98,25 +144,16 @@ def verify_assets(folder, receipt):
     stem = f"Rekala-Studio-{version}-Windows-x64"
     preview = f"{stem}-Portable.zip"
     names = {f"{stem}-Setup.exe", preview, Path(MEDIA_SOURCE).name}
-    require({file.name for file in folder.iterdir()} == names | {SUMS, RECEIPT},
-            "Unexpected Windows release files.")
-    require(all(file.is_file() and not file.is_symlink() for file in folder.iterdir()),
-            "Expected regular files in the artifact.")
-    sums = (folder / SUMS).read_text("utf-8").splitlines()
-    require(sorted(sums) == sorted(f"{digest(folder / name)}  {name}" for name in names),
-            "A release file differs from its build checksum.")
+    assets = check_files(folder, names, SUMS)
     with zipfile.ZipFile(folder / preview) as package:
         src = package.getinfo("Rekala Studio/Source/Rekala-Studio-Source.zip")
         require(src.file_size <= 64 * 1024**2, "Unexpected editor source archive size.")
         with zipfile.ZipFile(io.BytesIO(package.read(src))) as editor:
-            require(editor.comment.decode("ascii") == receipt["revision"],
-                    "The editor source snapshot belongs to another revision.")
-            manifest = tomllib.loads(editor.read("rekala-studio/Cargo.toml").decode())
-            require(manifest["package"]["version"] == version, "Source version does not match the build.")
+            verify_snapshot(editor, receipt)
         with package.open(f"Rekala Studio/{MEDIA_SOURCE}") as media:
             require(hashlib.file_digest(media, "sha256").hexdigest() == digest(folder / Path(MEDIA_SOURCE).name),
                     "The standalone FFmpeg source differs from the bundled copy.")
-    return [str(folder / name) for name in sorted(names | {SUMS})]
+    return assets
 
 
 def check_draft(repo, tag):
@@ -127,13 +164,21 @@ def check_draft(repo, tag):
             f"{tag} already has a tag, draft or published release. Choose a new version.")
 
 
-def finalize(folder, task, base, bump, repo, build_id):
-    receipt = json.loads((folder / RECEIPT).read_text("utf-8"))
+def read_receipt(folder):
+    path = folder / RECEIPT
+    require(path.is_file() and not path.is_symlink() and path.stat().st_size <= 4096,
+            f"Missing or invalid build receipt in {folder.name}.")
+    return json.loads(path.read_text("utf-8"))
+
+
+def finalize(windows, linux, task, base, bump, repo, build_id):
+    receipt = read_receipt(windows)
+    require(read_receipt(linux) == receipt, "Windows and Linux were built from different candidates.")
     require(receipt["base"] == base and receipt["run"] == build_id,
             "The downloaded artifact belongs to a different run.")
     version, sha = receipt["version"], receipt["revision"]
     require(re.fullmatch("[0-9a-f]{40}", sha), "Invalid build revision.")
-    assets = verify_assets(folder, receipt)
+    assets = verify_assets(windows, receipt) + verify_linux(linux, receipt)
     tag = f"v{version}"
     draft = task in ("draft-existing", "build-and-draft")
     if task == "draft-existing":
@@ -157,11 +202,16 @@ def finalize(folder, task, base, bump, repo, build_id):
         record("bumped", version)
     if draft:
         notes = (
-            f"Windows x64 · [Source]({os.environ['GITHUB_SERVER_URL']}/{repo}/tree/{sha})\n\n"
-            "Download the **Setup.exe** installer or extract the **Portable.zip**. "
-            "Both include Python, FFmpeg and ffprobe.\n\n"
-            "The FFmpeg source archive includes the matching sources and build scripts. "
-            "Use SHA256SUMS.txt to verify the downloads."
+            f"[Source for this build]({os.environ['GITHUB_SERVER_URL']}/{repo}/tree/{sha})\n\n"
+            "**Windows x64** — Run the Setup.exe installer or extract the Portable.zip archive.\n\n"
+            "**Linux x86-64** — Choose one package.\n\n"
+            f"- AppImage — Run `chmod +x Rekala-Studio-{version}-x86_64.AppImage` and open the file.\n"
+            f"- Flatpak — Run `flatpak install --user --bundle Rekala-Studio-{version}-x86_64.flatpak`.\n"
+            f"- Arch Linux and Omarchy — Run `sudo pacman -U ./rekala-studio-bin-{version}-1-x86_64.pkg.tar.zst`.\n\n"
+            "All packages include Python, FFmpeg, ffprobe and their accompanying notices. "
+            "Each Linux package includes its matching FFmpeg sources and build scripts. "
+            "The standalone FFmpeg source ZIP is for Windows.\n\n"
+            "Verify Windows downloads with SHA256SUMS.txt and Linux downloads with SHA256SUMS-Linux.txt."
         )
         draft_url = command("gh", "release", "create", tag, "--repo", repo,
                             "--draft", "--target", sha, "--title", f"Rekala Studio {version}",
@@ -172,7 +222,7 @@ def finalize(folder, task, base, bump, repo, build_id):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("step", choices=["plan", "prepare", "verify", "finish"])
+    parser.add_argument("step", choices=["plan", "prepare", "verify", "verify-linux", "finish"])
     args = parser.parse_args()
     env = os.environ
     require(env["GITHUB_REF"] == f"refs/heads/{BRANCH}", "Run this workflow from master.")
@@ -181,24 +231,41 @@ def main():
                              env["GITHUB_REPOSITORY"], env["GITHUB_RUN_ID"], env["GITHUB_SHA"])
         record("build_id", run)
         record("base", base)
+        if env["TASK"] == "draft-existing":
+            check_artifacts(env["GITHUB_REPOSITORY"], run)
+        else:
+            # Share an immutable timestamp, including across retries of a single job.
+            created = command("gh", "api", f"repos/{env['GITHUB_REPOSITORY']}/actions/runs/{run}",
+                              "--jq", ".created_at")
+            epoch = int(datetime.fromisoformat(created).timestamp())
+            candidate = prepare(ROOT, base, env["BUMP"], epoch)
+            record("epoch", epoch)
+            record("revision", candidate["revision"])
     elif args.step == "prepare":
-        receipt = prepare(ROOT, env["GITHUB_SHA"], env["BUMP"], int(time.time()))
+        receipt = prepare(ROOT, env["GITHUB_SHA"], env["BUMP"], int(env["BUILD_EPOCH"]))
+        require(receipt["revision"] == env["CANDIDATE_SHA"], "Build commit differs from the plan.")
         receipt["run"] = env["GITHUB_RUN_ID"]
         work = ROOT / "work"
         work.mkdir(exist_ok=True)
         (work / RECEIPT).write_text(json.dumps(receipt, indent=2) + "\n", encoding="utf-8")
         record("version", receipt["version"])
         record("revision", receipt["revision"])
-    elif args.step == "verify":
-        receipt = json.loads((ROOT / "work" / RECEIPT).read_text("utf-8"))
+    elif args.step in ("verify", "verify-linux"):
+        receipt = read_receipt(ROOT / "work")
         require(not git("status", "--porcelain") and git("rev-parse", "HEAD") == receipt["revision"],
                 "The source checkout changed during the build.")
-        (BUILD / RECEIPT).write_text(json.dumps(receipt, indent=2) + "\n", encoding="utf-8")
-        verify_assets(BUILD, receipt)
+        folder = LINUX if args.step == "verify-linux" else WINDOWS
+        (folder / RECEIPT).write_text(json.dumps(receipt, indent=2) + "\n", encoding="utf-8")
+        if folder == LINUX:
+            lines = checksum_lines(folder, linux_packages(receipt["version"]))
+            (folder / LINUX_SUMS).write_text("\n".join(lines) + "\n", encoding="ascii")
+            verify_linux(folder, receipt)
+        else:
+            verify_assets(folder, receipt)
         print("Verified release files, source revision and matching media source.")
     elif args.step == "finish":
         require(env["TASK"] in ("build", "build-and-draft", "draft-existing"), "Verification never writes.")
-        finalize(BUILD, env["TASK"], env["BASE_SHA"], env["BUMP"],
+        finalize(WINDOWS, LINUX, env["TASK"], env["BASE_SHA"], env["BUMP"],
                  env["GITHUB_REPOSITORY"], env["BUILD_ID"])
 
 

@@ -1,6 +1,6 @@
 # Developing Rekala Studio
 
-This workspace builds **Rekala Studio**, the standalone Windows video editor. The internal Cargo package is `rekala-studio`. Use **Rekala Studio** for the app, docs, installer and default install folder. The editor toolbar uses the compact **Rekala** wordmark. Read the current version from [Cargo.toml](Cargo.toml). The older Unity editor is a reference for behavior and visual comparisons. The optional Unity SDK exports assets.
+This workspace builds **Rekala Studio**, a standalone video editor. The [release workflow](docs/releases.md) builds Windows x64 and [Linux x86-64](tools/linux/README.md) together, including AppImage, Flatpak and the Arch package for Omarchy. The internal Cargo package is `rekala-studio`. Use **Rekala Studio** for the app, docs, installer and default install folder. The editor toolbar uses the compact **Rekala** wordmark. Read the current version from [Cargo.toml](Cargo.toml). The older Unity editor is a reference for behavior and visual comparisons. The optional Unity SDK exports assets.
 
 ## Start here
 

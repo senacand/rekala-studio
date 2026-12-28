@@ -1,12 +1,12 @@
 # SPDX-License-Identifier: MPL-2.0
 name: Build and release
-run-name: Windows x64 · ${{ inputs.task }} · ${{ inputs.bump == 'none' && 'current version' || inputs.bump }}
+run-name: Windows + Linux x64 · ${{ inputs.task }} · ${{ inputs.bump == 'none' && 'current version' || inputs.bump }}
 
 on:
   workflow_dispatch:
     inputs:
       task:
-        description: Build a Windows package, prepare a draft release, or test without uploading
+        description: Build Windows and Linux packages, prepare a draft, or test without uploading
         type: choice
         required: true
         default: build
@@ -48,20 +48,23 @@ jobs:
     outputs:
       base: ${{ steps.input.outputs.base }}
       build_id: ${{ steps.input.outputs.build_id }}
+      epoch: ${{ steps.input.outputs.epoch }}
+      revision: ${{ steps.input.outputs.revision }}
       media_key: ${{ steps.media.outputs.key }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Test version changes and artifact validation
+        run: |
+          python3 -I -B tools/release_version.py --preview "$BUMP"
+          python3 -I -B tools/ci/test_release.py
+          python3 -IB tools/linux/test_packaging.py
       - id: input
         env:
           GH_TOKEN: ${{ github.token }}
           PREVIOUS: ${{ inputs.previous }}
         run: python3 -I -B tools/ci/release.py plan
-      - name: Test version changes and artifact validation
-        run: |
-          python3 -I -B tools/release_version.py --preview "$BUMP"
-          python3 -I -B tools/ci/test_release.py
       - id: media
         run: echo 'key=windows-media-v1-${{ hashFiles('tools/media/**', 'tools/media_kit.py', 'tools/ci/media.sh') }}' >> "$GITHUB_OUTPUT"
 
@@ -99,6 +102,8 @@ jobs:
     runs-on: windows-2025
     timeout-minutes: 75
     env:
+      BUILD_EPOCH: ${{ needs.plan.outputs.epoch }}
+      CANDIDATE_SHA: ${{ needs.plan.outputs.revision }}
       RUSTUP_TOOLCHAIN: 1.100.1-x86_64-pc-windows-msvc
       CARGO_TERM_COLOR: always
       CARGO_INCREMENTAL: '0'
@@ -178,13 +183,105 @@ jobs:
             echo '~~~'
           } >> "$GITHUB_STEP_SUMMARY"
 
+  linux:
+    name: Build and verify AppImage, Flatpak and Arch Linux
+    if: inputs.task != 'draft-existing'
+    needs: plan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 100
+    env:
+      BUILD_EPOCH: ${{ needs.plan.outputs.epoch }}
+      CANDIDATE_SHA: ${{ needs.plan.outputs.revision }}
+      RUSTUP_TOOLCHAIN: 1.100.1-x86_64-unknown-linux-gnu
+      CARGO_INCREMENTAL: '0'
+      CARGO_TERM_COLOR: always
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Prepare the candidate commit locally
+        id: source
+        run: python3 -IB tools/ci/release.py prepare
+      - name: Install packaging and virtual display tools
+        run: |
+          sudo apt-get -o Acquire::Retries=3 update -qq
+          sudo apt-get -o Acquire::Retries=3 install -y --no-install-recommends \
+            build-essential pkg-config libasound2-dev libdrm-dev libva-dev \
+            libxkbcommon-x11-0 libxcb-xkb1 libvulkan1 mesa-vulkan-drivers \
+            libxrandr2 libxcursor1 libxi6 xvfb xauth libarchive-tools \
+            patchelf flatpak ostree desktop-file-utils appstream squashfs-tools \
+            ca-certificates curl git gnupg python3 xz-utils cmake ninja-build meson nasm
+          rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal
+      - name: Reuse verified Linux packaging downloads
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .tools/linux-ci/downloads
+          key: linux-inputs-v1-${{ hashFiles('tools/linux/inputs.json') }}
+      - name: Look for the native Linux media kit
+        id: kit
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            .tools/linux-ci/media
+            .tools/linux-ci/sources
+          key: linux-media-v1-${{ hashFiles('tools/linux/build-media.sh', 'tools/media/ffmpeg/sources.sha256', 'tools/media/ffmpeg/fetch.py') }}
+      - name: Build native FFmpeg and ffprobe from the pinned archives
+        if: steps.kit.outputs.cache-hit != 'true'
+        run: |
+          export PATH=/usr/bin:/bin
+          python3 -IB tools/media/ffmpeg/fetch.py .tools/linux-ci/sources
+          bash tools/linux/build-media.sh .tools/linux-ci/sources .tools/linux-ci/media
+      - name: Cache the native tools with their sources
+        if: steps.kit.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            .tools/linux-ci/media
+            .tools/linux-ci/sources
+          key: ${{ steps.kit.outputs.cache-primary-key }}
+      - name: Build all Linux formats and verify the packages, MCP and export
+        run: |
+          bash tools/ci/linux.sh
+          python3 -IB tools/ci/release.py verify-linux
+      - name: Upload the tested Linux files
+        if: inputs.task != 'verify'
+        id: artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: Rekala-Studio-Linux-x64
+          path: dist/Linux/
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 30
+          overwrite: true
+      - name: Show Linux build details
+        env:
+          VERSION: ${{ steps.source.outputs.version }}
+          REVISION: ${{ steps.source.outputs.revision }}
+          ARCHIVE: ${{ steps.artifact.outputs.artifact-url }}
+        run: |
+          {
+            echo "## Rekala Studio $VERSION for Linux x86-64"
+            echo "Source commit \`$REVISION\`"
+            echo
+            if [[ -n "$ARCHIVE" ]]; then
+              echo "[Download AppImage, Flatpak and Arch packages]($ARCHIVE)"
+            else
+              echo "Verification only. No build uploaded or version pushed."
+            fi
+            echo
+            echo '~~~'
+            cat dist/Linux/SHA256SUMS-Linux.txt
+            echo '~~~'
+          } >> "$GITHUB_STEP_SUMMARY"
+
   finish:
     name: Commit the tested bump or create a draft
-    needs: [plan, windows]
+    needs: [plan, windows, linux]
     if: >-
       ${{ !cancelled() && github.ref == 'refs/heads/master' && needs.plan.result == 'success' &&
-        ((inputs.task == 'draft-existing' && needs.windows.result == 'skipped') ||
-         (needs.windows.result == 'success' && inputs.task != 'verify' &&
+        ((inputs.task == 'draft-existing' && needs.windows.result == 'skipped' && needs.linux.result == 'skipped') ||
+         (needs.windows.result == 'success' && needs.linux.result == 'success' && inputs.task != 'verify' &&
           (inputs.task == 'build-and-draft' || inputs.bump != 'none'))) }}
     permissions:
       contents: write
@@ -203,6 +300,13 @@ jobs:
           run-id: ${{ needs.plan.outputs.build_id }}
           digest-mismatch: error
           path: dist/Windows
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: Rekala-Studio-Linux-x64
+          github-token: ${{ github.token }}
+          run-id: ${{ needs.plan.outputs.build_id }}
+          digest-mismatch: error
+          path: dist/Linux
       - name: Verify provenance and finish
         id: release
         env:

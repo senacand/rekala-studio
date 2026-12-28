@@ -36,6 +36,10 @@ Only the debug app accepts exercise and capture switches. Inspect `passed.txt`, 
 
 For a drag, move, menu, material or clip change use the corresponding [desktop exercise](../docs/parity.md#reproduce-the-desktop-checks). Put scoped environment overrides back afterward. Verify hover before press, behavior while held and the result after release. For performance, record the project complexity, hardware, backend, measurement endpoints and median or percentile. Preview texture latency excludes display latency.
 
+## Linux packages
+
+Follow [the Linux build and package checks](../tools/linux/README.md). Use fresh build and project directories. Check the real AppImage and installed Flatpak on an isolated profile. For Omarchy, build the generated PKGBUILD on Arch as a regular user, install it in a disposable system, check the desktop entry and open a `.rekala` project from the file manager. Test the local MCP launcher, visual and audio reviews, saving, reopening and export in each format. Verify the actual render adapter and video encoder separately. Software Vulkan can validate output without measuring native GPU performance. Use `verify` for hosted tests. Keep unsigned test packages local unless distribution was requested.
+
 ## Shared checks
 
 ```powershell
@@ -51,7 +55,7 @@ Run the [GPU checks](../docs/parity.md#verify-gpu-rendering) on DirectX 12 and V
 
 ## Delivering a build
 
-For hosted builds, see [Windows builds and releases](../docs/releases.md). Use the manual `verify` task to test without uploading a package. Never push a version bump, create a tag or draft a release without an explicit request. Keep [the version fields](../tools/release_version.py) and [workflow tests](../tools/ci/test_release.py) in sync with any release changes.
+For hosted builds, see [Windows and Linux builds and releases](../docs/releases.md). Use the manual `verify` task to test without uploading a package. Never push a version bump, create a tag or draft a release without an explicit request. Keep [the version fields](../tools/release_version.py) and [workflow tests](../tools/ci/test_release.py) in sync with any release changes.
 
 1. Follow the [build instructions](../README.md#build-from-this-checkout) and use new staging directories. Inspect the actual version, dependency pins, runtime and third-party notices. Never make an installer depend on a developer's PATH, local Python, game editor, personal project or identity.
 2. Build an optimized executable and validator before bundling. Use the paired FFmpeg and FFprobe binaries and corresponding source and build scripts. Preserve the portable runtime, templates, offline help, skill and SDK. Keep the product's installer name, upgrade identity and default `Rekala Studio` directory. The runtime builder and installer share [the retired module list](../tools/setup/RetiredPython.txt). Review it when updating Python packages. Take hashes from verified, archived releases. Mark files that were never shipped with a dash. Test a clean payload and a disposable copy of the previous release. Check rollback, a locked file, a modified file and a repeat upgrade. Never delete user content to pass an upgrade check.

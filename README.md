@@ -4,13 +4,13 @@ A standalone video editor with a 2D canvas, a 3D workspace and a shared timeline
 
 [Website](https://senacand.github.io/rekala-web/) · [Documentation](https://senacand.github.io/rekala-web/docs/) · [Download for Windows](https://github.com/senacand/rekala-studio/releases/latest)
 
-[Build from source](#build-from-this-checkout) · [Windows builds and releases](docs/releases.md) · [Media tools](tools/media/README.md) · [Developer documentation](docs/architecture.md) · [Release notes](https://github.com/senacand/rekala-studio/releases) · [License](#license)
+[Build from source](#build-from-this-checkout) · [Windows and Linux builds and releases](docs/releases.md) · [Media tools](tools/media/README.md) · [Developer documentation](docs/architecture.md) · [Release notes](https://github.com/senacand/rekala-studio/releases) · [License](#license)
 
 ![Rekala Studio with the REWIND title selected on the 2D canvas, the Effects gallery on the left, text controls on the right and animation keyframes below](docs/images/rekala-studio-editor.png)
 
 ## Run the app
 
-1. Open an installed or extracted Windows build. For a source checkout, start with the [build instructions](#build-from-this-checkout).
+1. Open Rekala Studio. For a source checkout, start with the [build instructions](#build-from-this-checkout).
 2. Run **Rekala Studio.exe**. Choose **New project** for an empty timeline or **Open project** for an existing project folder.
 3. The offline manual is in `Guide/index.html`. The optional Unity exporter is in `SDK`.
 
@@ -72,6 +72,10 @@ For UI work, start with the [design system](docs/design-system.md). Run the live
 ```
 
 ## Build from this checkout
+
+For **Linux x86-64**, the [release workflow](docs/releases.md) builds an AppImage, a Flatpak and a native Arch package for Omarchy. See [Linux installation and testing](tools/linux/README.md). All three include the Python runtime, MCP adapter, FFmpeg and FFprobe.
+
+### Windows
 
 Use **Windows x64**, PowerShell 7, Git, [Rust](https://rustup.rs/) 1.95 or newer with the MSVC toolchain, Visual Studio C++ Build Tools and a Windows SDK. The desktop needs a Direct3D 12 or Vulkan driver. The build helper uses Cargo on your `PATH` unless you have a local Rust toolchain under `.tools`.
 
@@ -171,4 +175,4 @@ Keep project operations in the shared editing code so UI and MCP edits follow th
 
 ## License
 
-Copyright © 2026 Sena Cahya. Rekala Studio’s own source is licensed under the [Mozilla Public License 2.0](LICENSE). See [licensing and third-party notices](NOTICE.md) for exceptions. The independent FFmpeg and ffprobe programs in the Windows package have their own [GPL terms and corresponding source](tools/media/README.md#distribution).
+Copyright © 2026 Sena Cahya. Rekala Studio’s own source is licensed under the [Mozilla Public License 2.0](LICENSE). See [licensing and third-party notices](NOTICE.md) for exceptions. The independent FFmpeg and ffprobe programs have their own [GPL terms and corresponding source](tools/media/README.md#distribution). Linux packages include their matching [media sources and build recipe](tools/linux/README.md#how-the-package-fits-together).
