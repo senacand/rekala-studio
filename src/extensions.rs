@@ -31,11 +31,7 @@ fn resources() -> Result<(PathBuf, PathBuf)> {
     };
     #[cfg(not(debug_assertions))]
     let tools = runtime.join("Tools/Render");
-    let interpreter = runtime.join(if cfg!(windows) {
-        "python.exe"
-    } else {
-        "bin/python3"
-    });
+    let interpreter = crate::runtime::python(&runtime);
     ensure!(
         interpreter.is_file() && tools.is_dir(),
         "Install the optional Python runtime beside Rekala Studio"

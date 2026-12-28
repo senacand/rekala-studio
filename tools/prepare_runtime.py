@@ -82,7 +82,7 @@ def stage_core(target, archive):
     write(target, "python312._pth", "".join(s + "\r\n" for s in SEARCH).encode("ascii"))
 
 
-def stage_wheel(site, archive, project, version):
+def stage_wheel(site, archive, project, version, *, libraries=()):
     metadata = f"{project}-{version}.dist-info"
     record = metadata + "/RECORD"
     with zipfile.ZipFile(archive) as wheel:
@@ -91,11 +91,12 @@ def stage_wheel(site, archive, project, version):
             path = PurePosixPath(entry.filename)
             if entry.is_dir() or entry.filename == record:
                 continue
-            require(path.parts[0] in (*WHEELS[project], metadata), f"Review new wheel path {path}")
+            require(path.parts[0] in (*WHEELS[project], *libraries, metadata), f"Review new wheel path {path}")
             require(path.suffix not in {".pth", ".bat", ".exe", ".cmd", ".ps1", ".pyc"}
                     and path.name not in {"sitecustomize.py", "usercustomize.py"},
                     f"Unexpected Python startup or installer file {path}")
-            if entry.filename in OMIT or {"tests", "test"}.intersection(path.parts):
+            if (entry.filename in OMIT or entry.filename.startswith("PIL/_imagingmath.")
+                    or {"tests", "test"}.intersection(path.parts)):
                 continue
             write(site, entry.filename, wheel.read(entry))
             installed.add(entry.filename)
@@ -124,10 +125,13 @@ def prepare(inputs, target):
 def verify(target):
     target = target.resolve(strict=True)
     pins = json.loads(INPUTS.read_text(encoding="utf-8"))
-    require(Path(sys.executable).resolve() == target / "python.exe", "Use the packaged interpreter")
+    windows = sys.platform == "win32"
+    executable = "python.exe" if windows else "bin/python3"
+    search = SEARCH if windows else ("lib/python3.12", "lib/python3.12/lib-dynload", "lib/python3.12/site-packages")
+    require(Path(sys.executable).resolve() == target / executable, "Use the packaged interpreter")
     require(sys.flags.isolated and sys.flags.no_site and sys.flags.ignore_environment and sys.flags.safe_path,
             "The interpreter must ignore user settings")
-    require([Path(p).resolve() for p in sys.path] == [target / p for p in SEARCH], "Unexpected Python path")
+    require([Path(p).resolve() for p in sys.path] == [target / p for p in search], "Unexpected Python path")
     require(sys.version.split()[0] == pins["cpython"]["version"], "Check the Python security patch")
     from importlib import metadata, util
     import ctypes, sqlite3, ssl, zlib, numpy, ufbx
@@ -141,7 +145,7 @@ def verify(target):
             "Review optional runtime components")
     require(features.check("jpg") and features.check("webp") and callable(ufbx.load_file), "Check media modules")
     require(numpy.allclose(numpy.linalg.solve(numpy.eye(2), [2, 3]), [2, 3]), "Check NumPy libraries")
-    print("Isolated Windows Python", sys.version.split()[0], "with", ", ".join(WHEELS))
+    print("Isolated Python", sys.platform, sys.version.split()[0], "with", ", ".join(WHEELS))
 
 
 if __name__ == "__main__":

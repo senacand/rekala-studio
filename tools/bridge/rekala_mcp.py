@@ -496,6 +496,12 @@ def mailbox_path(project):
             ordinary = "\\\\" + ordinary[len(device) + 4:]
         else:
             ordinary = ordinary.removeprefix(device)
+    elif (sys.platform == "linux" and Path("/.flatpak-info").is_file()
+          and os.environ.get("FLATPAK_ID") == "app.rekala.Studio"):
+        profile = Path(os.environ.get("XDG_DATA_HOME", ""))
+        if not profile.is_absolute():
+            raise LinkError("Cannot find this app's local data directory.")
+        base = profile.resolve(strict=True) / ".rekala-studio-mcp"
     else:
         base = Path.home().resolve(strict=True) / ".rekala-studio-mcp"
     if base.is_relative_to(project) or project.is_relative_to(base):

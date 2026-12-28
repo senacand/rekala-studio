@@ -104,6 +104,14 @@ The [preview scheduler](../src/desktop/preview/schedule.rs) prioritizes the play
 
 For a difference between the preview and the exported picture, check the selected source, time mapping and framing first. Then follow the shared [renderer](../src/render/mod.rs). The [3D pass](../src/render/world.rs) separates camera setup, object collection, materials and GPU submission. [Export](../src/export.rs) and [encoding](../src/encode.rs) have separate responsibilities. Changing a codec cannot fix a missing object in the preview.
 
+### Native graphics backends
+
+The [Linux packaging notes](../tools/linux/README.md) cover the runtime layout, system libraries and verification. The platform entry point owns process paths. The renderer receives a wgpu device and queue without needing to know how the app was installed.
+
+The [desktop](../src/desktop/startup.rs) and [offscreen renderer](../src/gpu/headless.rs) use [the same adapter settings](../src/gpu/backend.rs). wgpu selects among its primary backends compiled for the target. With the current features those are Vulkan and DirectX 12 on Windows, Vulkan on Linux and Metal on macOS. A backend still needs a working driver. The window also needs an adapter that can present to its surface.
+
+Use `WGPU_BACKEND` to narrow selection during testing and `WGPU_POWER_PREF` to change the power preference. Both entry points default to high performance. Keep platform selection here, shader workarounds in the GPU module and render passes in WGSL. FFmpeg handles hardware decoding and encoding separately. A working Vulkan or Metal render alone says nothing about which codecs the machine can accelerate.
+
 ### Change a GPU pass
 
 The [desktop](../src/desktop/preview.rs) uses the window's device and a submission callback that coordinates with window resizing. [Headless jobs](../src/gpu/headless.rs) share a device and queue in the process. Acquire a handle at startup and keep frame targets, caches and command encoders local to the job. A device loss invalidates the shared handle for the next acquisition. Never destroy a device borrowed by another job.

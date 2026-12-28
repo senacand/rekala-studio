@@ -5,7 +5,7 @@
 use std::path::Path;
 use wgpu::{Dx12Compiler, InstanceDescriptor};
 
-pub fn configure_windows(instance: &mut InstanceDescriptor) {
+pub(super) fn configure_windows(instance: &mut InstanceDescriptor) {
     let exe = std::env::current_exe().ok();
     let dxc = exe
         .as_deref()

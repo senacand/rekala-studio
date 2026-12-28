@@ -15,7 +15,13 @@ pub(super) fn directory(project: &Path) -> Result<PathBuf> {
     #[cfg(windows)]
     let base = dirs.data_local_dir().join("Rekala Studio MCP");
     #[cfg(not(windows))]
-    let base = dirs.home_dir().join(".rekala-studio-mcp");
+    let base = if crate::runtime::in_flatpak() {
+        // Flatpak creates --persist folders itself and can give them mode
+        // 0755. Create our own 0700 directory under the per-app XDG root.
+        dirs.data_dir().join(".rekala-studio-mcp")
+    } else {
+        dirs.home_dir().join(".rekala-studio-mcp")
+    };
     prepare(&base, project)
 }
 

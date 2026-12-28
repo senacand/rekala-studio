@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
+mod launcher;
 use super::*;
+use launcher::Launcher;
 use rekala_studio::{
     link::Link,
     mcp::{EditorView, Session, ViewChange},
@@ -361,9 +363,9 @@ impl App {
             ("JSON", "Copy MCP config", "mcpServers  /  local stdio"),
             ("JSON", "Copy VS Code config", "servers  /  mcp.json"),
             ("JSON", "Copy one server", "command and arguments"),
-            ("Field", "Copy command", "Bundled Python executable"),
+            ("Field", "Copy command", "Local MCP launcher"),
             ("Field", "Copy arguments", "JSON array for stdio"),
-            ("CLI", "Copy Codex command", "PowerShell registration"),
+            ("CLI", "Copy Codex command", "Register in your terminal"),
             ("Folder", "Copy project path", "Project directory"),
         ];
         let mut rows = Vec::new();
@@ -425,19 +427,14 @@ impl App {
             }
             LinkAction::Skill => actions::open_folder(&resources::folder("Skills/rekala-studio"), None)?,
             LinkAction::Copy(format) => {
-                let py = resources::folder("Runtime").join(if cfg!(windows) {
-                    "python.exe"
-                } else {
-                    "bin/python3"
-                });
+                let py = rekala_studio::runtime::python(&resources::folder("Runtime"));
                 let bridge = resources::folder("Runtime/Tools/bridge").join("rekala_mcp.py");
                 ensure!(
                     format == Format::Project || py.is_file() && bridge.is_file(),
                     "The local Python runtime or MCP adapter is missing. Reinstall Rekala Studio to restore it."
                 );
                 let cli = Config {
-                    python: pretty_path(&py),
-                    bridge: pretty_path(&bridge),
+                    launcher: Launcher::installed(pretty_path(&py), pretty_path(&bridge)),
                     root: pretty_path(&self.e.root),
                     id: self.e.project.id.clone(),
                 };
@@ -482,14 +479,14 @@ impl Format {
             Self::Entry => "Single server",
             Self::Command => "Command",
             Self::Arguments => "Arguments",
-            Self::Codex => "Codex · PowerShell",
+            Self::Codex if cfg!(windows) => "Codex · PowerShell",
+            Self::Codex => "Codex · Terminal",
             Self::Project => "Project path",
         }
     }
 }
 struct Config {
-    python: String,
-    bridge: String,
+    launcher: Launcher,
     root: String,
     id: String,
 }
@@ -503,8 +500,9 @@ impl Config {
                 format!("{:x}", Sha256::digest(self.root.as_bytes()))
             });
         let name = format!("rekala-{}", id.chars().take(8).collect::<String>());
-        let args = ["-I", "-B", &self.bridge, "--project", &self.root];
-        let mut entry = json!({"command":self.python,"args":args});
+        let mut args = self.launcher.prefix.clone();
+        args.extend(["--project".to_string(), self.root.clone()]);
+        let mut entry = json!({"command":self.launcher.command,"args":args});
         let value = match format {
             Format::Config => json!({"mcpServers":{(name):entry}}),
             Format::VsCode => {
@@ -513,13 +511,12 @@ impl Config {
             }
             Format::Entry => entry,
             Format::Arguments => return Ok(serde_json::to_string(&args)?),
-            Format::Command => return Ok(self.python.clone()),
+            Format::Command => return Ok(self.launcher.command.clone()),
             Format::Project => return Ok(self.root.clone()),
             Format::Codex => {
-                let quote = |s: &str| format!("'{}'", s.replace('\'', "''"));
-                let command = std::iter::once(self.python.as_str())
-                    .chain(args)
-                    .map(quote)
+                let command = std::iter::once(self.launcher.command.as_str())
+                    .chain(args.iter().map(String::as_str))
+                    .map(launcher::quote)
                     .collect::<Vec<_>>()
                     .join(" ");
                 return Ok(format!("codex mcp add {name} -- {command}"));
@@ -535,8 +532,10 @@ mod tests {
     #[test]
     fn client_formats_share_one_isolated_command() -> Result<()> {
         let c = Config {
-            python: "C:/Rekala Studio/Runtime/python.exe".into(),
-            bridge: "C:/Rekala Studio/Runtime/Tools/bridge/rekala_mcp.py".into(),
+            launcher: Launcher::direct(
+                "C:/Rekala Studio/Runtime/python.exe".into(),
+                "C:/Rekala Studio/Runtime/Tools/bridge/rekala_mcp.py".into(),
+            ),
             root: "C:/Data/Lia's video/動画".into(),
             id: "1234abcd-2334-4a33-8a33-123456789012".into(),
         };
@@ -552,7 +551,12 @@ mod tests {
         );
         assert_eq!(entry["args"][0], "-I");
         assert_eq!(entry["args"][4], c.render(Format::Project)?);
-        assert!(c.render(Format::Codex)?.ends_with("'C:/Data/Lia''s video/動画'"));
+        let expected = if cfg!(windows) {
+            "'C:/Data/Lia''s video/動画'"
+        } else {
+            r"'C:/Data/Lia'\''s video/動画'"
+        };
+        assert!(c.render(Format::Codex)?.ends_with(expected));
         Ok(())
     }
 }

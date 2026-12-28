@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>app.rekala.Studio</id>
+  <name>Rekala Studio</name>
+  <summary>Edit video and animate 2D and 3D scenes</summary>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>MPL-2.0</project_license>
+  <description>
+    <p>Rekala Studio combines video editing, motion graphics and 3D animation.
+    Cut clips to a soundtrack, animate text and set up camera moves on one timeline.</p>
+    <p>You can work by hand or connect an assistant to a local project through MCP.
+    Changes stay editable in the project.</p>
+  </description>
+  <launchable type="desktop-id">app.rekala.Studio.desktop</launchable>
+  <url type="homepage">https://www.rekala.app/</url>
+  <url type="bugtracker">https://github.com/senacand/rekala-studio/issues</url>
+  <url type="vcs-browser">https://github.com/senacand/rekala-studio</url>
+  <provides><binary>rekala-studio</binary></provides>
+</component>

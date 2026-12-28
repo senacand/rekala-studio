@@ -26,7 +26,10 @@ pub(super) struct Prefs {
 }
 impl Default for Prefs {
     fn default() -> Self {
+        // Flatpak grants one predictable project folder even when the
+        // system localizes Documents. Other locations use the file portal.
         let docs = directories::UserDirs::new()
+            .filter(|_| !rekala_studio::runtime::in_flatpak())
             .and_then(|d| d.document_dir().map(Path::to_path_buf))
             .or_else(|| directories::BaseDirs::new().map(|d| d.home_dir().to_owned()))
             .unwrap_or_default();

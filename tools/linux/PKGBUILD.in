@@ -1,0 +1,75 @@
+# SPDX-License-Identifier: MPL-2.0
+# Generated against one local AppImage. Run makepkg as an ordinary user.
+pkgname=rekala-studio-bin
+pkgver=@VERSION@
+pkgrel=1
+pkgdesc='Edit video and animate 2D and 3D scenes'
+arch=('x86_64')
+url='https://www.rekala.app/'
+license=('MPL-2.0' 'GPL-3.0-or-later' 'LicenseRef-bundled-dependencies')
+provides=("rekala-studio=$pkgver")
+conflicts=('rekala-studio')
+depends=('alsa-lib' 'coreutils' 'fontconfig' 'glibc>=2.39' 'libdrm' 'libgcc' 'libstdc++'
+         'libva' 'libx11' 'libxcb' 'libxcursor' 'libxi' 'libxkbcommon'
+         'libxkbcommon-x11' 'libxrandr' 'ncurses' 'shared-mime-info' 'vulkan-icd-loader'
+         'vulkan-driver' 'wayland' 'xdg-desktop-portal' 'xdg-utils' 'zlib')
+optdepends=('xdg-desktop-portal-gtk: file chooser for Hyprland if your portal lacks one'
+            'pipewire-alsa: route ALSA playback through PipeWire')
+makedepends=('patchelf' 'desktop-file-utils')
+options=('!strip' '!debug')
+_image="Rekala-Studio-$pkgver-x86_64.AppImage"
+source=("$_image")
+noextract=("$_image")
+sha256sums=('@SHA256@')
+
+prepare() {
+    # The verified image contains the same editor and private runtime as the
+    # other Linux packages. Extract once, without a FUSE mount or a wrapper.
+    install -m755 "$_image" unpack
+    ./unpack --appimage-extract usr > /dev/null
+    cd squashfs-root/usr
+    # Use Arch's drivers and system libraries instead of Ubuntu compatibility copies.
+    for bin in rekala-studio ffmpeg ffprobe; do
+        patchelf --remove-rpath "lib/rekala-studio/$bin"
+    done
+    desktop-file-edit --set-key=Exec --set-value='rekala-studio %f' \
+        --add-mime-type=application/x-rekala-project share/applications/app.rekala.Studio.desktop
+}
+
+check() {
+    cd squashfs-root/usr
+    desktop-file-validate share/applications/app.rekala.Studio.desktop
+    test "$(bin/rekala-studio --version)" = "Rekala Studio $pkgver"
+    lib/rekala-studio/Runtime/bin/python3 -IB -c 'import PIL.Image, numpy, ufbx'
+    lib/rekala-studio/ffmpeg -v error -version > /dev/null
+    lib/rekala-studio/ffprobe -v error -version > /dev/null
+}
+
+package() {
+    cd squashfs-root/usr
+    local item home="$pkgdir/usr/lib/rekala-studio"
+    install -d "$home" "$pkgdir/usr/share/licenses/$pkgname" "$pkgdir/usr/share/mime/packages"
+    cp -r bin share "$pkgdir/usr/"
+    mv "$pkgdir/usr/share/metainfo/app.rekala.Studio."{appdata,metainfo}.xml
+    for item in lib/rekala-studio/*; do
+        case "$item" in
+            */va|*/x11) continue ;;
+        esac
+        cp -r "$item" "$home/"
+    done
+    # The AppImage extractor restricts temporary directories to their owner.
+    chmod -R u+rwX,go+rX "$pkgdir/usr"
+    for item in LICENSE NOTICE.md ThirdParty; do
+        ln -s "../../../lib/rekala-studio/$item" "$pkgdir/usr/share/licenses/$pkgname/$item"
+    done
+    cat > "$pkgdir/usr/share/mime/packages/app.rekala.Studio.xml" <<'XML'
+<?xml version="1.0" encoding="UTF-8"?>
+<mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">
+  <mime-type type="application/x-rekala-project">
+    <comment>Rekala Studio project</comment>
+    <icon name="app.rekala.Studio"/>
+    <glob pattern="*.rekala"/>
+  </mime-type>
+</mime-info>
+XML
+}

@@ -193,7 +193,7 @@ mod tests {
     fn stdio_matches_app() -> Result<()> {
         let root = Path::new(env!("CARGO_MANIFEST_DIR"));
         let runtime = std::env::var_os("REKALA_STUDIO_TEST_PYTHON")
-            .unwrap_or_else(|| root.join("Runtime/python.exe").into_os_string());
+            .unwrap_or_else(|| crate::runtime::python(&root.join("Runtime")).into_os_string());
         let check = Command::new(runtime)
             .current_dir(root)
             .args([

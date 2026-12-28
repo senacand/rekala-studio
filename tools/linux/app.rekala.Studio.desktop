@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Rekala Studio
+GenericName=Video Editor
+Comment=Edit video and animate 2D and 3D scenes
+Exec=rekala-studio
+Icon=app.rekala.Studio
+Categories=AudioVideo;Video;AudioVideoEditing;
+Keywords=Video;Animation;Timeline;Editing;3D;
+Terminal=false
+StartupNotify=true
+StartupWMClass=app.rekala.Studio

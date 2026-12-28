@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: MPL-2.0
 //! All views render on the same device. Readback is explicit and used for delivery and tests only.
+mod backend;
 #[cfg(windows)]
 mod compiler;
 mod headless;
 mod loops;
 mod program;
 use anyhow::{Context, Result};
-#[cfg(windows)]
-pub use compiler::configure_windows;
+pub use backend::NativeOptions;
 pub(crate) use program::{checked, compute_pipeline, shader};
 use wgpu::*;
 pub const DISPLAY: TextureFormat = TextureFormat::Rgba8Unorm;

@@ -2,16 +2,14 @@
 //! A single native device for concurrent offscreen jobs. Creating several
 //! devices at startup can race in the Vulkan stack. The desktop uses the
 //! window's device instead, with its surface-aware submission callback.
-use super::Gpu;
-use anyhow::Result;
+use super::{Gpu, NativeOptions};
+use anyhow::{Context, Result};
 use parking_lot::Mutex;
 use std::sync::{
     Arc, OnceLock,
     atomic::{AtomicBool, Ordering},
 };
-use wgpu::{
-    Backends, DeviceDescriptor, Instance, InstanceDescriptor, PowerPreference, RequestAdapterOptions,
-};
+use wgpu::{DeviceDescriptor, Instance, RequestAdapterOptions};
 
 struct Shared {
     gpu: Gpu,
@@ -34,18 +32,16 @@ pub(super) fn acquire() -> Result<Gpu> {
 
 fn connect() -> Result<Shared> {
     static INSTANCE: OnceLock<Instance> = OnceLock::new();
-    let instance = INSTANCE.get_or_init(|| {
-        let mut desc = InstanceDescriptor::new_without_display_handle();
-        desc.backends = Backends::from_env().unwrap_or(Backends::PRIMARY);
-        #[cfg(windows)]
-        super::configure_windows(&mut desc);
-        Instance::new(desc)
-    });
+    let options = NativeOptions::from_env()?;
+    let backends = options.instance.backends;
+    let instance = INSTANCE.get_or_init(|| Instance::new(options.instance));
     let adapter = pollster::block_on(instance.request_adapter(&RequestAdapterOptions {
-        power_preference: PowerPreference::HighPerformance,
+        power_preference: options.power_preference,
         ..Default::default()
-    }))?;
-    let (device, queue) = pollster::block_on(adapter.request_device(&DeviceDescriptor::default()))?;
+    }))
+    .with_context(|| format!("Could not find an offscreen adapter for {backends:?}"))?;
+    let (device, queue) = pollster::block_on(adapter.request_device(&DeviceDescriptor::default()))
+        .context("Could not open the offscreen graphics device")?;
     let lost = Arc::new(AtomicBool::new(false));
     let flag = Arc::clone(&lost);
     device.set_device_lost_callback(move |_, _| flag.store(true, Ordering::Release));

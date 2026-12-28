@@ -71,7 +71,7 @@ impl Compiler {
         let binary = std::env::current_exe()?;
         let base = binary.parent().context("Unknown installation folder")?;
         let folder = base.join("Runtime/Tools/Looks");
-        let python = tool(&base.join("Runtime"), "python");
+        let python = crate::runtime::python(&base.join("Runtime"));
         let c = Self {
             python,
             dxc: tool(&folder, "dxc"),
@@ -85,7 +85,7 @@ impl Compiler {
         {
             let dev = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
             let tools = Self {
-                python: tool(&dev.join("Runtime"), "python"),
+                python: crate::runtime::python(&dev.join("Runtime")),
                 dxc: std::env::var_os("DXC")
                     .map(PathBuf::from)
                     .filter(|p| p.is_absolute())

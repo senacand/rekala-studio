@@ -220,13 +220,8 @@ impl Options {
     }
     pub(super) fn advanced(&mut self) {
         let mut rows = vec![];
-        for (name, id) in [
-            ("Automatic", "Auto"),
-            ("CPU", "CPU"),
-            ("NVIDIA", "NVIDIA"),
-            ("AMD", "AMD"),
-            ("Intel", "Intel"),
-        ] {
+        for &id in export::ENCODERS {
+            let name = if id == "Auto" { "Automatic" } else { id };
             rows.push(Choice::new(
                 name,
                 "Encoder",

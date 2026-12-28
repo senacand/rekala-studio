@@ -200,8 +200,7 @@ impl Playback {
                 }
             }
             PlaybackField::Encoder => {
-                let choices = ["Auto", "NVIDIA", "AMD", "Intel", "CPU"];
-                for (encoder, cell) in segments(r, &choices, 7., |_| 1.) {
+                for (encoder, cell) in segments(r, rekala_studio::export::ENCODERS, 7., |_| 1.) {
                     if kit
                         .button(
                             ui,

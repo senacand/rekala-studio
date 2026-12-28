@@ -3,7 +3,7 @@
 //! or preview volume enters delivery. Only a successfully finalized file can replace a target.
 mod destination;
 mod encoder;
-pub use encoder::choose_encoder;
+pub use encoder::{ENCODERS, choose_encoder};
 pub(crate) mod permissions;
 mod worker;
 use crate::{

@@ -61,9 +61,14 @@ impl Launch {
         if let Some(name) = &self.scene {
             let id = e
                 .project
-                .sources
-                .iter()
-                .find(|s| s.id == *name || s.name == *name)
+                .source(name)
+                .or_else(|| {
+                    e.project
+                        .sources
+                        .iter()
+                        .find(|s| s.name == *name)
+                        .map(AsRef::as_ref)
+                })
                 .map(|s| s.id.clone())
                 .context("Requested Scene was not found")?;
             e.open_source(&id, None)?;
@@ -219,11 +224,13 @@ impl App {
         Ok(())
     }
 }
-fn configure_graphics(_graphics: &mut eframe::egui_wgpu::WgpuConfiguration) {
-    #[cfg(windows)]
-    if let eframe::egui_wgpu::WgpuSetup::CreateNew(setup) = &mut _graphics.wgpu_setup {
-        rekala_studio::gpu::configure_windows(&mut setup.instance_descriptor);
+fn configure_graphics(graphics: &mut eframe::egui_wgpu::WgpuConfiguration) -> Result<()> {
+    if let eframe::egui_wgpu::WgpuSetup::CreateNew(setup) = &mut graphics.wgpu_setup {
+        let options = rekala_studio::gpu::NativeOptions::from_env()?;
+        setup.instance_descriptor = options.instance;
+        setup.power_preference = options.power_preference;
     }
+    Ok(())
 }
 
 pub fn start(launch: Launch) -> Result<()> {
@@ -237,7 +244,11 @@ pub fn start(launch: Launch) -> Result<()> {
         .with_visible(!launch.test_session)
         .with_title("Rekala Studio")
         .with_icon(icon)
-        .with_app_id("Rekala Studio")
+        .with_app_id(if cfg!(target_os = "linux") {
+            rekala_studio::runtime::LINUX_APP_ID
+        } else {
+            "Rekala Studio"
+        })
         .with_inner_size([
             if launch.width > 0 {
                 launch.width as f32
@@ -252,7 +263,7 @@ pub fn start(launch: Launch) -> Result<()> {
         ])
         .with_min_inner_size([980., 620.]);
     let mut graphics = eframe::egui_wgpu::WgpuConfiguration::default();
-    configure_graphics(&mut graphics);
+    configure_graphics(&mut graphics)?;
     let options = eframe::NativeOptions {
         wgpu_options: graphics,
         viewport,

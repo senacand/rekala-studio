@@ -56,9 +56,9 @@ def folder(source, target, *, skip=(), suffixes=None):
         copy(path, target / relative)
 
 
-def rust_notices(home):
+def crate_notices(home, platform):
     cargo = subprocess.check_output(['cargo', 'metadata', '--format-version=1', '--locked', '--offline',
-                                     '--filter-platform', 'x86_64-pc-windows-msvc', '--features', 'shader-tools'], cwd=ROOT)
+                                     '--filter-platform', platform, '--features', 'shader-tools'], cwd=ROOT)
     metadata = json.loads(cargo)
     # Both workspace crates use Rekala Studio's license. Still
     # collect notices for every external dependency, including local patches.
@@ -87,11 +87,18 @@ def rust_notices(home):
             copy(source/'LICENSE', target/'BSL-1.0.txt')
         if p['name']=='windows-sys':
             copy(source/'license-apache-2.0', target/'Apache-2.0.txt')
+        if p['name']=='cfg-if' and platform=='x86_64-unknown-linux-gnu':
+            copy(source/'LICENSE-APACHE', target/'Apache-2.0.txt')
         require(licenses or 'Apache-2.0' in license_id or license_id=='BSL-1.0',
                 f'Review the third-party notices for {label}')
     (target/'Crates.txt').write_text('\n'.join(index)+'\n', encoding='utf-8')
-    for name in ('BSL-1.0.txt','Apache-2.0.txt'):
-        require((target/name).is_file(), f'Missing {name}')
+    require((target/'Apache-2.0.txt').is_file(), 'Missing Apache-2.0.txt')
+    if any('BSL-1.0' in (p['license'] or '') for p in packages):
+        require((target/'BSL-1.0.txt').is_file(), 'Missing BSL-1.0.txt')
+
+
+def rust_notices(home):
+    crate_notices(home, 'x86_64-pc-windows-msvc')
     folder(ROOT/'licenses',home/'ThirdParty')
     copy(ROOT/'tools/runtime_inputs.json',home/'ThirdParty/Python-inputs.json')
     copy(ROOT/'assets/PlusJakartaSans-OFL.txt',home/'ThirdParty/PlusJakartaSans-OFL.txt')
@@ -198,7 +205,7 @@ RUNTIME_SCRIPTS = (
 )
 
 
-def stage_tools(home):
+def stage_tools(home, *, legacy_bridge=True):
     source = ROOT / 'tools'
     target = home / 'Runtime/Tools'
     for name in RUNTIME_SCRIPTS:
@@ -207,8 +214,18 @@ def stage_tools(home):
         copy(path, target / name)
     # Keep previously registered stdio commands working after an in-place
     # upgrade. Both filenames ship the same checked adapter, never a stale copy.
-    copy(source / 'bridge/rekala_mcp.py', target / 'bridge/mvstudio_mcp.py')
+    if legacy_bridge:
+        copy(source / 'bridge/rekala_mcp.py', target / 'bridge/mvstudio_mcp.py')
     copy(source / 'import_looks.py', target / 'Looks/import_looks.py')
+
+
+def editor_resources(home, unity_package=None):
+    folder(ROOT/'assets/gallery',home/'assets/gallery',suffixes={'.jpg','.png'})
+    folder(ROOT/'skills/rekala-studio',home/'Skills/rekala-studio')
+    folder(ROOT/'docs/guide',home/'Guide')
+    for name in ['Rekala-Studio.png','Rekala-Studio-on-dark.png','PlusJakartaSans.ttf']:
+        copy(ROOT/'assets'/name,home/'Guide'/name)
+    stage_sdk(home,unity_package)
 
 
 def stage(home, kit, unity_package=None):
@@ -227,12 +244,7 @@ def stage(home, kit, unity_package=None):
         copy(ROOT/'.tools/dxc/bin/x64'/name,shader/name)
     for name in ['vcruntime140.dll','vcruntime140_1.dll']:
         copy(home/'Runtime'/name,home/name)
-    folder(ROOT/'assets/gallery',home/'assets/gallery',suffixes={'.jpg','.png'})
-    folder(ROOT/'skills/rekala-studio',home/'Skills/rekala-studio')
-    folder(ROOT/'docs/guide',home/'Guide')
-    for name in ['Rekala-Studio.png','Rekala-Studio-on-dark.png','PlusJakartaSans.ttf']:
-        copy(ROOT/'assets'/name,home/'Guide'/name)
-    stage_sdk(home,unity_package)
+    editor_resources(home, unity_package)
     install_media(kit, home)
     rust_notices(home)
     stage_source(home)
