@@ -51,7 +51,7 @@ To preview a bump locally, use `python -I -B tools/release_version.py --preview 
 
 - Windows verifies its [pinned media kit](../tools/media/README.md), Python runtime, shader compiler, MCP contract, installer extraction and upgrade rollback.
 - Ubuntu builds the native Linux editor, AppImage and Flatpak. An isolated Arch container builds the generated `PKGBUILD` as an unprivileged user, installs it with pacman and checks the installed files.
-- The Linux job extracts all three packages, checks the editor source revision, media sources and build scripts, and compares the bundled runtimes and MCP bridges. It imports the Flatpak bundle into a temporary OSTree repository for inspection.
+- The Linux job installs the Flatpak in a temporary user profile and verifies the installed files with OSTree. It skips the desktop runtime download. All three packages are checked for matching source revisions, FFmpeg sources, build scripts, Python runtimes and MCP bridges.
 - The AppImage runs on a virtual X11 display with software Vulkan. The test uses MCP to review frames, import audio, reject a stale edit, export a short MP4, save and reopen the project. Physical GPU performance and desktop integration still need testing on the target devices.
 
 ## Website updates after publication
