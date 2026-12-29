@@ -122,10 +122,24 @@ impl Updates {
         self.active.as_ref().map(|a| a.step)
     }
 
-    fn poll(&mut self, mode: Mode) -> Option<Prepared> {
+    fn poll(&mut self, ctx: &egui::Context, mode: Mode) -> Option<Prepared> {
         let done = self.active.as_ref()?.job.poll()?;
         let task = self.active.take()?;
-        if task.cancelled {
+        self.finish(ctx, mode, task.step, task.cancelled, done)
+    }
+
+    fn finish(
+        &mut self,
+        ctx: &egui::Context,
+        mode: Mode,
+        step: Step,
+        cancelled: bool,
+        done: Result<Outcome>,
+    ) -> Option<Prepared> {
+        // Polling happens after the toolbar and dialog are drawn so a last-moment
+        // cancel wins. Paint the result once before the idle timer takes over.
+        ctx.request_repaint();
+        if cancelled {
             return None;
         }
         match done {
@@ -149,7 +163,7 @@ impl Updates {
             }
             Ok(Outcome::Prepared(file)) => return Some(file),
             Err(error) => {
-                if task.step == Step::Preparing {
+                if step == Step::Preparing {
                     self.ready = false;
                 }
                 self.retry(error.to_string());
@@ -237,7 +251,7 @@ impl App {
         {
             self.updates.cancel();
         }
-        if let Some(file) = self.updates.poll(self.prefs.updates) {
+        if let Some(file) = self.updates.poll(ctx, self.prefs.updates) {
             // A bridge edit, new export or dialog can appear during hashing.
             if reviewing && self.update_blocker().is_none() {
                 match file.launch() {
@@ -274,6 +288,35 @@ mod tests {
         assert_eq!(mode, Mode::Manual);
         mode.choose(false, Mode::Notify);
         assert_eq!(mode, Mode::Notify);
+    }
+
+    #[test]
+    fn completed_download_refreshes_an_idle_window() -> Result<()> {
+        let ctx = egui::Context::default();
+        let mut updates = Updates::new(true);
+        updates.next = Instant::now() + DAY;
+        // Drain egui's startup frames. No input will wake up this window.
+        for _ in 0..3 {
+            ctx.run_ui(Default::default(), |_| {}).textures_delta.clear();
+        }
+        let mut frame = ctx.run_ui(Default::default(), |ui| {
+            updates.finish(
+                ui.ctx(),
+                Mode::Download,
+                Step::Downloading,
+                false,
+                Ok(Outcome::Downloaded),
+            );
+            updates.schedule(ui.ctx(), Mode::Download, || true);
+        });
+        frame.textures_delta.clear();
+        let root = frame
+            .viewport_output
+            .get(&egui::ViewportId::ROOT)
+            .context("Missing window")?;
+        assert!(updates.ready);
+        assert!(root.repaint_delay.is_zero(), "The toolbar still says Downloading");
+        Ok(())
     }
 
     #[test]
