@@ -49,6 +49,9 @@ impl App {
         }
         self.checkpoint(&ctx);
         self.notice(&ctx, bounds, notice_region);
+        // Process restart consent after all pointer, keyboard and modal input.
+        #[cfg(windows)]
+        self.poll_updates(&ctx);
         if self.quit {
             ctx.send_viewport_cmd(egui::ViewportCommand::Close);
         }

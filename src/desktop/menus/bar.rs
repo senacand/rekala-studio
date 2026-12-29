@@ -235,6 +235,8 @@ impl App {
             }
             xp -= width + 6.;
         }
+        #[cfg(windows)]
+        self.update_badge(ui, x, &mut xp, y);
         let project = self.e.is_open();
         if project {
             let width = (xp - x)

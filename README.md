@@ -2,7 +2,7 @@
 
 A standalone video editor with a 2D canvas, a 3D workspace and a shared timeline. The editor and renderer run in Rust. The desktop UI uses egui, and wgpu renders both the live view and exported frames.
 
-[Website](https://senacand.github.io/rekala-web/) · [Documentation](https://senacand.github.io/rekala-web/docs/) · [Download for Windows](https://github.com/senacand/rekala-studio/releases/latest)
+[Website](https://www.rekala.app/) · [Documentation](https://www.rekala.app/docs/) · [Download for Windows](https://www.rekala.app/docs/installation.html)
 
 [Build from source](#build-from-this-checkout) · [Windows and Linux builds and releases](docs/releases.md) · [Media tools](tools/media/README.md) · [Developer documentation](docs/architecture.md) · [Release notes](https://github.com/senacand/rekala-studio/releases) · [License](#license)
 
@@ -13,6 +13,8 @@ A standalone video editor with a 2D canvas, a 3D workspace and a shared timeline
 1. Open Rekala Studio. For a source checkout, start with the [build instructions](#build-from-this-checkout).
 2. Run **Rekala Studio.exe**. Choose **New project** for an empty timeline or **Open project** for an existing project folder.
 3. The offline manual is in `Guide/index.html`. The optional Unity exporter is in `SDK`.
+
+On Windows, choose **Help → Check for updates** or change the daily check in **File → Preferences → App updates**. The installed app verifies the signed release information and downloads updates in the background. Choose **Restart and update** when your work is saved. Portable copies offer a ZIP download. If your copy has no update command, [install a newer build](https://www.rekala.app/docs/installation.html) first.
 
 ## Project files
 

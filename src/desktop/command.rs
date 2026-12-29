@@ -150,6 +150,8 @@ pub(super) enum Action {
     SceneRange,
     GoToRange(bool),
     Quality,
+    #[cfg(windows)]
+    Updates,
     About,
     Prefs,
     MediaSettings,
@@ -221,6 +223,10 @@ pub(super) enum Action {
 impl Action {
     pub(super) fn without_project(&self) -> bool {
         use Action::*;
+        #[cfg(windows)]
+        if matches!(self, Updates) {
+            return true;
+        }
         matches!(
             self,
             New | Open

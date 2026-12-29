@@ -68,6 +68,7 @@ Name: "{group}\FFmpeg source and licenses"; Filename: "{app}\ThirdParty\FFmpeg"
 Name: "{userdesktop}\Rekala Studio"; Filename: "{app}\Rekala Studio.exe"; WorkingDir: "{app}"; Tasks: desktopicon
 
 [Run]
+Filename: "{app}\Rekala Studio.exe"; WorkingDir: "{app}"; Flags: nowait skipifnotsilent; Check: IsEditorUpdate
 Filename: "{app}\Rekala Studio.exe"; WorkingDir: "{app}"; Description: "Launch Rekala Studio"; Flags: nowait postinstall skipifsilent unchecked
 
 [Code]
@@ -134,6 +135,26 @@ begin
   Log('Rekala Studio verified runtime preflight ' + IntToStr(GetArrayLength(Retired)));
 end;
 
+procedure VerifyEditorUpdate(const ExePath: String);
+var
+  Held: TFileStream;
+  FileVersion: String;
+begin
+  if not NewerBuild('0.9.9', '0.10.0') or NewerBuild('1.2.3', '1.2.3') or
+      NewerBuild('1.3.0', '1.2.9') or NewerBuild('invalid', '1.0.0') then
+    RaiseException('Windows version comparison failed.');
+  if not GetVersionNumbersString(ExePath, FileVersion) or
+      (FileVersion <> '{#StudioVersion}.0') then RaiseException('Incorrect Windows product version.');
+  Held := TFileStream.Create(ExePath, fmOpenRead or fmShareDenyWrite);
+  try
+    if EditorClosed(ExePath) then RaiseException('Setup ignored a running editor.');
+  finally
+    Held.Free;
+  end;
+  if not EditorClosed(ExePath) then RaiseException('Setup did not detect a closed editor.');
+  Log('Rekala Studio verified update versions and file locks');
+end;
+
 // A check uses the same compressed payload as the actual installer. It exits
 // before Setup can change the destination, create shortcuts or register it.
 procedure VerifyPayload;
@@ -160,6 +181,7 @@ begin
       RaiseException('Package file mismatch for ' + Relative);
   end;
   VerifyRuntimeCheck(Root);
+  VerifyEditorUpdate(Root + 'Rekala Studio.exe');
   Log('Rekala Studio verified payload ' + IntToStr(Count) + ' {#ManifestDigest}');
 end;
 

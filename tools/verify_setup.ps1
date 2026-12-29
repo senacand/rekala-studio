@@ -64,6 +64,11 @@ if (!(Select-String -LiteralPath $check -SimpleMatch $transaction)) {
 if (!(Select-String -LiteralPath $check -SimpleMatch 'Rekala Studio verified both installation names')) {
     throw "Setup did not verify both the previous and current executable names. Read $check"
 }
+$updates = 'Rekala Studio verified update versions and file locks'
+if (!(Select-String -LiteralPath $check -SimpleMatch $updates)) {
+    throw "Setup did not verify version checks and Windows file locks. Read $check"
+}
+Write-Output $updates
 Write-Output $transaction
 Write-Output $preflight
 Write-Output $pass

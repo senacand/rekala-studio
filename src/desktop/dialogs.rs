@@ -94,6 +94,8 @@ pub(super) enum Dialog {
     Duration(String),
     Preferences(settings::Settings),
     Media(settings::Playback),
+    #[cfg(windows)]
+    Updates,
     About(bool),
     ErrorDetails(String, bool),
     Shortcuts(sheet::List<()>),
@@ -169,6 +171,8 @@ impl Dialog {
             Duration(_) => "Duration",
             Preferences(_) => "Preferences",
             Media(_) => "Media settings",
+            #[cfg(windows)]
+            Updates => "App updates",
             About(_) => "About Rekala Studio",
             ErrorDetails(..) => "Last error",
             Shortcuts(_) => "Keyboard shortcuts",

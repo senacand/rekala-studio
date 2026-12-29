@@ -169,6 +169,8 @@ impl App {
             user_export: String::new(),
             shot: None,
             prefs,
+            #[cfg(windows)]
+            updates: updates::Updates::new(!isolated && !launch.mcp && !cfg!(debug_assertions)),
             fields,
             tracks,
             tracking: Default::default(),

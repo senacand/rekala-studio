@@ -118,6 +118,17 @@ pub(super) fn workspace(q: &mut VecDeque<Step>) {
         Shot("about"),
         simple(egui::Key::Escape),
         Wait,
+    ]);
+    #[cfg(windows)]
+    q.extend([
+        Run("update panel", check),
+        Wait,
+        Shot("updates"),
+        simple(egui::Key::Escape),
+        Wait,
+        Run("dialog clean", check),
+    ]);
+    q.extend([
         Run("dialog MCP", check),
         Wait,
         Shot("mcp"),
@@ -194,6 +205,9 @@ pub(super) fn check(_qa: &mut Exercise, app: &mut App, test: &'static str) -> Re
         "dialog Export" => app.dispatch(Action::Export)?,
         "dialog Format" => app.dispatch(Action::Settings)?,
         "dialog About" => app.dispatch(Action::About)?,
+        // Layout exercises are isolated. Do not request an online update.
+        #[cfg(windows)]
+        "update panel" => app.dialogs.push(Dialog::Updates),
         "dialog Keys" => app.dispatch(Action::Help)?,
         "dialog clean" => ensure!(
             app.dialogs.is_empty() && !app.e.dirty(),

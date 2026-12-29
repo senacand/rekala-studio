@@ -11,6 +11,7 @@ var
   UpgradeFolder: String;
 
 const
+  Registration = 'Software\Microsoft\Windows\CurrentVersion\Uninstall\{A587F94A-1580-458C-9B14-FC7E29BA8B8D}_is1';
   SiteDir = 'Runtime\Lib\site-packages\';
 
 procedure LoadRetirements;
@@ -175,9 +176,66 @@ begin
   end;
 end;
 
+// A background update uses the *same* per-user installer as a manual
+// upgrade. Never retarget it or close another editor to make it succeed.
+function IsEditorUpdate: Boolean;
+begin
+  Result := WizardSilent and (ExpandConstant('{param:REKALAUPDATE|}') <> '');
+end;
+
+function NewerBuild(const OldVersion, NewVersion: String): Boolean;
+var
+  Installed, Target: Int64;
+begin
+  Result := StrToVersion(OldVersion, Installed) and StrToVersion(NewVersion, Target) and
+    (ComparePackedVersion(Target, Installed) > 0);
+end;
+
+function EditorClosed(const ExePath: String): Boolean;
+var
+  Probe: TFileStream;
+begin
+  Result := False;
+  try
+    Probe := TFileStream.Create(ExePath, fmOpenReadWrite or fmShareExclusive);
+    Probe.Free;
+    Result := True;
+  except
+    // The requesting editor may still be saving its preferences.
+  end;
+end;
+
+function CheckEditorUpdate(const Folder: String): String;
+var
+  Original, Installed, ExePath, FileVersion: String;
+  Attempts: Integer;
+begin
+  Result := 'The installed copy has changed. Open Rekala Studio and check for updates again.';
+  if not RegQueryStringValue(HKCU64, Registration, 'InstallLocation', Original) or
+     not RegQueryStringValue(HKCU64, Registration, 'DisplayVersion', Installed) then Exit;
+  if (CompareText(AddBackslash(Original), AddBackslash(Folder)) <> 0) or
+     (Installed <> ExpandConstant('{param:REKALAUPDATE|}')) or
+     not NewerBuild(Installed, '{#StudioVersion}') then Exit;
+  ExePath := AddBackslash(Folder) + 'Rekala Studio.exe';
+  if not PlainPath(Folder, ExePath) or not GetVersionNumbersString(ExePath, FileVersion) or
+     (FileVersion <> Installed + '.0') then Exit;
+  for Attempts := 1 to 60 do
+  begin
+    if EditorClosed(ExePath) then
+    begin
+      Result := '';
+      Exit;
+    end;
+    Sleep(250);
+  end;
+  Result := 'Rekala Studio is still in use. Save your work, close all copies, then try again.';
+end;
+
 function PrepareToInstall(var NeedsRestart: Boolean): String;
 begin
-  Result := CheckRuntime(WizardDirValue);
+  Result := '';
+  if IsEditorUpdate then Result := CheckEditorUpdate(WizardDirValue);
+  if Result = '' then Result := CheckRuntime(WizardDirValue);
 end;
 
 procedure CurStepChanged(CurStep: TSetupStep);

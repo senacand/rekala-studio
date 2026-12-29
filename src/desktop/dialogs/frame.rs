@@ -28,6 +28,8 @@ impl Dialog {
             Self::Format(v) => list(v.height()),
             Self::Preferences(_) => floating(settings::Settings::height(h)),
             Self::Media(_) => floating(settings::Playback::height(h)),
+            #[cfg(windows)]
+            Self::Updates => floating(updates::HEIGHT),
             Self::About(_) => floating(350.),
             Self::Export(o) if o.sub_menu() => list(o.height()),
             Self::Export(o) => floating(o.height()),

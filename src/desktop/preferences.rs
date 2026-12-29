@@ -16,6 +16,8 @@ pub(super) struct Prefs {
     pub volume: f32,
     pub show_mcp: bool,
     pub copy_videos: bool,
+    #[cfg(windows)]
+    pub updates: updates::Mode,
     pub quality: MonitorQuality,
     pub guide: String,
     pub show_guides: bool,
@@ -46,6 +48,8 @@ impl Default for Prefs {
             volume: 0.25,
             show_mcp: true,
             copy_videos: false,
+            #[cfg(windows)]
+            updates: updates::Mode::default(),
             quality: MonitorQuality::Auto,
             guide: "Safe margins".into(),
             show_guides: false,
@@ -155,6 +159,24 @@ mod tests {
         assert_eq!(std::fs::read(old)?, before);
         Ok(())
     }
+    #[cfg(windows)]
+    #[test]
+    fn updates_are_account_preferences_and_older_settings_still_load() -> Result<()> {
+        let mut prefs: Prefs = serde_json::from_str(r#"{"snap":false}"#)?;
+        assert!(!prefs.snap);
+        assert_eq!(prefs.updates, updates::Mode::Download);
+        for mode in [
+            updates::Mode::Notify,
+            updates::Mode::Manual,
+            updates::Mode::Download,
+        ] {
+            prefs.updates = mode;
+            let restored: Prefs = serde_json::from_slice(&serde_json::to_vec(&prefs)?)?;
+            assert_eq!(restored.updates, mode);
+        }
+        Ok(())
+    }
+
     #[test]
     fn video_import_defaults_and_roundtrip() -> Result<()> {
         let mut prefs: Prefs = serde_json::from_str(r#"{"light":true}"#)?;

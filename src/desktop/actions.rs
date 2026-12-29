@@ -240,6 +240,8 @@ impl App {
             ReviewProposal => self
                 .dialogs
                 .push(Dialog::Review(Box::new(dialogs::proposal::Review::open(self)?))),
+            #[cfg(windows)]
+            Updates => self.show_updates(true),
             About => self.dialogs.push(Dialog::About(false)),
             Prefs => self
                 .dialogs

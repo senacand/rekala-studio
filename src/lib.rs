@@ -49,4 +49,6 @@ pub mod styles;
 pub mod surface;
 pub mod tracking;
 pub mod transitions;
+#[cfg(all(windows, feature = "desktop"))]
+pub mod updates;
 pub mod viewport;

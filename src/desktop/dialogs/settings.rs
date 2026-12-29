@@ -11,6 +11,10 @@ pub(in crate::desktop) struct Settings {
     light: bool,
     indicator: bool,
     link_video: bool,
+    #[cfg(windows)]
+    updates: updates::Mode,
+    #[cfg(windows)]
+    portable: bool,
 }
 impl Settings {
     pub(in crate::desktop) fn new(app: &App) -> Self {
@@ -20,6 +24,10 @@ impl Settings {
             wrap: app.prefs.wrap_values,
             light: app.e.theme_light,
             indicator: app.e.mcp_visible,
+            #[cfg(windows)]
+            updates: app.prefs.updates,
+            #[cfg(windows)]
+            portable: app.updates.portable(),
             link_video: app.e.video_import == media::VideoImport::Link,
         }
     }
@@ -35,9 +43,11 @@ enum Preference {
     Wrap,
     Light,
     Indicator,
+    #[cfg(windows)]
+    Updates,
 }
 
-const PREFERENCES: SettingsPage<'static, Preference, 8> = SettingsPage::new(
+const PREFERENCES: SettingsPage<'static, Preference, { 8 + cfg!(windows) as usize }> = SettingsPage::new(
     "Preferences",
     Icon::Sliders,
     [
@@ -55,6 +65,9 @@ const PREFERENCES: SettingsPage<'static, Preference, 8> = SettingsPage::new(
             .note("These settings apply on this computer across projects."),
         Setting::new(Preference::Indicator, "MCP indicator")
             .note("Hiding the indicator keeps your connection active. Manage it from Help."),
+        #[cfg(windows)]
+        Setting::new(Preference::Updates, "App updates")
+            .note("Check daily or choose Manual to check from Help. You decide when to restart."),
     ],
 );
 
@@ -71,6 +84,19 @@ impl Settings {
                 Preference::Wrap => (&mut self.wrap, "Wrap cursor", "Stop at edge"),
                 Preference::Light => (&mut self.light, "Light", "Dark"),
                 Preference::Indicator => (&mut self.indicator, "Show", "Hide"),
+                #[cfg(windows)]
+                Preference::Updates => {
+                    use updates::Mode::*;
+                    let choices: &[_] = if self.portable {
+                        &[(Notify, "Notify"), (Manual, "Manual")]
+                    } else {
+                        &[(Download, "Download"), (Notify, "Notify"), (Manual, "Manual")]
+                    };
+                    let mut choice = self.updates.display(self.portable);
+                    kit.segmented(ui, r, option, choices, &mut choice);
+                    self.updates.choose(self.portable, choice);
+                    return;
+                }
             };
             kit.segmented(ui, r, option, &[(true, on), (false, off)], value);
         });
@@ -93,6 +119,8 @@ impl Settings {
         app.e.theme_light = self.light;
         app.e.mcp_visible = self.indicator;
         app.prefs.copy_videos = !self.link_video;
+        #[cfg(windows)]
+        app.set_update_mode(self.updates);
         app.e.video_import = if self.link_video {
             media::VideoImport::Link
         } else {

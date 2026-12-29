@@ -162,6 +162,16 @@ Keep accepted [file types](../src/media/formats.rs) and [decoder formats](../src
 
 Use an explicit temporary destination until the export is complete. The [destination checks](../src/export/destination.rs) run before work starts and again before delivery. Preserve the original target during cancellation, failures and encoder fallback.
 
+## Windows updates
+
+The [desktop controller](../src/desktop/updates.rs) owns scheduling, notification and restart consent. [Worker jobs](../src/updates.rs) perform HTTPS, signature checks, file I/O and hashing off the render thread. Only the Windows desktop build links this client. Project data, MCP tools and scripts cannot set a feed URL or request an install through the editor.
+
+The [stable feed](https://www.rekala.app/updates/v1/stable.json) is the only discovery endpoint. The [verifier](../src/updates/feed.rs) checks the embedded Ed25519 key, schema, stable channel and exact GitHub release URLs. The [local cache](../src/updates/cache.rs) serializes writers and remembers the latest accepted version. A modification time schedules the daily refresh. It never authenticates a file. Checks retry with backoff after failures.
+
+The [transfer](../src/updates/transfer.rs) writes a bounded temporary file. A matching length and SHA-256 digest are required before replacement. A restart request rechecks the signed metadata and verifies the installer from an open file that denies writes and deletion. The UI rechecks the current project and jobs before launching [per-user setup](../src/updates/install.rs). Setup checks the registered location and previous version and waits for the old process to exit. Portable copies have no install path.
+
+See [release signing and website publication](releases.md#windows-update-signing) for the other end of this contract. The ignored Windows test `public_stable_download` verifies the deployed feed and installer in a temporary file. It never starts setup.
+
 ## Verification
 
 From the checkout root on Windows, run the following before proposing a change across modules.

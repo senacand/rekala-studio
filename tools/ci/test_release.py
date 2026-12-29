@@ -212,6 +212,21 @@ class CrossPlatformReleaseTests(unittest.TestCase):
                     self.finish(task)
             command.assert_not_called()
 
+    def test_missing_signing_key_blocks_the_bump_and_draft(self):
+        candidate = {k: v for k, v in self.receipt.items() if k != "run"}
+        with (
+            patch.object(release, "verify_assets", return_value=[]),
+            patch.object(release, "prepare", return_value=candidate),
+            patch.object(release, "check_draft"),
+            patch.object(release, "git") as git,
+            patch.object(release, "command") as command,
+            self.assertRaisesRegex(ValueError, "signing key"),
+        ):
+            self.finish("build-and-draft")
+        git.assert_not_called()
+        command.assert_not_called()
+        self.assertFalse((self.windows.parent / "stable.json").exists())
+
     def test_drafts_include_both_platforms_and_only_public_files(self):
         windows = ["Setup.exe", "Portable.zip", "Media.zip", release.SUMS]
         candidate = {key: value for key, value in self.receipt.items() if key != "run"}
@@ -226,6 +241,7 @@ class CrossPlatformReleaseTests(unittest.TestCase):
                 patch.object(release, "prepare", return_value=candidate) as prepare,
                 patch.object(release, "record"),
                 patch.object(release, "check_draft"),
+                patch.object(release, "sign_feed", return_value="stable.json") as sign,
                 patch.object(release, "command", return_value="https://example.org/draft") as create,
             ):
                 if task == "draft-existing":
@@ -243,8 +259,9 @@ class CrossPlatformReleaseTests(unittest.TestCase):
                 self.assertIn("--draft", args)
                 self.assertEqual(args[args.index("--target") + 1], sha)
                 public = args[args.index("--notes") + 2:]
-                self.assertCountEqual(public, windows + release.verify_linux(self.linux, self.receipt))
-                self.assertEqual(len(public), 8)
+                sign.assert_called_once()
+                self.assertCountEqual(public, windows + release.verify_linux(self.linux, self.receipt) + ["stable.json"])
+                self.assertEqual(len(public), 9)
 
 
 if __name__ == "__main__":

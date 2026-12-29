@@ -56,6 +56,8 @@ rustix = { version = "1.1.6", features = ["fs"] }
 
 [target.'cfg(windows)'.dependencies]
 windows-registry = { version = "0.6.1", optional = true }
+ring = { version = "0.17.14", optional = true }
+ureq = { version = "3.6.1", optional = true, default-features = false, features = ["native-tls-no-default"] }
 
 [dependencies.naga]
 version = "30.0.2"
@@ -69,7 +71,7 @@ required-features = ["desktop"]
 
 [features]
 default = ["desktop"]
-desktop = ["mcp", "dep:rekala-ui", "dep:eframe", "dep:egui", "dep:rfd", "dep:rodio", "dep:windows-registry"]
+desktop = ["mcp", "dep:rekala-ui", "dep:eframe", "dep:egui", "dep:rfd", "dep:rodio", "dep:windows-registry", "dep:ring", "dep:ureq"]
 mcp = ["dep:base64"]
 shader-tools = ["dep:naga"]
 

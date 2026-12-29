@@ -391,6 +391,8 @@ impl App {
         add(Icon::Search, "Find scenes and commands…", Commands);
         add(Icon::Help, "Keyboard shortcuts…", Help);
         add(Icon::Mcp, "MCP settings…", Connect);
+        #[cfg(windows)]
+        add(Icon::Refresh, "Check for updates…", Updates);
         add(Icon::Info, "About Rekala Studio…", About);
 
         rows

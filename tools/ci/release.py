@@ -19,6 +19,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools"))
 from media_kit import SOURCE as MEDIA_SOURCE
 import release_version
+from ci.signed_update import sign_feed
 
 WORKFLOW = ".github/workflows/windows.yml"
 WINDOWS = ROOT / "dist/Windows"
@@ -171,7 +172,7 @@ def read_receipt(folder):
     return json.loads(path.read_text("utf-8"))
 
 
-def finalize(windows, linux, task, base, bump, repo, build_id):
+def finalize(windows, linux, task, base, bump, repo, build_id, signing_key=""):
     receipt = read_receipt(windows)
     require(read_receipt(linux) == receipt, "Windows and Linux were built from different candidates.")
     require(receipt["base"] == base and receipt["run"] == build_id,
@@ -194,6 +195,7 @@ def finalize(windows, linux, task, base, bump, repo, build_id):
         require(receipt == {**expected, "run": build_id}, "Recreated commit differs from the tested commit.")
     if draft:
         check_draft(repo, tag)
+        assets.append(sign_feed(windows, receipt, Path(MEDIA_SOURCE).name, signing_key))
     if task != "draft-existing" and sha != base:
         tip = git("ls-remote", "--heads", "origin", f"refs/heads/{BRANCH}").split()
         require(tip and tip[0] in (base, sha), "Master advanced while building. Start a new build.")
@@ -211,7 +213,8 @@ def finalize(windows, linux, task, base, bump, repo, build_id):
             "All packages include Python, FFmpeg, ffprobe and their accompanying notices. "
             "Each Linux package includes its matching FFmpeg sources and build scripts. "
             "The standalone FFmpeg source ZIP is for Windows.\n\n"
-            "Verify Windows downloads with SHA256SUMS.txt and Linux downloads with SHA256SUMS-Linux.txt."
+            "Verify Windows downloads with SHA256SUMS.txt and Linux downloads with SHA256SUMS-Linux.txt. "
+            "Rekala Studio uses the signed stable.json file to check for Windows updates."
         )
         draft_url = command("gh", "release", "create", tag, "--repo", repo,
                             "--draft", "--target", sha, "--title", f"Rekala Studio {version}",
@@ -224,6 +227,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("step", choices=["plan", "prepare", "verify", "verify-linux", "finish"])
     args = parser.parse_args()
+    # No checkout helper or GitHub CLI process should inherit the signing key.
+    signing_key = os.environ.pop("REKALA_UPDATE_SIGNING_KEY", "")
     env = os.environ
     require(env["GITHUB_REF"] == f"refs/heads/{BRANCH}", "Run this workflow from master.")
     if args.step == "plan":
@@ -266,7 +271,7 @@ def main():
     elif args.step == "finish":
         require(env["TASK"] in ("build", "build-and-draft", "draft-existing"), "Verification never writes.")
         finalize(WINDOWS, LINUX, env["TASK"], env["BASE_SHA"], env["BUMP"],
-                 env["GITHUB_REPOSITORY"], env["BUILD_ID"])
+                 env["GITHUB_REPOSITORY"], env["BUILD_ID"], signing_key)
 
 
 if __name__ == "__main__":

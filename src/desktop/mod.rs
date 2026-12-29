@@ -42,6 +42,8 @@ mod subtitles;
 mod tiles;
 mod timeline;
 mod timing;
+#[cfg(windows)]
+mod updates;
 mod viewer;
 mod watch;
 #[cfg(debug_assertions)]
@@ -101,6 +103,8 @@ pub struct App {
     preview: preview::Preview,
     shot: Option<preview::Preview>,
     prefs: Prefs,
+    #[cfg(windows)]
+    updates: updates::Updates,
     shaders: shaders::Preparation,
     connection: connect::Connection,
     sound: sound::Soundtrack,

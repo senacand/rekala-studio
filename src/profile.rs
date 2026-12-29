@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MPL-2.0
-//! Local-only state shared by the media locator and the session mailbox.
+//! Local-only state shared by the media locator, session mailbox and desktop updates.
 use anyhow::{Context, Result, ensure};
 use std::{fs, path::Path};
 

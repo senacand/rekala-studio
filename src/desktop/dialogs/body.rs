@@ -134,6 +134,8 @@ impl App {
                 settings::error_details(ui, &self.kit, message, copied, &mut close);
                 close |= enter;
             }
+            #[cfg(windows)]
+            Dialog::Updates => self.update_panel(ui, &mut close)?,
             Dialog::About(copied) => {
                 settings::about(ui, &self.kit, copied, &mut close)?;
                 close |= enter;

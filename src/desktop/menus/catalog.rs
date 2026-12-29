@@ -260,6 +260,8 @@ impl App {
             Commands => ("Help", "Open a scene or run a command", true),
             Help => ("Help", "Search by action or key", true),
             Connect => ("Connect", "Manage the local MCP connection", self.e.is_open()),
+            #[cfg(windows)]
+            Updates => ("Updates", "Check for a stable Windows release", true),
             About => ("About", "Version and third-party notices", true),
             _ => (heading.title(), "", true),
         };

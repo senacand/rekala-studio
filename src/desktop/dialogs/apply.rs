@@ -304,6 +304,8 @@ impl App {
                 }
             }
 
+            #[cfg(windows)]
+            Dialog::Updates => bail!("Updates do not change the project"),
             Dialog::Recover
             | Dialog::Music(_)
             | Dialog::Clip(_)

@@ -55,27 +55,27 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
           repository: senacand/rekala-web
           ref: master
+          path: web
           persist-credentials: false
           sparse-checkout-cone-mode: false
-          sparse-checkout: |
-            /site.json
-            /src/release.js
-            /scripts/published.cjs
-            /scripts/release-sync.cjs
+          sparse-checkout: /src/updates/v1/stable.json
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
           package-manager-cache: false
-      - name: Verify stable assets and checksums
+      - name: Verify stable signature, tag and public packages
         id: plan
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ inputs.tag }}
         run: |
-          echo "before=$(git rev-parse HEAD:site.json)" >> "$GITHUB_OUTPUT"
-          node scripts/release-sync.cjs "$TAG"
+          echo "before=$(git -C web rev-parse HEAD:src/updates/v1/stable.json)" >> "$GITHUB_OUTPUT"
+          node tools/ci/publish-update.cjs "$TAG"
 
   publish:
     name: Update rekala-web and trigger Pages
@@ -85,43 +85,30 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
-      # This fresh runner only checks out site.json and never runs code from the website.
+      # This runner never executes website code or sees the update signing key.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: senacand/rekala-web
           ref: master
           ssh-key: ${{ secrets.REKALA_WEB_DEPLOY_KEY }}
           sparse-checkout-cone-mode: false
-          sparse-checkout: /site.json
-      - name: Commit only the verified download settings
+          sparse-checkout: /src/updates/v1/stable.json
+      - name: Commit only the signed update feed
         env:
           BEFORE: ${{ needs.verify.outputs.before }}
           UPDATE: ${{ needs.verify.outputs.update }}
         run: |
-          if [[ "$(git rev-parse HEAD:site.json)" != "$BEFORE" ]]; then
-            echo "::error::Website download settings changed during verification. Run Refresh website downloads again."
+          feed=src/updates/v1/stable.json
+          if [[ "$(git rev-parse HEAD:$feed)" != "$BEFORE" || ! -f "$feed" || -L "$feed" ]]; then
+            echo "::error::Website update feed changed. Run Refresh website downloads again."
             exit 1
           fi
-          python3 -I -B - <<'PY'
-          import json, os, re
-          from pathlib import Path
-
-          update = json.loads(os.environ['UPDATE'])
-          if set(update) != {'version', 'ffmpeg', 'manifestSha256'}:
-              raise ValueError('Unexpected download fields')
-          for key in ('version', 'ffmpeg'):
-              if not re.fullmatch(r'[0-9]{1,8}(?:\.[0-9]{1,8}){2}', update[key]):
-                  raise ValueError('Invalid version')
-          if not re.fullmatch(r'[a-f0-9]{64}', update['manifestSha256']):
-              raise ValueError('Invalid checksum')
-          path = Path('site.json')
-          config = json.loads(path.read_text(encoding='utf-8'))
-          path.write_text(json.dumps(config | update, indent=2) + '\n', encoding='utf-8')
-          PY
-          version=$(jq -er .version site.json)
+          printf '%s' "$UPDATE" | base64 --decode > "$feed"
+          version=$(jq -er '.release.version' "$feed")
+          [[ "$version" =~ ^[0-9]{1,8}\.[0-9]{1,8}\.[0-9]{1,8}$ ]]
           git config user.name 'Sena Cahya'
           git config user.email 'senacandrampc@gmail.com'
-          git add -- site.json
-          git commit -m "Update verified Rekala Studio downloads to v$version" -- site.json
+          git add -- "$feed"
+          git commit -m "Publish signed Rekala Studio downloads for v$version" -- "$feed"
           git push origin HEAD:refs/heads/master
           echo "Follow [Pages deployment](https://github.com/senacand/rekala-web/actions/workflows/pages.yml) for [the website commit](https://github.com/senacand/rekala-web/commit/$(git rev-parse HEAD))." >> "$GITHUB_STEP_SUMMARY"

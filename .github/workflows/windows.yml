@@ -55,10 +55,15 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
       - name: Test version changes and artifact validation
         run: |
           python3 -I -B tools/release_version.py --preview "$BUMP"
           python3 -I -B tools/ci/test_release.py
+          node --test tools/ci/updates.test.cjs
           python3 -IB tools/linux/test_packaging.py
       - id: input
         env:
@@ -128,6 +133,8 @@ jobs:
         run: |
           ./tools/setup_dev.ps1 -WithDxc
           ./tools/ci/compiler.ps1 -Destination "$env:RUNNER_TEMP/InnoSetup"
+      - name: Exercise install, update, restart and uninstall on a clean profile
+        run: python -I -B tools/ci/test_windows_update.py
       - name: Install the pinned Rust compiler
         run: rustup toolchain install $env:RUSTUP_TOOLCHAIN --profile minimal
       - name: Build the editor and shader validator
@@ -139,6 +146,7 @@ jobs:
           $env:REKALA_STUDIO_TEST_PYTHON = (Resolve-Path ./Runtime/python.exe).Path
           ./Runtime/python.exe -I -B -X utf8 tools/bridge/test_bridge.py
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          ./studio.ps1 test --locked --release --features shader-tools --lib updates::
           ./studio.ps1 test --locked --release --features shader-tools --lib stdio_matches_app '--' --ignored
       - name: Stage the application and matching source
         run: ./Runtime/python.exe -I -B -X utf8 tools/bundle.py --name "Application"
@@ -275,7 +283,31 @@ jobs:
             echo '~~~'
           } >> "$GITHUB_STEP_SUMMARY"
 
+  signing-check:
+    name: Verify the update signing key without publishing
+    needs: plan
+    if: inputs.task == 'verify' && github.ref == 'refs/heads/master' && github.repository == 'senacand/rekala-studio'
+    environment: rekala-update-signing
+    permissions:
+      contents: read
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Match the protected key to the installed trust anchor
+        env:
+          REKALA_UPDATE_SIGNING_KEY: ${{ secrets.REKALA_UPDATE_SIGNING_KEY }}
+        run: |
+          node -e "require('./tools/ci/update-key.cjs').sign({probe: 'check-key'}, process.env.REKALA_UPDATE_SIGNING_KEY)"
+
   finish:
+    environment: rekala-update-signing
     name: Commit the tested bump or create a draft
     needs: [plan, windows, linux]
     if: >-
@@ -307,9 +339,14 @@ jobs:
           run-id: ${{ needs.plan.outputs.build_id }}
           digest-mismatch: error
           path: dist/Linux
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
       - name: Verify provenance and finish
         id: release
         env:
+          REKALA_UPDATE_SIGNING_KEY: ${{ (inputs.task == 'draft-existing' || inputs.task == 'build-and-draft') && secrets.REKALA_UPDATE_SIGNING_KEY || '' }}
           BUILD_ID: ${{ needs.plan.outputs.build_id }}
           BASE_SHA: ${{ needs.plan.outputs.base }}
           GH_TOKEN: ${{ github.token }}
