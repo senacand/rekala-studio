@@ -5,11 +5,13 @@ import base64
 import itertools
 import json
 import math
+import os
 from pathlib import Path
 import selectors
 import shutil
 import struct
 import subprocess
+import tempfile
 import time
 import wave
 
@@ -51,12 +53,13 @@ class Client:
         return self.call("get_context")["revision"]
 
 
-def exercise(client, directory):
+def exercise(client, directory, editor):
     server = client.rpc("initialize", protocolVersion="2025-11-25", capabilities={},
                         clientInfo=dict(name="rekala-smoke", version="1"))
     tools = client.rpc("tools/list")["tools"]
     print("MCP", server["serverInfo"], len(tools), "tools", flush=True)
     for attempt in range(80):
+        require(editor.poll() is None, f"Editor exited during startup (exit code {editor.returncode})")
         try:
             revision = client.revision()
             break
@@ -115,12 +118,28 @@ def test(args):
                                  for i in range(48000)))
     command = ([str(args.native.resolve(strict=True))] if args.native
                else ["flatpak", "run", "--user", "app.rekala.Studio"])
-    editor = subprocess.Popen([*command, "--project", root, "--mcp"], stdin=subprocess.DEVNULL)
+    separate = args.native and "APPIMAGE_EXTRACT_AND_RUN" in os.environ
+    with tempfile.TemporaryDirectory(prefix="rekala-smoke-") as scratch:
+        run_package(command, root, Path(scratch) if separate else None)
+
+
+def run_package(command, root, scratch):
+    # Extract-and-run reuses a path based on the AppImage digest. Concurrent
+    # launches must not rewrite an executable another process is starting.
+    def environment(name):
+        if scratch is None:
+            return None
+        path = scratch / name
+        path.mkdir(mode=0o700)
+        return dict(os.environ, TMPDIR=str(path))
+
+    editor = subprocess.Popen([*command, "--project", root, "--mcp"], stdin=subprocess.DEVNULL,
+                              env=environment("editor"))
     try:
         bridge = subprocess.Popen([*command, "--mcp-stdio", "--project", root],
-                                  stdin=subprocess.PIPE, stdout=subprocess.PIPE)
+                                  stdin=subprocess.PIPE, stdout=subprocess.PIPE, env=environment("bridge"))
         try:
-            exercise(Client(bridge), root)
+            exercise(Client(bridge), root, editor)
             bridge.stdin.close()
             require(bridge.wait(timeout=8) == 0, "MCP shutdown failed")
         finally:
@@ -133,7 +152,7 @@ def test(args):
     capture = root / "reopened.png"
     subprocess.run([*command, "--project", root, "--scene", "main", "--tab", "effects",
                     "--select", "Lens", "--frame", "132", "--screenshot", capture,
-                    "--exit-after-capture"], check=True, timeout=90)
+                    "--exit-after-capture"], check=True, timeout=90, env=environment("reopen"))
     require(capture.stat().st_size > 1000, "No desktop capture after reopening")
     print("MCP review, editing, save and export OK")
 
