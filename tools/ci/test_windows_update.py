@@ -61,6 +61,20 @@ def run(tmp, name, setup, *args, success=True):
         raise RuntimeError(f"{name} exited with {result.returncode}")
 
 
+def wait_for_uninstall_log(log):
+    # Inno's temporary uninstaller process can keep writing after unins000 exits.
+    # Wait for that one handle rather than ignoring TemporaryDirectory failures.
+    for _ in range(100):
+        try:
+            log.unlink(missing_ok=True)
+            return
+        except PermissionError as error:
+            if error.winerror not in (5, 32):
+                raise
+            time.sleep(0.1)
+    raise TimeoutError("The uninstaller did not release its temporary log")
+
+
 def check():
     win.require(os.getenv("GITHUB_ACTIONS") == "true" and os.getenv("RUNNER_ENVIRONMENT") == "github-hosted",
                 "Run installation tests only on a disposable GitHub-hosted Windows runner")
@@ -90,7 +104,9 @@ def check():
         run(tmp, "downgrade", old, "/REKALAUPDATE=0.0.2", success=False)
         win.require(registration() == (target, "0.0.2") and marker.read_text() == "0.0.2",
                     "A downgrade changed the installation")
+        print("Verified the in-place upgrade, restart and downgrade guard.", flush=True)
         run(tmp, "uninstall", target / "Uninstall/unins000.exe")
+        wait_for_uninstall_log(tmp / "uninstall.log")
         win.require(registration() is None and not (target / APP).exists(), "Uninstall failed")
     print("Verified per-user install, stale request, update in place, restart, downgrade guard and uninstall.")
 
