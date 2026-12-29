@@ -30,6 +30,17 @@ class SkillDistributionTests(unittest.TestCase):
         self.assertEqual(sources, ["./" + skill.relative_to(release.ROOT).as_posix()])
 
 
+class InstallerTests(unittest.TestCase):
+    def test_launch_is_selected_on_the_finish_page_only(self):
+        script = (release.ROOT / "tools/setup/RekalaStudio.iss").read_text(encoding="utf-8-sig")
+        entries = script.split("[Run]", 1)[1].split("\n[", 1)[0].splitlines()
+        [launch] = [row for row in entries if 'Description: "Launch Rekala Studio"' in row]
+        flags = launch.split("Flags:", 1)[1].split(";", 1)[0].lower().split()
+        self.assertIn("postinstall", flags)
+        self.assertIn("skipifsilent", flags)
+        self.assertNotIn("unchecked", flags)
+
+
 class VersionTests(unittest.TestCase):
     def test_bumps(self):
         for choice, value in zip(versions.BUMPS, ("0.10.9", "0.10.10", "0.11.0", "1.0.0"), strict=True):

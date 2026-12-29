@@ -69,7 +69,7 @@ Name: "{userdesktop}\Rekala Studio"; Filename: "{app}\Rekala Studio.exe"; Workin
 
 [Run]
 Filename: "{app}\Rekala Studio.exe"; WorkingDir: "{app}"; Flags: nowait skipifnotsilent; Check: IsEditorUpdate
-Filename: "{app}\Rekala Studio.exe"; WorkingDir: "{app}"; Description: "Launch Rekala Studio"; Flags: nowait postinstall skipifsilent unchecked
+Filename: "{app}\Rekala Studio.exe"; WorkingDir: "{app}"; Description: "Launch Rekala Studio"; Flags: nowait postinstall skipifsilent
 
 [Code]
 #include "RuntimeUpgrade.iss"
