@@ -14,6 +14,7 @@ use crate::{
     media::process,
     model::*,
     render::{Rendered, Renderer, View},
+    viewport::guide_image::Guide,
 };
 use anyhow::{Context, Result, ensure};
 pub use destination::Replacement;
@@ -100,6 +101,8 @@ impl Spec {
 #[derive(Default, Clone, Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Progress {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub guide: Option<Guide>,
     pub source: String,
     pub output_rate: String,
     pub stem_count: usize,
@@ -127,6 +130,13 @@ pub struct Progress {
     pub fallback: String,
     pub warnings: Vec<String>,
 }
+/// Caller clock and optional instructions for a separate review PNG.
+pub(crate) struct Request {
+    pub source: String,
+    pub first: i32,
+    pub guide: Option<Guide>,
+}
+
 #[derive(Clone, Default)]
 pub struct Job {
     state: Arc<Mutex<Progress>>,
@@ -180,13 +190,13 @@ impl Job {
     pub fn launch(&mut self, p: Arc<Project>, root: PathBuf, gpu: Gpu, spec: Spec) -> Result<()> {
         self.launch_request(p, root, gpu, spec, None)
     }
-    pub fn launch_request(
+    pub(crate) fn launch_request(
         &mut self,
         p: Arc<Project>,
         root: PathBuf,
         gpu: Gpu,
         spec: Spec,
-        request: Option<(String, i32)>,
+        request: Option<Request>,
     ) -> Result<()> {
         ensure!(!self.state.lock().running, "Finish the current export first");
         spec.validate(&p)?;
@@ -211,8 +221,10 @@ impl Job {
         progress.output_rate = format!("{}/{}", requested_rate.num, requested_rate.den);
         progress.source = spec.scene.clone();
         let preview = spec.image && request.is_some();
-        if let Some((path, first)) = request {
-            progress.source = path;
+        if let Some(Request { source, first, guide }) = request {
+            ensure!(spec.image || guide.is_none(), "Guides are for image reviews only");
+            progress.guide = guide;
+            progress.source = source;
             progress.first = first;
             progress.last = first.saturating_add(spec.last - spec.first);
         }
@@ -280,6 +292,11 @@ impl Job {
                         *ch = ((*ch as u32 * 255 + a / 2) / a).min(255) as u8;
                     }
                 }
+            }
+            // Never draw on the retained GPU texture used for matching_frame.
+            let guide = self.state.lock().guide;
+            if let Some(overlay) = guide.and_then(|g| g.layout(image.width(), image.height())) {
+                overlay.stamp(&mut image);
             }
             image.write_to(&mut BufWriter::new(file.as_file()), image::ImageFormat::Png)?;
             let mut state = self.state.lock();

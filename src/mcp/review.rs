@@ -11,6 +11,7 @@ use crate::{
     geometry::Lens,
     link::session_id,
     render::{Renderer, View},
+    viewport::guide_image::Guide,
 };
 use base64::{Engine, engine::general_purpose::STANDARD};
 pub use comparison::Comparison;
@@ -23,6 +24,16 @@ use std::{
     collections::{BTreeSet, VecDeque},
     thread::JoinHandle,
 };
+
+pub(super) fn requested_guide(e: &Editor, a: &Value) -> Result<Guide> {
+    let Some(input) = a.get("guide") else {
+        return Ok(Guide::OFF);
+    };
+    Guide::resolve(
+        input.as_str().context("Choose a guide ID, current or off")?,
+        &e.last_guide,
+    )
+}
 
 struct Record {
     id: String,
@@ -88,6 +99,11 @@ impl Reviews {
     pub(super) fn review(&mut self, e: &Editor, a: &Value, gpu: &Gpu) -> Result<Value> {
         let op = s(a, "op");
         let key = s(a, "reviewId");
+        ensure!(
+            a.get("guide").is_none()
+                || (op != "review_audio" && key.is_empty() && s(a, "baseline").is_empty()),
+            "Select a guide on the initial picture review. Polls and baselines keep its guide."
+        );
         for id in [key, s(a, "baseline")] {
             if !id.is_empty()
                 && let Some(previous) = self.list.iter().find(|v| v.id == id)
@@ -130,12 +146,13 @@ impl Reviews {
                 s(a, "source").is_empty() || s(a, "source") == s(saved, "source"),
                 "Use the baseline's source"
             );
-            for key in ["view", "source", "eye", "aim", "roll", "fov", "frames"] {
+            for key in ["view", "source", "eye", "aim", "roll", "fov", "frames", "guide"] {
                 if saved.get(key).is_some() {
                     args[key] = saved[key].clone();
                 }
             }
         }
+        let guide = requested_guide(e, &args)?;
         let explicit = proposals::take(e, &args)?;
         let take = s(a, "take");
         ensure!(
@@ -218,6 +235,7 @@ impl Reviews {
             baseline: prior,
             revision: e.revision,
             sampling,
+            guide,
             draft_name,
             take: if stage.is_none() {
                 "original"
@@ -271,6 +289,7 @@ struct Plan {
     baseline: Option<Value>,
     revision: u64,
     sampling: Option<Sampling>,
+    guide: Guide,
     draft_name: String,
     take: &'static str,
 }
@@ -395,7 +414,7 @@ impl Plan {
         let frames = &sampling.frames;
         if frames.is_empty() {
             return Ok((
-                json!({"state":"empty","take":self.take,"frames":[],"samples":[],"cutCount":sampling.count,"source":self.scope.path}),
+                json!({"state":"empty","take":self.take,"guide":self.guide,"frames":[],"samples":[],"cutCount":sampling.count,"source":self.scope.path}),
                 None,
             ));
         }
@@ -464,7 +483,12 @@ impl Plan {
         } else {
             &sampling.mode
         };
-        labels.heading(&mut sheet, &sc.name, description)?;
+        let overlay = self.guide.layout(w, h);
+        let heading = self
+            .guide
+            .label()
+            .map(|name| format!("{description}    ·    {name}"));
+        labels.heading(&mut sheet, &sc.name, heading.as_deref().unwrap_or(description))?;
         let mut warnings = BTreeSet::new();
         let mut samples = vec![];
         let baseline = self
@@ -536,9 +560,17 @@ impl Plan {
                     }
                 }
             }
+            // Decide which frame to show before drawing a guide: a grid must
+            // not turn an otherwise flat image into a sampling candidate.
             actual.push(frame);
+            if let Some(overlay) = &overlay {
+                overlay.stamp(&mut now);
+            }
             if let Some(doc) = &self.compare {
-                let old = draw(doc, t)?;
+                let mut old = draw(doc, t)?;
+                if let Some(overlay) = &overlay {
+                    overlay.stamp(&mut old);
+                }
                 image::imageops::replace(&mut sheet, &old, i64::from(left), i64::from(y));
             } else if let Some((info, old)) = &baseline {
                 let cell = arr(info, "samples").get(i).context("Missing baseline sample")?;
@@ -572,6 +604,16 @@ impl Plan {
             "shape":source_size,"draftName":self.draft_name,"beforeRevision":self.baseline.as_ref().map(|v|&v["revision"]),"beforeLocal":self.baseline.as_ref().map(|data|arr(data,"samples").iter().map(|v|v["local"].clone()).collect::<Vec<_>>()),
             "frames":actual,"samples":samples,"cutCount":sampling.count,"next":sampling.next,"completed":total,"total":total,"beforeTake":if self.baseline.is_some(){"baseline"}else if paired{"original"}else{""},"baseline":s(a,"baseline"),
             "warnings":warnings.into_iter().take(32).collect::<Vec<_>>(),"revision":self.revision});
+        result["guide"] = json!(self.guide);
+        // A contact sheet may round each tile by a pixel when a second take
+        // is added. Report framing in the original shot's coordinate space.
+        if let Some(frame) = self.guide.layout(source_size[0], source_size[1]) {
+            let region = frame.polygon();
+            if !region.is_empty() {
+                result["guidePolygon"] = json!(region);
+                result["guideEstimated"] = json!(self.guide.estimated());
+            }
+        }
         if let Some(p) = pose {
             result["eye"] = json!(p.eye);
             result["aim"] = json!(p.target);

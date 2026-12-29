@@ -2,7 +2,7 @@
 
 For a whole edit, use [the overview workflow](editor.md#understand-an-edit-in-a-small-context) to choose representative frames. Check a contact sheet before spending context on a long series of renders. For a specific gesture, inspect its beginning, fastest part, settling frame and the handoff to the next clip.
 
-Read `get_context` and verify the project, scene, playhead, revision and pending take. Native workspaces expose `supportsSceneReview`. Each call renders only the requested ticks in a separate wgpu renderer. The artist can keep working. Pass the reviewed `revision` on a new request if you want Studio to reject a changed edit.
+Read `get_context` and verify the project, scene, playhead, revision and pending take. Native workspaces expose `supportsSceneReview`. Each call renders only the requested ticks in a separate wgpu renderer. The artist can keep working. Pass the reviewed `revision` on a new request if you want Rekala Studio to reject a changed edit.
 
 For a musical cue, [listen with `review_audio`](audio.md#listen-to-a-cue) over the same range and on the same timeline. Compare what you hear with the sampled poses. A storyboard only shows the picture.
 
@@ -19,6 +19,19 @@ Use the `reviewTool` returned by an overview or proposal with the matching `revi
 The last two calls use a temporary viewpoint. `eye` and `aim` are two different XYZ points in the source world, +Y up. At a straight-down angle, +Z points up the image. Vertical `fov` defaults to 44° and accepts 1–170°. `roll` rotates the view in degrees. Omit all four parameters to fit all sampled positions together. Every tick in a comparison uses the same view. To reuse it copy the returned `eye`, `aim`, `fov` and `roll`. A `baseline` supplies these automatically. The artist's navigation and authored cameras stay untouched. Inspect the parent Scene output to judge the final image.
 
 With `scripts/author.py` use `studio.inspect(result)` to follow the recommendation, `studio.inspect(result,source=sceneId,view="3d",eye=[0,6,0],aim=[0,0,0])` for a Scene or `studio.inspect_set(result,source=setId,frames=[0,30,59])` for a shared world.
+
+## Check framing with guides
+
+Use `review_scene` directly for a shot. Check `get_context.reviewGuides` and the tool schema. The default is a clean image, even when the artist has Guides on. `guide="current"` uses the last layout they picked, including when it is hidden. `canvasGuide` gives that ID and `canvasGuides` says whether the viewer is showing it.
+
+- Ask for the same frames twice when checking a layout. For example, call `review_scene(source=sceneId,frames=[0,12,25],guide="shorts")`, then omit `guide` for the clean picture. Check the title at rest and throughout its motion.
+- For a staged edit use `studio.inspect(plan,source=sceneId,frames=[0,12,25],guide="thirds")`. Add `compare=True` when there is an existing shot to compare. With a saved `baseline` or a polling `reviewId`, omit the guide. The original choice is frozen.
+- Use `safe` for the 5% action and 10% title margins, `action` for 5% alone, or `thirds`, `center`, `golden` and `grid` for alignment. Try `square`, `portrait` (4:5), `vertical` (9:16) or `cinema` (2.39:1) to check a crop.
+- Use `tiktok`, `reels`, `shorts` or `combined` for **estimated** caption and control areas. They fit a 9:16 frame inside the shot. Leave room for device and caption differences.
+
+Read the resolved `guide` in the response. For guides with an inner boundary, `guidePolygon` is a clockwise array of normalized [x,y] pairs in the source frame. The top left is [0,0]. For safe margins it outlines the inner 10% inset. Follow the notch around the action buttons on social guides. `guideEstimated` flags those estimates. A grid has no polygon.
+
+Use `review_set` or `review_scene(view="3d")` with a guide for a temporary 16:9 inspection angle. Verify the composed parent Scene in its own aspect ratio. For a PNG, refresh context and call `preview_frame(revision=r,source=sceneId,frame=t,guide="safe")`, then poll `job_status`. Only that PNG includes the guide. `render_range` always produces clean video.
 
 ## Inspect a proposed scene
 

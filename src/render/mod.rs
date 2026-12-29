@@ -8,6 +8,7 @@ mod follow;
 mod looks;
 mod lut;
 mod mipmap;
+mod motion;
 mod pins;
 mod pipeline;
 mod resident;
@@ -106,6 +107,7 @@ pub struct Rendered {
 struct Frame {
     sheet: Option<(CanvasPlane, Texture)>,
     subject: Option<Texture>,
+    reference: Option<String>,
     cmd: CommandEncoder,
     triangles: u64,
     picks: Vec<Pick>,
@@ -119,6 +121,7 @@ impl Frame {
         Self {
             sheet: None,
             subject: None,
+            reference: None,
             cmd: gpu.device.create_command_encoder(&Default::default()),
             triangles: 0,
             picks: vec![],

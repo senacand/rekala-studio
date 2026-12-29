@@ -9,7 +9,8 @@ use std::sync::atomic::{AtomicU32, AtomicUsize};
 pub(super) struct Clock {
     samples: AtomicUsize,
     gain: AtomicU32,
-    pub stopped: AtomicBool,
+    stopped: AtomicBool,
+    late: AtomicBool,
     pub rate: AtomicU32,
     #[cfg(debug_assertions)]
     pub tap: Option<Arc<[AtomicU32]>>,
@@ -20,6 +21,12 @@ impl Clock {
     }
     pub fn elapsed(&self) -> i32 {
         (self.samples.load(Ordering::Acquire) / (audio::TICK * 2)) as i32
+    }
+    pub fn active(&self) -> bool {
+        !self.stopped.load(Ordering::Acquire) && !self.late.load(Ordering::Acquire)
+    }
+    pub fn retire(&self) {
+        self.late.store(true, Ordering::Release);
     }
     pub fn stop(&self) {
         self.stopped.store(true, Ordering::Release);
@@ -49,7 +56,7 @@ impl Iterator for Block {
         let channel = self.index % 2;
         let sample = self.pcm.get(self.index / 2)?[channel];
         if channel == 0 {
-            if self.clock.stopped.load(Ordering::Relaxed) {
+            if !self.clock.active() {
                 return None;
             }
             self.gain = f32::from_bits(self.clock.gain.load(Ordering::Relaxed));
@@ -89,57 +96,120 @@ impl rodio::Source for Block {
     }
 }
 
-fn device() -> Result<(rodio::OutputStream, rodio::OutputStreamHandle, u32)> {
-    let output = cpal::default_host()
-        .default_output_device()
-        .context("No default playback device")?;
-    let config = output.default_output_config()?;
-    let rate = config.sample_rate().0;
-    let (stream, handle) =
-        rodio::OutputStream::try_from_device(&output).context("Audio output unavailable")?;
-    Ok((stream, handle, rate))
+/// Only the latest cue matters. Pausing drops its Run and signals the clock,
+/// without placing a shutdown sentinel in the worker's mailbox.
+pub(super) struct OutputQueue {
+    send: Sender<Cursor>,
+    replace: Receiver<Cursor>,
+}
+impl OutputQueue {
+    pub fn start() -> Result<Self> {
+        let (send, receive) = bounded(1);
+        let replace = receive.clone();
+        std::thread::Builder::new()
+            .name("Audio playback".into())
+            .spawn(move || worker(receive))?;
+        Ok(Self { send, replace })
+    }
+
+    pub fn cue(&self, cursor: &Cursor) {
+        if let Err(err) = self.send.try_send(cursor.clone()) {
+            let _ = self.replace.try_recv();
+            let _ = self.send.try_send(err.into_inner());
+        }
+    }
 }
 
-pub(super) fn play(rx: &Receiver<Option<Cursor>>, mut at: Cursor, levels: &Sender<Peak>) -> Result<()> {
-    let (_stream, device, rate) = device()?;
-    at.clock.rate.store(rate, Ordering::Release);
-    let mut sink = rodio::Sink::try_new(&device)?;
-    let mut mix = Mixer::default();
-    let mut next = at.start;
-    loop {
-        if next < at.end && sink.len() < 4 && !at.clock.stopped.load(Ordering::Acquire) {
-            let block = Sound::new(&at.p, &at.root, &at.id, next, (at.end - next).min(5));
-            let pcm = mix.mix(&block)?;
-            for (i, tick) in pcm.chunks(audio::TICK).enumerate() {
-                let pair = tick
-                    .iter()
-                    .fold([0f32; 2], |v, k| [v[0].max(k[0].abs()), v[1].max(k[1].abs())]);
-                let _ = levels.try_send(Peak {
-                    epoch: at.epoch,
-                    t: next + i as i32,
-                    pair,
-                });
-            }
-            let base = usize::try_from(next - at.start)?
-                .checked_mul(audio::TICK * 2)
-                .context("Audio time overflow")?;
-            next += block.length;
-            sink.append(Block::new(pcm, base, at.clock.clone()));
-        }
-        let cursor = match rx.recv_timeout(Duration::from_millis(4)) {
-            Ok(Some(current)) => current,
-            Err(crossbeam_channel::RecvTimeoutError::Timeout) => continue,
-            _ => break,
-        };
-        if !Arc::ptr_eq(&at.clock, &cursor.clock) {
-            at.clock.stop();
-            sink.stop();
-            sink = rodio::Sink::try_new(&device)?;
-            next = cursor.start;
-            cursor.clock.rate.store(rate, Ordering::Release);
-        }
-        at = cursor;
+struct Device {
+    _stream: rodio::OutputStream,
+    handle: rodio::OutputStreamHandle,
+    rate: u32,
+}
+impl Device {
+    fn open() -> Result<Self> {
+        let output = cpal::default_host()
+            .default_output_device()
+            .context("No default playback device")?;
+        let rate = output.default_output_config()?.sample_rate().0;
+        let (stream, handle) =
+            rodio::OutputStream::try_from_device(&output).context("Audio output unavailable")?;
+        Ok(Self {
+            _stream: stream,
+            handle,
+            rate,
+        })
     }
+}
+
+/// Keep the OS stream and decoded pages warm across quick pause/seek cycles.
+/// A fresh sink isolates each cue. After a longer pause release the device,
+/// so the next Play uses the current default endpoint.
+fn worker(receive: Receiver<Cursor>) {
+    while let Ok(first) = receive.recv() {
+        let mut device = None;
+        let mut mixer = Mixer::default();
+        let mut epoch = first.epoch;
+        let mut project = Arc::downgrade(&first.p);
+        let mut at = first;
+        loop {
+            if !at.clock.stopped.load(Ordering::Acquire) {
+                if epoch != at.epoch || !project.ptr_eq(&Arc::downgrade(&at.p)) {
+                    mixer = Mixer::default();
+                    epoch = at.epoch;
+                    project = Arc::downgrade(&at.p);
+                }
+                let result = play(&mut device, &mut mixer, &at);
+                if !at.clock.stopped.load(Ordering::Acquire) {
+                    // A stalled stream may belong to a removed device. Reopen
+                    // it on retry, preserving successful decoding work.
+                    at.clock.retire();
+                    device = None;
+                    let _ = at.finished.try_send(result.err().map(|e| e.to_string()));
+                }
+            }
+            drop(at);
+            let Ok(next) = receive.recv_timeout(Duration::from_secs(8)) else {
+                break;
+            };
+            at = next;
+        }
+    }
+}
+
+fn play(device: &mut Option<Device>, mix: &mut Mixer, at: &Cursor) -> Result<()> {
+    let device = match device {
+        Some(current) => current,
+        None => device.insert(Device::open()?),
+    };
+    at.clock.rate.store(device.rate, Ordering::Release);
+    let sink = rodio::Sink::try_new(&device.handle)?;
+    let mut next = at.start;
+    while at.clock.active() {
+        if next >= at.end || sink.len() >= 4 {
+            std::thread::sleep(Duration::from_millis(4));
+            continue;
+        }
+        let block = Sound::new(&at.p, &at.root, &at.id, next, (at.end - next).min(5));
+        let pcm = mix.mix_until(&block, &|| at.clock.stopped.load(Ordering::Acquire))?;
+        if !at.clock.active() {
+            break;
+        }
+        let base = usize::try_from(next - at.start)?
+            .checked_mul(audio::TICK * 2)
+            .context("Audio time overflow")?;
+        for (i, tick) in pcm.chunks(audio::TICK).enumerate() {
+            let pair = tick
+                .iter()
+                .fold([0f32; 2], |v, k| [v[0].max(k[0].abs()), v[1].max(k[1].abs())]);
+            let _ = at.levels.try_send(Peak {
+                t: next + i as i32,
+                pair,
+            });
+        }
+        next += block.length;
+        sink.append(Block::new(pcm, base, at.clock.clone()));
+    }
+    sink.stop();
     Ok(())
 }
 

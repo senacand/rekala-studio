@@ -3,7 +3,7 @@ use super::*;
 use crate::timeline::Cut;
 
 impl Renderer {
-    fn isolated(&mut self, f: &mut Frame, v: &View<'_>, layer: Option<&Layer>) -> Result<Texture> {
+    pub(super) fn isolated(&mut self, f: &mut Frame, v: &View<'_>, layer: Option<&Layer>) -> Result<Texture> {
         let tex = self.gpu.target(v.size[0], v.size[1]);
         if let Some(r) = layer.filter(|r| r.v(r.visibility(), v.tick, 1.) > 0.5) {
             let (src, q) = self.content(f, v, r)?;

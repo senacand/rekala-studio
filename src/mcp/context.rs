@@ -56,6 +56,9 @@ pub(super) fn snapshot(e: &Editor, full: bool, gpu: &Gpu) -> Result<Value> {
             "supportsSceneReview":true,
             "supportsSetReview":true,
             "supports3DReview":true,
+            "canvasGuides":!e.guides.is_empty(),
+            "canvasGuide":crate::viewport::guide_code(&e.last_guide),
+            "reviewGuides":crate::viewport::GUIDE_NAMES.map(|(id,_)|id),
             "controls":controls,
             "showDraft":false
         }),
@@ -176,8 +179,6 @@ fn describe_playback(info: &mut Value, e: &Editor, sc: &Source) -> Result<()> {
             "previewRestoreVolume":(e.restore_volume*100.).round() as i32,
             "previewMuted":e.volume<=0.,
             "viewportTools":crate::viewport::shortcuts(e),
-            "canvasGuides":!e.guides.is_empty(),
-            "canvasGuide":crate::viewport::guide_code(&e.last_guide),
             "previewQuality":e.quality,
             "live":e.live,
             "reviewEnabled":e.auto_review

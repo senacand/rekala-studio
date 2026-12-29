@@ -1,13 +1,16 @@
 // SPDX-License-Identifier: MPL-2.0
+//! Each cue owns its audio clock and telemetry. A dropped cue cancels both
+//! playback and outstanding decoding, including seeks within the same edit.
 use super::*;
 mod driver;
-use driver::{Clock, play};
+use driver::{Clock, OutputQueue};
 #[cfg(debug_assertions)]
 mod probe;
 use crossbeam_channel::{Receiver, Sender, bounded};
 #[cfg(debug_assertions)]
 pub(super) use probe::run as test_device;
 use rekala_studio::audio::{self, Mixer, Sound};
+
 #[derive(Clone)]
 struct Cursor {
     epoch: u64,
@@ -17,16 +20,35 @@ struct Cursor {
     start: i32,
     end: i32,
     clock: Arc<Clock>,
+    levels: Sender<Peak>,
+    finished: Sender<Option<String>>,
 }
+
+#[derive(Clone, Copy)]
+struct Peak {
+    t: i32,
+    pair: [f32; 2],
+}
+impl Peak {
+    fn value(self) -> f32 {
+        self.pair[0].max(self.pair[1])
+    }
+}
+
 struct Run {
     cursor: Cursor,
     local: i32,
     last: i32,
     observed: Instant,
     ticks: i32,
-    wall_only: bool,
     cadence: Option<(Instant, i32)>,
+    completion: Receiver<Option<String>>,
+    retry: Option<Instant>,
+    peaks: Receiver<Peak>,
+    pending: Option<Peak>,
+    held: Option<Peak>,
 }
+
 impl Run {
     fn new(e: &Editor) -> Option<Self> {
         let (id, start) = audio::playback_origin(&e.project, &e.focus);
@@ -40,7 +62,11 @@ impl Run {
         if start >= end {
             return None;
         }
+        let (levels, peaks) = bounded(48);
+        let (finished, completion) = bounded(1);
         let cursor = Cursor {
+            levels,
+            finished,
             epoch: e.epoch,
             p: e.project.clone(),
             root: e.root.clone(),
@@ -55,19 +81,25 @@ impl Run {
             last: local,
             observed: Instant::now(),
             ticks: 0,
-            wall_only: false,
+            completion,
+            peaks,
+            pending: None,
+            held: None,
+            retry: None,
             cadence: None,
         })
     }
     fn matches(&self, e: &Editor, id: &str, t: i32) -> bool {
         self.cursor.epoch == e.epoch
             && self.cursor.id == id
-            && (self.wall_only || e.focus.time == self.last)
+            && (!self.cursor.clock.active() || e.focus.time == self.last)
             && t < self.cursor.end
             && (t - self.cursor.start == e.focus.time - self.local)
+            && self.retry.is_none_or(|when| Instant::now() < when)
     }
+
     fn now(&mut self, e: &Editor) -> Option<i32> {
-        if self.wall_only || e.epoch != self.cursor.epoch || self.last != e.focus.time {
+        if e.epoch != self.cursor.epoch || self.last != e.focus.time || !self.cursor.clock.active() {
             return None;
         }
         let n = self.cursor.clock.elapsed();
@@ -75,14 +107,51 @@ impl Run {
             self.ticks = n;
             self.observed = Instant::now();
         }
-        if self.observed.elapsed() > Duration::from_secs(1)
-            || self.cursor.clock.stopped.load(Ordering::Acquire)
-        {
-            self.wall_only = true;
-            self.cursor.clock.stop();
+        if self.observed.elapsed() > Duration::from_secs(1) {
+            // Let the transport run while a slow read finishes. Never play
+            // these samples late. Re-cue at the current time as soon as the
+            // worker releases this run, reusing the freshly decoded page.
+            self.cursor.clock.retire();
             return None;
         }
         Some(self.local.saturating_add(n))
+    }
+
+    fn poll(&mut self, e: &mut Editor, t: i32) -> Option<String> {
+        self.last = e.focus.time;
+        self.cursor.clock.volume(e.volume);
+        if let Ok(error) = self.completion.try_recv() {
+            let delay = if error.is_some() {
+                Duration::from_secs(3)
+            } else {
+                Duration::ZERO
+            };
+            self.retry = Some(Instant::now() + delay);
+            e.meters = serde_json::Value::Null;
+            return error;
+        }
+        if !self.cursor.clock.active() {
+            e.meters = serde_json::Value::Null;
+            return None;
+        }
+        // Meters describe the mix before monitor gain, but only for ticks
+        // the output callback actually consumed. Decoded lookahead is private.
+        let accepted = self.cursor.start.saturating_add(self.cursor.clock.elapsed());
+        while let Some(peak) = self.pending.take().or_else(|| self.peaks.try_recv().ok()) {
+            if peak.t > t || peak.t >= accepted {
+                self.pending = Some(peak);
+                break;
+            }
+            let db = |v: f32| 20. * v.max(0.001).log10();
+            let top = self.held.filter(|l| l.value() > peak.value()).unwrap_or(peak);
+            self.held = Some(top);
+            e.meters = serde_json::json!({
+                "leftDbfs": db(peak.pair[0]), "rightDbfs": db(peak.pair[1]),
+                "heldDbfs": db(top.value()), "peakFrame": top.t,
+                "over": top.value() > 1., "playing": true
+            });
+        }
+        None
     }
 }
 impl Drop for Run {
@@ -90,63 +159,36 @@ impl Drop for Run {
         self.cursor.clock.stop();
     }
 }
-#[derive(Clone, Copy)]
-struct Peak {
-    epoch: u64,
-    t: i32,
-    pair: [f32; 2],
-}
+
 mod strip;
 mod waves;
 pub(super) struct Soundtrack {
-    send: Sender<Option<Cursor>>,
-    replace: Receiver<Option<Cursor>>,
-    error: Receiver<String>,
+    output: OutputQueue,
     run: Option<Run>,
     silent: Option<(u64, String)>,
+    reported: Option<String>,
     waves: waves::Waves,
     strips: strip::Strips,
-    levels: Receiver<Peak>,
-    pending: std::collections::VecDeque<Peak>,
-    held: Option<Peak>,
 }
 impl Soundtrack {
     pub fn new(ctx: &egui::Context) -> Result<Self> {
-        let (levels_tx, levels) = bounded(48);
-        let (send, receive) = bounded::<Option<Cursor>>(1);
-        let replace = receive.clone();
-        let (tx, error) = bounded(2);
-        std::thread::Builder::new()
-            .name("Audio playback".into())
-            .spawn(move || {
-                while let Ok(Some(first)) = receive.recv() {
-                    let active = first.clock.clone();
-                    if let Err(e) = play(&receive, first, &levels_tx) {
-                        active.stop();
-                        let _ = tx.try_send(e.to_string());
-                    }
-                }
-            })?;
         Ok(Self {
-            send,
-            replace,
-            error,
+            output: OutputQueue::start()?,
             run: None,
             silent: None,
+            reported: None,
             waves: waves::Waves::new(ctx)?,
             strips: Default::default(),
-            levels,
-            pending: Default::default(),
-            held: None,
         })
     }
     pub fn has_device_clock(&self) -> bool {
-        self.run.as_ref().is_some_and(|r| !r.wall_only)
+        self.run.as_ref().is_some_and(|r| r.cursor.clock.active())
     }
     pub fn now(&mut self, e: &Editor) -> Option<i32> {
         let run = self.run.as_mut()?;
-        if run.last != e.focus.time && !run.wall_only {
-            // Preserve a manual seek until update can cue the decoder there.
+        if run.last != e.focus.time {
+            // A direct seek always takes precedence over both clocks.
+            self.run = None;
             return Some(e.focus.time);
         }
         let accepted = run.now(e)?;
@@ -167,77 +209,47 @@ impl Soundtrack {
         run.last = predicted.clamp(accepted - 2, accepted).max(run.last);
         Some(run.last)
     }
-    fn send(&self, request: Option<Cursor>) {
-        if let Err(err) = self.send.try_send(request) {
-            let _ = self.replace.try_recv();
-            let _ = self.send.try_send(err.into_inner());
-        }
-    }
+
     pub fn update(&mut self, e: &mut Editor) -> Option<String> {
         self.waves.collect(e);
-        let playing = e.focus.playing && e.is_open();
+        if !e.focus.playing || !e.is_open() {
+            self.halt();
+            e.meters = serde_json::Value::Null;
+            return None;
+        }
         let (source, t) = audio::playback_origin(&e.project, &e.focus);
-        let restart = playing
-            && self.run.as_ref().is_none_or(|r| !r.matches(e, &source, t))
+        if self.run.as_ref().is_none_or(|r| !r.matches(e, &source, t))
             && self
                 .silent
                 .as_ref()
-                .is_none_or(|(epoch, id)| *epoch != e.epoch || id != &source);
-        if !playing || restart {
-            self.held = None;
-            self.pending.clear();
+                .is_none_or(|(epoch, id)| *epoch != e.epoch || id != &source)
+        {
             e.meters = serde_json::Value::Null;
-            for _ in self.levels.try_iter() {}
-            self.silent = None;
-            if self.run.take().is_some() {
-                self.send(None);
-            }
-            if playing {
-                self.run = Run::new(e);
-                if let Some(run) = &self.run {
-                    run.cursor.clock.volume(e.volume);
-                    self.send(Some(run.cursor.clone()));
-                } else {
-                    self.silent = Some((e.epoch, source));
-                }
+            self.run = Run::new(e);
+            if let Some(run) = &self.run {
+                self.silent = None;
+                run.cursor.clock.volume(e.volume);
+                self.output.cue(&run.cursor);
+            } else {
+                self.silent = Some((e.epoch, source));
             }
         }
-        if let Some(run) = &mut self.run {
-            run.last = e.focus.time;
-            run.cursor.clock.volume(e.volume);
-            for p in self.levels.try_iter() {
-                if self.pending.back().is_some_and(|last| p.t <= last.t) {
-                    self.pending.clear();
-                }
-                self.pending.push_back(p);
-            }
-            while self
-                .pending
-                .front()
-                .is_some_and(|l| l.epoch != e.epoch || l.t <= t)
-            {
-                let Some(p) = self.pending.pop_front() else { break };
-                if p.epoch != e.epoch {
-                    continue;
-                }
-                let val = |l: Peak| l.pair[0].max(l.pair[1]);
-                let db = |v: f32| 20. * v.max(0.001).log10();
-                let top = self
-                    .held
-                    .filter(|l| l.epoch == p.epoch && val(*l) > val(p))
-                    .unwrap_or(p);
-                self.held = Some(top);
-                e.meters = serde_json::json!({"leftDbfs":db(p.pair[0]),"rightDbfs":db(p.pair[1]),"heldDbfs":db(val(top)),"peakFrame":top.t,"over":val(top)>1.,"playing":true});
-            }
+        let run = self.run.as_mut()?;
+        if run.ticks > 0 && run.cursor.clock.active() {
+            self.reported = None;
         }
-        self.error.try_recv().ok()
+        let error = run.poll(e, t)?;
+        if self.reported.as_ref() == Some(&error) {
+            return None;
+        }
+        self.reported = Some(error.clone());
+        Some(format!("{error}. Retrying audio playback…"))
     }
+
     pub fn halt(&mut self) {
-        self.held = None;
-        self.pending.clear();
+        self.reported = None;
         self.silent = None;
         self.run = None;
-        self.send(None);
     }
     pub fn clear_media(&mut self) {
         self.waves.clear();
@@ -245,3 +257,6 @@ impl Soundtrack {
         self.silent = None;
     }
 }
+
+#[cfg(test)]
+mod tests;

@@ -127,21 +127,27 @@ class Session:
         return self.client.call("compose_project",dict(
             revision=result["revision"],proposal=result["proposal"],action=action))
 
-    def inspect(self,result,*,source=None,frames=None,compare=False,view=None,**pose):
-        """Follow the recommended review. An explicit Scene source can use view="3d" and eye/aim."""
+    def inspect(self,result,*,source=None,frames=None,compare=False,view=None,guide=None,**pose):
+        """Review a shot. guide="current" or a guide ID adds framing only to the returned image."""
         suggested=result["review"].get("source")
         tool=result.get("reviewTool","review_scene") if not source or source==suggested else "review_scene"
         if view is not None:
             pose["view"]=view
+        if guide is not None:
+            pose["guide"]=guide
         return self._picture(tool,result,source,frames,compare,pose)
 
-    def inspect_set(self,result,*,source=None,frames=None,compare=False,**pose):
+    def inspect_set(self,result,*,source=None,frames=None,compare=False,guide=None,**pose):
         """Choose a Set by source ID. Supply eye, aim and optionally fov and roll, or omit to fit."""
+        if guide is not None:
+            pose["guide"]=guide
         return self._picture("review_set",result,source,frames,compare,pose)
 
     def _picture(self,tool,result,source,frames,compare,pose):
-        if pose.keys()-{"view","eye","aim","fov","roll"}:
+        if pose.keys()-{"view","eye","aim","fov","roll","guide"}:
             raise ValueError("Use eye, aim, fov and roll to choose the viewpoint.")
+        if "guide" in pose and "guide" not in self.schemas[tool]["properties"]:
+            raise ValueError("This MCP connection cannot draw review guides. Check the editor and bridge versions.")
         args = dict(result["review"],**pose)
         if source:
             args["source"]=source

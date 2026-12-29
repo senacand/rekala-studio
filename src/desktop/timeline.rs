@@ -55,7 +55,19 @@ struct DropPoint<'a> {
     id: Option<&'a str>,
     at: Pos2,
 }
+const SNAP_DISTANCE: f32 = 6.5;
+
 impl Axis {
+    fn scrub(self, e: &mut Editor, x: f32, magnet: bool) {
+        let scale = f64::from(self.ppf);
+        let at = f64::from(x - self.r.left()) / scale + f64::from(self.start);
+        let radius = if magnet {
+            f64::from(SNAP_DISTANCE) / scale
+        } else {
+            0.
+        };
+        e.scrub(at, radius);
+    }
     fn x(self, t: i32) -> f32 {
         self.r.left() + (t as f32 - self.start) * self.ppf
     }
@@ -531,12 +543,7 @@ impl App {
             }
             let read = region(ui, lane, "scrub guide", Sense::click_and_drag())
                 .on_hover_cursor(CursorIcon::PointingHand);
-            if (read.clicked() || read.dragged_by(PointerButton::Primary))
-                && let Some(pt) = read.interact_pointer_pos()
-            {
-                self.e.focus.playing = false;
-                self.e.seek(axis.time(pt.x));
-            }
+            self.scrub_timeline(ui, axis, &read);
         }
         hand.draw(
             p,
@@ -599,18 +606,11 @@ impl App {
         let mut marked = None;
         let pointer = ui.input(|i| i.pointer.hover_pos()).filter(|p| r.contains(*p));
         let beat_y = r.bottom() - 11.;
-        if let Some(ticks) = sc
-            .meta
-            .get("beatGrid")
-            .or_else(|| sc.meta.get("beats"))
-            .and_then(|v| v.get("ticks"))
-            .and_then(serde_json::Value::as_array)
         {
             let from = axis.time(r.left()).saturating_sub(1);
-            let left = ticks.partition_point(|v| v.as_i64().is_some_and(|n| n < i64::from(from)));
             let mut prior = r.left() - 6.;
-            for frame in ticks.iter().skip(left).filter_map(|v| v.as_i64()) {
-                let x = axis.x(frame as i32);
+            for frame in sc.beats_from(from) {
+                let x = axis.x(frame);
                 if x > r.right() {
                     break;
                 }
@@ -622,16 +622,17 @@ impl App {
                 if let Some(pt) = pointer {
                     let dist = pt.distance_sq(center);
                     if dist <= 16. && marked.is_none_or(|(_, d)| dist < d) {
-                        marked = Some((frame as i32, dist));
+                        marked = Some((frame, dist));
                     }
                 }
                 draw_diamond(&p, center, 1.8, c.amber, true);
             }
         }
         let head = region(ui, r, "ruler", Sense::click_and_drag()).on_hover_cursor(CursorIcon::PointingHand);
+        let mut note = None;
         if let Ok(scope) = rekala_studio::scope::Scope::current(&self.e) {
-            for mark in self.e.marks() {
-                let x = axis.x(scope.local(int(&mark, "frame", 0)));
+            for (tick, mark) in self.e.timeline_marks(&scope) {
+                let x = axis.x(tick);
                 if x < r.left() || x > r.right() {
                     continue;
                 }
@@ -645,42 +646,44 @@ impl App {
                         },
                 );
                 draw_diamond(&p, at, 6., rgb(0xffcb62), true);
-                let id = s(&mark, "id").to_owned();
+                let id = s(mark, "id");
                 let hit = region(
                     ui,
                     Rect::from_center_size(at, Vec2::splat(15.)),
-                    ("marker", &id),
+                    ("marker", id),
                     Sense::click(),
                 )
-                .on_hover_text(s(&mark, "note"));
-                if hit.double_clicked() {
-                    self.action(Action::Marker(NoteAction::Rename(id)));
-                    return;
-                }
-                if hit.clicked() {
-                    self.action(Action::Marker(NoteAction::Jump(id)));
-                    return;
-                }
-                if hit.secondary_clicked() {
-                    self.show_menu(
-                        "Review note",
-                        at,
-                        vec![
-                            Entry::new(
-                                Icon::Edit,
-                                "Edit note…",
-                                Action::Marker(NoteAction::Rename(id.clone())),
-                            ),
-                            Entry::new(
-                                Icon::Check,
-                                "Resolve pin",
-                                Action::Marker(NoteAction::Resolve(id)),
-                            ),
-                        ],
-                    );
-                    return;
+                .on_hover_text(s(mark, "note"));
+                if hit.clicked() || hit.secondary_clicked() {
+                    note = Some((id.to_owned(), at, hit));
+                    break;
                 }
             }
+        }
+        if let Some((id, at, hit)) = note {
+            if hit.double_clicked() {
+                self.action(Action::Marker(NoteAction::Rename(id)));
+            } else if hit.clicked() {
+                self.action(Action::Marker(NoteAction::Jump(id)));
+            } else {
+                self.show_menu(
+                    "Review note",
+                    at,
+                    vec![
+                        Entry::new(
+                            Icon::Edit,
+                            "Edit note…",
+                            Action::Marker(NoteAction::Rename(id.clone())),
+                        ),
+                        Entry::new(
+                            Icon::Check,
+                            "Resolve pin",
+                            Action::Marker(NoteAction::Resolve(id)),
+                        ),
+                    ],
+                );
+            }
+            return;
         }
         if let Some((tick, _)) = marked
             && head.hovered()
@@ -705,16 +708,23 @@ impl App {
                 ));
             }
         }
-        if (head.clicked()
-            || head.dragged_by(PointerButton::Primary)
-            || head.is_pointer_button_down_on() && ui.input(|i| i.pointer.primary_down()))
-            && let Some(pt) = head.interact_pointer_pos()
-        {
-            self.e.focus.playing = false;
-            self.e.seek(axis.time(pt.x))
-        }
+        self.scrub_timeline(ui, axis, &head);
         if head.secondary_clicked() {
             self.range_menu(head.interact_pointer_pos().unwrap_or_else(|| r.center()));
+        }
+    }
+    fn scrub_timeline(&mut self, ui: &Ui, axis: Axis, response: &Response) {
+        if (response.clicked()
+            || response.dragged_by(PointerButton::Primary)
+            || response.drag_stopped_by(PointerButton::Primary)
+            || response.is_pointer_button_down_on() && ui.input(|i| i.pointer.primary_down()))
+            && let Some(pt) = response.interact_pointer_pos()
+        {
+            axis.scrub(
+                &mut self.e,
+                pt.x,
+                self.tracks.snap && !ui.input(|i| i.modifiers.alt),
+            );
         }
     }
     pub(super) fn track_filters(&mut self, origin: Pos2) {
@@ -916,5 +926,41 @@ impl App {
                 PropertyView::Animated,
             )));
         }
+    }
+}
+
+#[cfg(test)]
+mod scrub_tests {
+    use super::*;
+
+    #[test]
+    fn scrub_uses_screen_distance_in_both_directions_and_respects_bypass() -> Result<()> {
+        let mut e = Editor::empty(Arc::new(Catalog::load()?));
+        e.file = Some("test.rekala".into());
+        e.add_source("Scrub", false, 600)?;
+        e.seek(240);
+        e.mark("add", "", "Note", None)?;
+        let revision = e.revision;
+        for scale in [0.25, 1., 4., 10.] {
+            let axis = Axis {
+                r: rect(125., 0., 1100., 34.),
+                start: 200.,
+                ppf: scale,
+            };
+            for sign in [-1., 1.] {
+                let x = axis.x(240) + sign * 6.;
+                e.focus.playing = true;
+                axis.scrub(&mut e, x, true);
+                assert_eq!(e.focus.time, 240);
+                assert!(!e.focus.playing);
+                axis.scrub(&mut e, x, false);
+                assert_eq!(e.focus.time, axis.time(x));
+                let out = axis.x(240) + sign * 7.;
+                axis.scrub(&mut e, out, true);
+                assert_eq!(e.focus.time, axis.time(out));
+            }
+        }
+        assert_eq!(e.revision, revision);
+        Ok(())
     }
 }

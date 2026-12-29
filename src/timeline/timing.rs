@@ -232,6 +232,37 @@ impl Project {
     }
 }
 
+impl Source {
+    /// A scrub uses the fractional pointer position. Rounding it before the
+    /// distance comparison changes the magnetic radius with zoom. Exclude the
+    /// playhead itself, and keep clip ends exclusive even at a shared cut.
+    pub fn scrub_target(&self, at: f64, radius: f64, markers: impl Iterator<Item = i32>) -> i32 {
+        let last = self.ticks.saturating_sub(1).max(0);
+        let at = at.clamp(0., f64::from(last));
+        let mut target = at.round() as i32;
+        if !radius.is_finite() || radius <= 0. {
+            return target;
+        }
+        let beats = self
+            .beats_from((at - radius).floor() as i32)
+            .take_while(|&tick| f64::from(tick) <= at + radius);
+        let edges = self
+            .layers
+            .iter()
+            .filter(|l| !l.effect() && l.kind != "output")
+            .flat_map(|l| [l.start, l.end()]);
+        let mut best = radius;
+        for tick in markers.chain(beats).chain(edges).chain([0, last]) {
+            let distance = (f64::from(tick) - at).abs();
+            if (0..=last).contains(&tick) && distance < best {
+                best = distance;
+                target = tick;
+            }
+        }
+        target
+    }
+}
+
 impl ClipDrag<'_> {
     fn resolve(&self, sc: &Source, members: &[String]) -> i32 {
         let moving = || sc.layers.iter().filter(|l| members.contains(&l.id));
@@ -239,7 +270,7 @@ impl ClipDrag<'_> {
         if let Some(snap) = self.snap {
             let stops = [snap.playhead, 0, sc.ticks]
                 .into_iter()
-                .chain(sc.beats().ticks)
+                .chain(sc.beats_from(0))
                 .chain(
                     sc.layers
                         .iter()
@@ -303,6 +334,26 @@ mod tests {
         sc.insert(sound);
         sc.link(&ids[0], &ids[1..], true)?;
         Ok((doc, id, ids))
+    }
+
+    #[test]
+    fn scrub_resolves_nearest_edge_beat_or_marker_without_snapping_to_itself() -> Result<()> {
+        let (mut doc, id, _) = linked()?;
+        let sc = doc.source_mut(&id)?;
+        let mut beats = sc.beats();
+        beats.ticks = vec![36, 76];
+        sc.put_beats(beats)?;
+        let target = |t| sc.scrub_target(t, 6.5, [40, 65].into_iter());
+        assert_eq!(target(5.), 10);
+        assert_eq!(target(60.), 65);
+        assert_eq!(target(67.5), 65);
+        assert_eq!(target(68.25), 70);
+        assert_eq!(target(74.), 76);
+        assert_eq!(target(34.), 36);
+        assert_eq!(target(51.), 51);
+        assert_eq!(target(0.2), 0);
+        assert_eq!(target(999.), 159);
+        Ok(())
     }
 
     #[test]

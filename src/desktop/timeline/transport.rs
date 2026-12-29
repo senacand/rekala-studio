@@ -373,7 +373,7 @@ impl App {
                 Button::icon_only(
                     "snap",
                     Icon::Magnet,
-                    "Snap to clips, beats and canvas guides · Hold Alt to bypass",
+                    "Snap the playhead to markers, beats and clip edges. Snap clips and canvas guides. Hold Alt to bypass.",
                 )
                 .selected(self.tracks.snap),
             )

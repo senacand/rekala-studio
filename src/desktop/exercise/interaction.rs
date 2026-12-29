@@ -150,6 +150,7 @@ pub(super) fn input() -> impl Iterator<Item = Step> {
     ]);
     if std::env::var_os("REKALA_STUDIO_TEST_DRAG_PROJECT").is_none() {
         menus(&mut steps);
+        scrub(&mut steps);
     }
     steps.into_iter()
 }
@@ -161,6 +162,49 @@ fn label_for(label: &str) -> &'static str {
         _ => "interaction axis",
     }
 }
+fn scrub(steps: &mut Vec<Step>) {
+    use Step::*;
+    steps.extend([
+        Run("scrub setup", check),
+        Wait,
+        Move(825., 661.),
+        Press(825., 661., true),
+        Move(890., 661.),
+        Run("scrub marker", check),
+        Shot("marker-snap"),
+        Move(923., 661.),
+        Move(899., 661.),
+        Press(899., 661., false),
+        Run("scrub marker", check),
+        // Start on the marker diamond while it sits under the playhead.
+        Move(895., 665.),
+        Press(895., 665., true),
+        Move(815., 661.),
+        Move(775., 661.),
+        Press(775., 661., false),
+        Run("scrub beat", check),
+        Move(630., 661.),
+        Press(630., 661., true),
+        Move(684., 661.),
+        Press(684., 661., false),
+        Run("scrub edge", check),
+        Move(825., 661.),
+        AltPress(825., 661., true),
+        Move(890., 661.),
+        AltPress(890., 661., false),
+        Run("scrub free", check),
+        Press(825., 661., true),
+        Press(825., 661., false),
+        Key(egui::Key::N, Modifiers::NONE),
+        Wait,
+        Move(825., 661.),
+        Press(825., 661., true),
+        Move(890., 661.),
+        Press(890., 661., false),
+        Run("scrub free", check),
+    ]);
+}
+
 fn menus(steps: &mut Vec<Step>) {
     use Step::*;
     let key = |key| Key(key, Modifiers::NONE);
@@ -170,7 +214,7 @@ fn menus(steps: &mut Vec<Step>) {
         Run("viewer ready", viewer_ready),
     ]);
     for (x, y, target) in [
-        (220., 26., "interaction File"),
+        (180., 26., "interaction File"),
         (686., 73., "interaction Canvas guides"),
         (1164., 620., "interaction Playback range"),
         (1164., 583., "interaction Preview quality"),
@@ -200,7 +244,7 @@ fn menus(steps: &mut Vec<Step>) {
             Run("interaction closed", check),
         ]);
     }
-    steps.extend(click(316., 26.));
+    steps.extend(click(276., 26.));
     steps.extend([
         Run("interaction Add", check),
         Shot("add-menu"),
@@ -230,7 +274,7 @@ fn menus(steps: &mut Vec<Step>) {
         Wait,
         Run("interaction closed", check),
     ]);
-    steps.extend(click(316., 26.));
+    steps.extend(click(276., 26.));
     steps.extend([
         Move(438., 157.),
         Run("interaction hover 3D object", check),
@@ -258,9 +302,9 @@ fn menus(steps: &mut Vec<Step>) {
         Wait,
         Run("interaction Add", check),
     ]);
-    steps.extend(click(315., 26.));
+    steps.extend(click(276., 26.));
     steps.push(Run("interaction closed", check));
-    steps.extend(click(316., 26.));
+    steps.extend(click(276., 26.));
     steps.extend([
         Text("3D object"),
         Wait,
@@ -273,9 +317,9 @@ fn menus(steps: &mut Vec<Step>) {
     ]);
     // A click on the opener dismisses the whole stack.
     steps.extend([key(egui::Key::Enter), Wait, Run("interaction 3D object", check)]);
-    steps.extend(click(315., 26.));
+    steps.extend(click(276., 26.));
     steps.push(Run("interaction closed", check));
-    steps.extend(click(316., 26.));
+    steps.extend(click(276., 26.));
     steps.extend(click(431., 157.));
     steps.extend([
         Run("interaction 3D object", check),
@@ -287,7 +331,7 @@ fn menus(steps: &mut Vec<Step>) {
     steps.push(Run("interaction 2D layer", check));
     steps.extend(click(681., 331.));
     steps.extend([Run("interaction added", check), Key(egui::Key::Z, ctrl()), Wait]);
-    steps.extend(click(446., 26.));
+    steps.extend(click(406., 26.));
     steps.extend([
         Move(556., 186.),
         Run("interaction hover Preview quality", check),
@@ -428,6 +472,32 @@ pub(super) fn check(qa: &mut Exercise, app: &mut App, case: &'static str) -> Res
             if !app.e.scene()?.layers.iter().any(|l| l.kind == "camera") {
                 app.e.add("camera", "Camera", "", "", 0)?;
             }
+        }
+        "scrub setup" => {
+            app.tracks.snap = true;
+            app.e.seek(300);
+            app.e.mark("add", "", "Ruler", None)?;
+            app.e.edit("Beat", |p, f, _| {
+                let sc = p.source_mut(&f.source)?;
+                let mut grid = sc.beats();
+                grid.ticks = vec![240];
+                sc.put_beats(grid)
+            })?;
+            app.e.add("cube", "Cut", "", "", 200)?;
+            app.e.seek(0);
+        }
+        "scrub marker" | "scrub free" | "scrub beat" | "scrub edge" => {
+            let target = match case {
+                "scrub marker" => 300,
+                "scrub beat" => 240,
+                "scrub edge" => 200,
+                _ => 298,
+            };
+            ensure!(
+                app.e.focus.time == target && !app.e.focus.playing,
+                "{case}: expected {target}, got {}",
+                app.e.focus.time
+            );
         }
         "interaction title" => {
             if std::env::var_os("REKALA_STUDIO_TEST_FULL_FX").is_some() {

@@ -6,6 +6,23 @@ impl Editor {
     pub fn seek(&mut self, t: i32) {
         self.focus.time = t.clamp(0, self.active().map_or(0, |s| s.ticks.saturating_sub(1).max(0)));
     }
+    /// Pointer scrubbing can snap. Explicit jumps, playback, frame stepping
+    /// and MCP seeks always use the exact requested tick.
+    pub fn scrub(&mut self, at: f64, radius: f64) {
+        if !at.is_finite() {
+            return;
+        }
+        let Some(scene) = self.active() else { return };
+        let scope = (radius > 0.)
+            .then(|| crate::scope::Scope::current(self).ok())
+            .flatten();
+        let marks = scope
+            .iter()
+            .flat_map(|scope| self.timeline_marks(scope).map(|(time, _)| time));
+        let target = scene.scrub_target(at, radius, marks);
+        self.focus.playing = false;
+        self.seek(target);
+    }
     pub fn bookmark(&self, path: &str) -> Option<[i32; 2]> {
         if path == self.focus.location() {
             self.focus.range
@@ -99,6 +116,38 @@ impl Editor {
         self.recall_marks();
         self.focus.playing = false;
         self.seek(t);
+        Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn scrub_uses_parent_markers_only_when_inside_a_placement() -> Result<()> {
+        let mut e = Editor::empty(Arc::new(Catalog::load()?));
+        e.file = Some("example.rekala".into());
+        let outer = e.add_source("Film", false, 1000)?;
+        let child = e.add_source("Detail", false, 180)?;
+        e.seek(30);
+        e.mark("add", "", "Independent note", None)?;
+        e.open_source(&outer, None)?;
+        let layer = e.add("scene", "Detail", "", &child, 70)?;
+        e.seek(140);
+        e.mark("add", "", "Placement note", None)?;
+        e.open_source(&child, Some(&layer))?;
+        e.scrub(72., 4.);
+        assert_eq!(e.focus.time, 70);
+        e.scrub(32., 4.);
+        assert_eq!(e.focus.time, 32);
+        e.open_source(&child, None)?;
+        e.scrub(72., 4.);
+        assert_eq!(e.focus.time, 72);
+        e.scrub(32., 4.);
+        assert_eq!(e.focus.time, 30);
+        e.seek(32);
+        assert_eq!(e.focus.time, 32);
         Ok(())
     }
 }

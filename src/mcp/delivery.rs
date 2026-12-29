@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 use super::*;
 use crate::{
-    export::{Progress, Spec},
+    export::{Progress, Request, Spec},
     link::session_id,
 };
 pub(super) fn status(p: Progress) -> Result<Value> {
@@ -46,6 +46,15 @@ pub(super) fn status(p: Progress) -> Result<Value> {
 }
 pub(super) fn start(e: &Editor, gpu: &Gpu, job: &mut Job, a: &Value) -> Result<Value> {
     let image = s(a, "op") == "preview_frame";
+    ensure!(
+        image || a.get("guide").is_none(),
+        "Use guide with preview_frame or review_scene. Video exports have no guide."
+    );
+    let guide = if image {
+        Some(review::requested_guide(e, a)?)
+    } else {
+        None
+    };
     let scope = scope::Scope::resolve(&e.project, s(a, "source"))?;
     let first = int(a, if image { "frame" } else { "first" }, scope.first);
     let last = if image { first } else { int(a, "last", scope.last) };
@@ -107,7 +116,11 @@ pub(super) fn start(e: &Editor, gpu: &Gpu, job: &mut Job, a: &Value) -> Result<V
         e.root.clone(),
         gpu.clone(),
         spec,
-        Some((requested, first)),
+        Some(Request {
+            source: requested,
+            first,
+            guide,
+        }),
     )?;
     status(job.status())
 }

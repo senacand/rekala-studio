@@ -89,6 +89,24 @@ Both tests expect a disposable copy of the example. They leave the saved files u
 
 The same run opens **Find 2 uses** from the layer menu and again from a property. Check `uses.png` and `property-found.png`. The first search changes performers. The second selects **Position X** on the original performer at the same frame. `cargo test --lib find_uses_intersects` checks separate trims, a hidden layer and the return path through two nested Scenes.
 
+### Long recordings and timeline snapping
+
+Use an hour of synthetic video with continuous audible audio, a local scratch folder and a working default audio output. Run the timing example on the same drive for each comparison. It reports probe time, first copy progress, registration-ready metadata and the first frame decode. It does not include waveform generation. The opt-in [device test](../src/desktop/sound/probe.rs) compares the mix with samples requested by the device and silences the probe before playback.
+
+```powershell
+$movie = Read-Host "Absolute path to a one-hour video with a continuous test tone"
+$scratch = Read-Host "Existing scratch directory with room for the footage"
+.\studio.ps1 run --locked --features shader-tools --example import_timing '--' $movie $scratch
+$env:REKALA_STUDIO_AUDIO_TEST = $movie
+try {
+    .\studio.ps1 test --locked --features shader-tools --bin rekala-studio '--' desktop::sound --nocapture
+} finally {
+    Remove-Item Env:REKALA_STUDIO_AUDIO_TEST
+}
+```
+
+In the pointer exercise check `marker-snap.png`. Drag the ruler near a marker, a beat and a clip edge. Hold Alt to pass through. Toggle snapping with N and repeat. Direct project ticks and keyboard frame steps should stay exact.
+
 ## Verify GPU rendering
 
 The full test run needs a driver, FFmpeg and a skinned FBX with movable bones. Supply a local test asset. The file does not ship with the editor.
@@ -111,7 +129,11 @@ The [gallery check](../examples/catalog.rs) renders all built-in effects, transi
 
 [The Look tests](../tests/looks.rs) also compare selected live previews with the bundled images at a reduced resolution. This catches missing smoke and noise without requiring identical subpixel sampling on every GPU. If you change the timing of a still, update its image in `assets/gallery` and check the animation in the library.
 
+[Motion blur tests](../tests/motion_blur.rs) cover direction changes, holds, edits, camera motion and a moving region beside a stationary label in 30 fps footage. Inspect the pixels on both GPU backends.
+
 ## Verify the distributed folder
+
+The [skill check](../tools/skill_check.py) compares a clean PNG with another clean PNG after a guided still, checks the framing polygon on a baseline pair, and verifies the editor view and selection. Inspect `motion-guides.jpg`, `shorts.jpg`, `guide-pair.jpg` and the 60-frame clip. No guide should reach the clip.
 
 Use a local build assembled with [the packaging steps](../README.md). The checks launch only the named executable, limit PATH to system folders, use the bundled Python and skill, and create a project in a new folder with spaces and non-ASCII characters. The log and captures remain under `work`.
 

@@ -20,30 +20,25 @@ pub(crate) fn on_timeline(scope: &Scope, p: &Project, pin: &Value) -> bool {
     }
 }
 impl Editor {
-    pub fn has_review_pins(&self) -> bool {
-        let marks = arr(&self.project.meta, "marks");
-        if marks.is_empty() {
-            return false;
-        }
-        let Ok(scope) = Scope::current(self) else {
-            return false;
-        };
-        marks.iter().any(|mark| {
-            on_timeline(&scope, &self.project, mark)
-                && (scope.first..=scope.last).contains(&int(mark, "frame", -1))
+    /// Borrow notes on this timeline and express their times in the local
+    /// Scene clock. Ruler layout and snapping must agree for trimmed placements.
+    pub fn timeline_marks<'a>(&'a self, scope: &'a Scope) -> impl Iterator<Item = (i32, &'a Value)> {
+        arr(&self.project.meta, "marks").iter().filter_map(move |mark| {
+            let t = int(mark, "frame", -1);
+            (on_timeline(scope, &self.project, mark) && (scope.first..=scope.last).contains(&t))
+                .then(|| (scope.local(t), mark))
         })
+    }
+    pub fn has_review_pins(&self) -> bool {
+        !arr(&self.project.meta, "marks").is_empty()
+            && Scope::current(self).is_ok_and(|scope| self.timeline_marks(&scope).next().is_some())
     }
     pub fn marks(&self) -> Vec<Value> {
         let Ok(scope) = Scope::current(self) else {
             return Vec::new();
         };
-        arr(&self.project.meta, "marks")
-            .iter()
-            .filter(|m| {
-                on_timeline(&scope, &self.project, m)
-                    && (scope.first..=scope.last).contains(&int(m, "frame", -1))
-            })
-            .cloned()
+        self.timeline_marks(&scope)
+            .map(|(_, mark)| mark.clone())
             .collect()
     }
     /// One note drives both the canvas pin and the agent's activeMark.

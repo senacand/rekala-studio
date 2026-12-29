@@ -270,7 +270,7 @@ impl App {
                             before,
                             snap: snap.then_some(Snap {
                                 playhead: f.time,
-                                threshold: 6.5 / a.ppf,
+                                threshold: SNAP_DISTANCE / a.ppf,
                             }),
                         },
                     )

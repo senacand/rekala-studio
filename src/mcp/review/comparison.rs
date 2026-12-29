@@ -36,6 +36,7 @@ impl Comparison {
             baseline: None,
             revision: e.revision,
             sampling: Some(sampling),
+            guide: Guide::OFF,
             draft_name: draft.label.clone(),
             take: if paired { "compare" } else { "draft" },
         };

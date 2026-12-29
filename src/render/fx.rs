@@ -12,7 +12,7 @@ pub(super) struct Effect {
     clock: [f32; 4],
     pub parameters: [[f32; 4]; 18],
     layer: [f32; 4],
-    forward: [f32; 16],
+    pub(super) forward: [f32; 16],
     inverse: [f32; 16],
     meter: [[f32; 4]; 16],
 }
@@ -155,7 +155,10 @@ impl Renderer {
         };
         let scenery = Effect::new(&shape, 0, alt);
         let day = self.pass(&mut f, "Coast", &scenery, &shape, Inputs::default())?;
-        let pic = if table == "transitions" {
+        let pic = if table == "effects" && code == motion::ID {
+            let image = self.motion_card(&mut f, day, hover)?;
+            self.pass(&mut f, "ShowCard", &scenery, &image, Inputs::default())?
+        } else if table == "transitions" {
             let night = self.pass(
                 &mut f,
                 "Coast",
@@ -224,6 +227,7 @@ fn effect_pass(index: usize, code: &str) -> &str {
 }
 #[derive(Default)]
 pub(super) struct Inputs<'a> {
+    pub size: Option<[u32; 2]>,
     pub other: Option<&'a Texture>,
     pub subject: Option<&'a Texture>,
     pub camera: Option<&'a Texture>,
@@ -238,8 +242,11 @@ impl Renderer {
         source: &Texture,
         extra: Inputs<'_>,
     ) -> Result<Texture> {
-        let (frag, vertex, n, mask) =
-            original(program).with_context(|| format!("Effect program {program} is missing"))?;
+        let (frag, vertex, n, mask) = match program {
+            motion::FLOW => (include_str!("motion_flow.wgsl"), None, 3, 15),
+            motion::EXPOSE => (include_str!("motion_expose.wgsl"), None, 3, 15),
+            _ => original(program).with_context(|| format!("Effect program {program} is missing"))?,
+        };
         let particles = program == "Dust";
         let count = if particles {
             ((state.parameters[0][1] * 720.) as u32)
@@ -296,7 +303,8 @@ impl Renderer {
             layout: &p.get_bind_group_layout(0),
             entries: &entries,
         });
-        let result = self.gpu.target(source.width(), source.height());
+        let [w, h] = extra.size.unwrap_or([source.width(), source.height()]);
+        let result = self.gpu.target(w, h);
         let dest = result.create_view(&Default::default());
         if particles {
             f.cmd
@@ -374,6 +382,10 @@ impl Renderer {
         let camera = source.clone();
         let mask = f.subject.take();
         for layer in stack.into_iter().filter(|l| l.visible(v.tick)) {
+            // A reference sample stops at the same point in this stack.
+            if f.reference.as_deref() == Some(layer.id.as_str()) {
+                break;
+            }
             if v.project
                 .asset(&layer.asset)
                 .is_some_and(|a| s(a, "kind") == "lut")
@@ -416,6 +428,24 @@ impl Renderer {
             let mut code = s(&layer.meta, "effectType");
             if layer.asset.starts_with("pack_") {
                 code = &layer.asset
+            }
+            if code == motion::ID {
+                if f.reference.is_none() {
+                    match self.motion_blur(f, v, layer, &source, quad) {
+                        Ok(Some(tex)) => {
+                            source = self.apply_region(
+                                f,
+                                layer.f("fxRegion", v.tick, 0.),
+                                &source,
+                                tex,
+                                mask.as_ref(),
+                            )
+                        }
+                        Ok(None) => (),
+                        Err(e) => f.warn(layer, &e),
+                    }
+                }
+                continue;
             }
             let Some((index, spec)) = self
                 .lib

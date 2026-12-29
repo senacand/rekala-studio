@@ -67,6 +67,7 @@ enum Step {
     Text(&'static str),
     Press(f32, f32, bool),
     ShiftPress(f32, f32, bool),
+    AltPress(f32, f32, bool),
     Right(f32, f32, bool),
     Close,
     Wait,
@@ -275,10 +276,14 @@ impl Exercise {
                 input.events.push(Event::PointerMoved(pos2(x, y)));
             }
             Step::Move(x, y) => input.events.push(Event::PointerMoved(pos2(x, y))),
-            Step::Press(x, y, pressed) | Step::Right(x, y, pressed) | Step::ShiftPress(x, y, pressed) => {
+            Step::Press(x, y, pressed)
+            | Step::Right(x, y, pressed)
+            | Step::ShiftPress(x, y, pressed)
+            | Step::AltPress(x, y, pressed) => {
                 let pos = pos2(x, y);
                 let modifiers = Modifiers {
                     shift: matches!(step, Step::ShiftPress(..)),
+                    alt: matches!(step, Step::AltPress(..)),
                     ..Modifiers::NONE
                 };
                 input.events.push(Event::ModifiersChanged(modifiers));

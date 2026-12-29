@@ -59,9 +59,8 @@ pub(super) fn ticks(app: &App, p: &Painter, r: Rect, sc: &Source, axis: Axis) {
     if let Ok(scope) = rekala_studio::scope::Scope::current(&app.e) {
         obstacles.extend(
             app.e
-                .marks()
-                .iter()
-                .map(|m| axis.x(scope.local(int(m, "frame", 0))))
+                .timeline_marks(&scope)
+                .map(|(tick, _)| axis.x(tick))
                 .filter(|&x| x >= r.left() && x <= r.right()),
         );
     }

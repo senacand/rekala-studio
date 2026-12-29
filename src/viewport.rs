@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MPL-2.0
 //! Shared command layout for pointer interaction, keyboard shortcuts and MCP.
 mod controls;
+pub mod guide_image;
+pub mod guides;
 pub mod inspector;
 mod workspace;
 pub use controls::{CacheAction, CacheBudget, PropertyView, TrackFilter, TrackView};

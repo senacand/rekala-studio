@@ -122,6 +122,11 @@ impl CanvasItem {
     }
 }
 impl Quad {
+    pub(super) fn disc() -> Self {
+        let mut q = Self::full();
+        q.style[0] = 1.;
+        q
+    }
     pub fn full() -> Self {
         Self {
             pose: None,

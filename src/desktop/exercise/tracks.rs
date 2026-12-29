@@ -67,9 +67,9 @@ pub(super) fn tree(q: &mut VecDeque<Step>) {
 pub(super) fn filter(q: &mut VecDeque<Step>) {
     use Step::*;
     q.extend([
-        Move(218., 25.),
-        Press(218., 25., true),
-        Press(218., 25., false),
+        Move(180., 25.),
+        Press(180., 25., true),
+        Press(180., 25., false),
         Wait,
         Shot("file"),
         simple(egui::Key::ArrowRight),

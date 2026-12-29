@@ -68,7 +68,7 @@ Each scene has a 3D world. [Sets](sets.md) contribute shared objects and lights 
 ## Library and viewing aids
 
 - `edit_folder` without `area` organizes timeline layers. For library folders, choose `area="assets"` or `area="scenes"`. Read `folders` from `list_assets` or `list_scene_sources` first. To create a subfolder with existing items, use `edit_folder(area="assets",action="create",name="Type",parent=folderId,members=[fontId])`. `action="ungroup"` with `group=folderId` lifts contents up one level. A library move changes neither files nor layer order.
-- `get_context.canvasGuide` and `canvasGuides` report the visible overlay and toggle. To help the artist check a short, use `set_editor_view(mode="guides",guide="shorts",enabled=true,frame=f)`. Other choices are `safe`, `thirds`, `center`, `golden`, `tiktok`, `reels` and `combined`. Restore the previous state when done. This is a temporary viewer aid. Use `capture_workspace` to inspect guides. Clean reviews and final video exclude them. Phone overlays are estimates that vary with device, app and description length.
+- For a [guided picture](review.md#check-framing-with-guides), use `review_scene(frame=f,guide="current")` or a layout ID from `get_context.reviewGuides`. `review_set` and `preview_frame` support the same option. For the viewer itself, `canvasGuide` reports the chosen layout and `canvasGuides` reports visibility. Only use `set_editor_view(mode="guides",guide="shorts",enabled=true,frame=f)` when the artist wants their editor changed.
 - [Group timing examples](video.md#keep-a-selection-in-sync) cover `edit_clips`, signed starts, source handles, linked audio and camera cuts. [Type](lettering.md) covers `list_fonts`, `set_font` and multiline `propose_text`.
 
 ## Artwork

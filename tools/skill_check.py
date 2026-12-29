@@ -3,6 +3,92 @@
 import argparse, json, sys, time, wave, struct, math, base64
 from pathlib import Path
 from importlib.util import spec_from_file_location,module_from_spec
+
+def check_guide_images(session, root, private_media, write, complete, sid):
+    """Review guides on a real Scene and verify that the live viewer stays put."""
+    from PIL import Image, ImageChops
+    before=session.context()
+    support=set(before["reviewGuides"])
+    for tool in ("review_scene","review_set","preview_frame"):
+        options=session.schemas[tool]["properties"]["guide"]["enum"]
+        assert set(options)==support | {"off","current"}
+    assert "guide" not in session.schemas["render_range"]["properties"]
+    def shot(**options):
+        return session._review("review_scene", dict(source=sid,frame=25,**options))
+    chosen=shot(guide="current")
+    assert chosen["guide"]==before["canvasGuide"], chosen
+    social=shot(guide="shorts")
+    assert social["guideEstimated"] and len(social["guidePolygon"])==6, social
+    (root/"shorts.jpg").write_bytes(private_media(social["output"]).read_bytes())
+    pair=session._review("review_scene", dict(baseline=social["reviewId"]))
+    assert pair["guide"]=="shorts" and pair["guidePolygon"]==social["guidePolygon"],pair
+    assert pair["beforeTake"]=="baseline" and pair["frames"]==[25]
+    (root/"guide-pair.jpg").write_bytes(private_media(pair["output"]).read_bytes())
+    def png(**opts):
+        job=complete(write("preview_frame",source=sid,frame=25,width=960,**opts))
+        assert job["guide"]==opts.get("guide","off"),job
+        with Image.open(job["output"]) as image:
+            return image.convert("RGB")
+    clean=png()
+    guided=png(guide="thirds")
+    clean_after=png(guide="off")
+    assert ImageChops.difference(clean,clean_after).getbbox() is None
+    diff=ImageChops.difference(clean,guided)
+    assert diff.crop((319,0,322,160)).getbbox()
+    assert diff.crop((25,25,300,155)).getbbox() is None
+    after=session.context()
+    for key in ("frame","revision","canvasGuide","canvasGuides","group","view","scene"):
+        assert before[key]==after[key], (key,before[key],after[key])
+    print("Selected guide, social mask, baseline, PNG pixels and unchanged workspace OK.",flush=True)
+
+
+def check_motion_blur(session, root, private_media, write, complete):
+    """Discover, animate and export an effect through the bundled stdio API."""
+    catalog = session.client.call("list_effects", {"kind": "motionBlur"})
+    definition, = catalog["effects"]
+    assert {p["id"] for p in definition["parameters"]} == {"strength", "shutter", "samples"}
+    text = {
+        "new": "title", "name": "Title", "kind": "text", "text": "MOTION",
+        "values": {"height": 0.38, "width": 1.65, "weight": 900, "r": 1, "g": 0.78, "b": 0.36},
+        "keys": {"x": [[0, -0.8], [6, -0.8], [18, 0.8], [30, 0.8], [42, -0.8], [59, -0.8]]},
+        "curves": {"x": "linear"}
+    }
+    shutter = {
+        "new": "trail", "kind": "motionBlur",
+        "values": {"scope": "@title", "samples": 20, "shutter": 270},
+        "keys": {"strength": [[0, 0], [6, 1], [42, 1], [50, 0]]}
+    }
+    source = {
+        "new": "sample", "name": "Motion test", "duration": 60, "width": 1280, "height": 720,
+        "output": {"values": {"r": 0.08, "g": 0.08, "b": 0.18}},
+        "layers": [text], "effects": [shutter]
+    }
+    snapshot = session.read()
+    plan = session.edit(snapshot, action="preview", scenes=[source])
+    sid = plan["created"]["sources"]["@sample"]
+    ticks = [0, 12, 25, 36, 56]
+    sheet = session.inspect(plan, source=sid, frames=ticks)
+    assert sheet["frames"] == ticks and not sheet["warnings"], sheet
+    (root/"motion.jpg").write_bytes(private_media(sheet["output"]).read_bytes())
+    guided=session.inspect(plan,source=sid,frames=ticks,guide="thirds")
+    assert sheet["guide"]=="off" and guided["guide"]=="thirds" and guided["frames"]==ticks
+    (root/"motion-guides.jpg").write_bytes(private_media(guided["output"]).read_bytes())
+    session.finish(plan, action="apply")
+    def lookup():
+        return next((s for s in session.read(mode="full")["document"]["scenes"]
+                     if s["source"] == sid), None)
+    scene = lookup()
+    effect, = scene["effects"]
+    assert effect["kind"] == "motionBlur" and len(effect["keys"]["strength"]) == 4, effect
+    assert effect["values"]["shutter"] == 270 and effect["values"]["samples"] == 20, effect
+    check_guide_images(session, root, private_media, write, complete, sid)
+    job = complete(write("render_range", source=sid, first=0, last=59, width=960, fps=60))
+    assert job["done"] == 60 and "guide" not in job, job
+    write("history", action="undo")
+    assert lookup() is None
+    print("Motion blur discovery, keyed preview, apply, 60 frames and undo OK.", flush=True)
+
+
 def main():
     parser=argparse.ArgumentParser()
     parser.add_argument("project",type=Path);parser.add_argument("runtime",type=Path)
@@ -88,9 +174,10 @@ def main():
         change=write("propose_scene",document=body,title="Teal ball")
         assert change["proposal"] and change["reviewTool"]=="review_set"
         if opts.visual:
-            view=session.client.call("review_set",dict(source=src["source"],frames=[0,15,30],eye=[0,1.1,-4.2],aim=[0,1.1,0],fov=38))
+            view=session.client.call("review_set",dict(source=src["source"],frames=[0,15,30],eye=[0,1.1,-4.2],aim=[0,1.1,0],fov=38,guide="center"))
             compare=session.client.call("review_set",dict(proposal=change["proposal"],baseline=view["reviewId"]))
             assert compare["frames"]==[0,15,30] and compare["state"]=="done"
+            assert view["guide"]==compare["guide"]=="center"
             (root/"compare.jpg").write_bytes(private_media(compare["output"]).read_bytes())
             print("Set angle and before/after OK.",flush=True)
         write("apply_scene",proposal=change["proposal"],action="discard")
@@ -184,6 +271,7 @@ def main():
             write("history",action="undo")
             assert mixed_clip()["hasDucking"]
             print("Applied a 120 BPM grid, adjusted mix to -5 dBFS, removed and restored ducking",flush=True)
+            check_motion_blur(session, root, private_media, write, complete)
         write("save_project")
         print("Source preview, discard and save OK.",flush=True)
 if __name__=="__main__":main()

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 //! Project media. One FFmpeg decoder per active video reader, retained across sequential samples.
 pub mod formats;
+mod ingest;
 pub(crate) mod process;
 mod tools;
 pub use self::process::DecoderPipe;
@@ -231,11 +232,12 @@ pub fn import_with(file: &Path, root: &Path, report: &dyn Fn(usize) -> Result<()
     let _converted;
     let stem_name = file.file_stem().and_then(|v| v.to_str()).unwrap_or("Media");
     let file = if extension(file) == formats::BITMAP_SOURCE {
-        _converted = bitmap_font(file)?;
-        _converted.path()
+        _converted = bitmap_font(file)?.into_temp_path();
+        _converted.as_ref()
     } else {
         file
     };
+    let mut input = ingest::Input::open(file)?;
     let mut info = analyze_with(file, || report(1))?;
     if s(&info, "kind") == "material" {
         report(100)?;
@@ -245,57 +247,53 @@ pub fn import_with(file: &Path, root: &Path, report: &dyn Fn(usize) -> Result<()
     // Keep WAVs byte-for-byte. A single compressed track becomes a portable,
     // seekable master while multi-stream containers keep their selectable streams.
     let decoded;
-    let file =
-        if s(&info, "kind") == "audio" && extension(file) != "wav" && int(&info, "audioStreams", 1) == 1 {
-            decoded = tempfile::Builder::new()
-                .suffix(".wav")
-                .tempfile()?
-                .into_temp_path();
-            let mut command = file_decoder()?;
-            command
-                .args(["-threads", "2", "-i"])
-                .arg(file)
-                .args([
-                    "-map",
-                    "0:a:0",
-                    "-t",
-                    &(MAX_TICKS / 60 + 1).to_string(),
-                    "-vn",
-                    "-sn",
-                    "-dn",
-                    "-map_metadata",
-                    "-1",
-                    "-ar",
-                    "48000",
-                    "-ac",
-                    "2",
-                    "-c:a",
-                    "pcm_f32le",
-                    "-rf64",
-                    "auto",
-                    "-fflags",
-                    "+bitexact",
-                    "-f",
-                    "wav",
-                    "-y",
-                ])
-                .arg(&decoded);
-            let result = process::capture(&mut command, 0, Duration::from_secs(15 * 60), || report(10))
-                .context("Failed to transcode the audio")?;
-            ensure!(
-                result.status.success(),
-                "Could not import {}. {}",
-                file.display(),
-                String::from_utf8_lossy(&result.stderr)
-            );
-            info = analyze_with(decoded.as_ref(), || report(25))?;
-            decoded.as_ref()
-        } else {
-            file
-        };
+    if s(&info, "kind") == "audio" && extension(file) != "wav" && int(&info, "audioStreams", 1) == 1 {
+        decoded = tempfile::Builder::new()
+            .suffix(".wav")
+            .tempfile()?
+            .into_temp_path();
+        let mut command = file_decoder()?;
+        command
+            .args(["-threads", "2", "-i"])
+            .arg(file)
+            .args([
+                "-map",
+                "0:a:0",
+                "-t",
+                &(MAX_TICKS / 60 + 1).to_string(),
+                "-vn",
+                "-sn",
+                "-dn",
+                "-map_metadata",
+                "-1",
+                "-ar",
+                "48000",
+                "-ac",
+                "2",
+                "-c:a",
+                "pcm_f32le",
+                "-rf64",
+                "auto",
+                "-fflags",
+                "+bitexact",
+                "-f",
+                "wav",
+                "-y",
+            ])
+            .arg(&decoded);
+        let result = process::capture(&mut command, 0, Duration::from_secs(15 * 60), || report(10))
+            .context("Failed to transcode the audio")?;
+        ensure!(
+            result.status.success(),
+            "Could not import {}. {}",
+            file.display(),
+            String::from_utf8_lossy(&result.stderr)
+        );
+        input.verify()?;
+        input = ingest::Input::open(decoded.as_ref())?;
+        info = analyze_with(decoded.as_ref(), || report(10))?;
+    }
     info["name"] = json!(stem_name);
-    let hash = digest(file)?;
-    report(40)?;
     let kind = s(&info, "kind");
     let dir = match kind {
         "model" => "Models",
@@ -315,47 +313,10 @@ pub fn import_with(file: &Path, root: &Path, report: &dyn Fn(usize) -> Result<()
         "Asset folder is outside the project"
     );
     let stem = slug(s(&info, "name"));
-    let ext = extension(file);
-    for number in 0..1000 {
-        let file_name = if number == 0 {
-            format!("{stem}.{ext}")
-        } else {
-            format!("{stem} {number}.{ext}")
-        };
-        let dest = bucket.join(&file_name);
-        if dest.exists() {
-            if dest.is_symlink() || !dest.is_file() || digest(&dest)? != hash {
-                continue;
-            }
-        } else {
-            let mut src = File::open(file)?;
-            let mut tmp = tempfile::NamedTempFile::new_in(&bucket)?;
-            let size = src.metadata()?.len().max(1);
-            let mut bytes = vec![0u8; 1024 * 1024];
-            let mut copied = 0u64;
-            let mut verify = Sha256::new();
-            loop {
-                let used = src.read(&mut bytes)?;
-                if used == 0 {
-                    break;
-                }
-                tmp.write_all(&bytes[..used])?;
-                verify.update(&bytes[..used]);
-                copied += used as u64;
-                report((40 + copied.saturating_mul(59) / size) as usize)?;
-            }
-            ensure!(
-                format!("{:x}", verify.finalize()) == hash,
-                "Media changed during import"
-            );
-            tmp.flush()?;
-            tmp.persist_noclobber(&dest)?;
-        }
-        info["hash"] = json!(hash);
-        info["path"] = json!(format!("Assets/{dir}/{file_name}"));
-        return Ok(info);
-    }
-    bail!("Choose a different file name")
+    let (file_name, hash) = input.store(&bucket, &stem, report)?;
+    info["hash"] = json!(hash);
+    info["path"] = json!(format!("Assets/{dir}/{file_name}"));
+    Ok(info)
 }
 impl Project {
     pub fn import_asset(&mut self, file: &Path, root: &Path) -> Result<String> {

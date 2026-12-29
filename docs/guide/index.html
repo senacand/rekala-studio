@@ -28,6 +28,7 @@
 <li>Use the <strong>2D canvas</strong> to arrange the picture. Switch to <strong>3D scene</strong> to place models, cameras or lights.</li>
 <li>Press <kbd>Space</kbd> to play. Save with <kbd>Ctrl S</kbd>. Keep the whole project folder together when you move it.</li></ol>
 <section id="editing"><h2>Editing video</h2>
+<p>Choose <strong>Assets → Import</strong> and select a video. Rekala Studio copies the original into your project. You can drag it onto the timeline as soon as it appears in Assets, even if the waveform is still loading.</p>
 <p>Click the time ruler to move the playhead. Click a clip to select it. Drag the body to change its start time, or drag an edge to change the visible portion. The source file stays intact.</p>
 <table><thead><tr><th>Task</th><th>Action</th></tr></thead><tbody>
 <tr><td>Change the length or speed of a video</td><td>Select the video. The row under <strong>Placement</strong> shows its duration and playback speed. Click the duration to change the start, length or source in. Open the speed menu for a constant rate or a speed curve.</td></tr>
@@ -100,17 +101,23 @@
 <section id="audio"><h2>Sound and timing</h2>
 <p>A video can have separate picture and sound transitions. Drag a preset from <strong>Effects → Audio</strong> onto the waveform. Right-click the fade in the waveform to change its curve or duration. This keeps the picture transition intact.</p>
 <p>Audio clips can overlap. Use the volume control on a layer to change the mix or add keyframes for a fade. The speaker control under the viewer affects listening volume only.</p>
+<p>Press <kbd>N</kbd> to turn snapping on or off. With the magnet on, drag the playhead along the ruler to land on a marker, beat or clip edge. Hold <kbd>Alt</kbd> while dragging to move past a nearby snap point.</p>
 <p>Use <strong>Timeline → Beat markers</strong> to analyze a clip or enter a tempo. <kbd>B</kbd> adds or removes a beat at the playhead. Zoom into the waveform to check the cut against the recording.</p>
 <p>For a beat effect, open <strong>Beat timing</strong> in its Inspector. Choose <strong>Align to playhead</strong> for a single accent. To animate a series of accents, check the Scene’s beat markers and choose <strong>Create Hit keys</strong>. This replaces the effect’s Hit and Timing keys. You can edit the new keys independently of the markers.</p></section>
 <section id="effects"><h2>Effects and scripts</h2>
 <p>Choose a preset in <strong>Effects</strong>. Apply it to a layer, camera or Scene Output depending on what should change. An effect on Scene Output affects the whole composition. Select an effect in the Inspector to edit or animate its settings.</p>
-<p>An <strong>Rekala Look</strong> is an editable GPU shader. The <strong>Scripts</strong> tab offers templates for graphics, effects, transitions, environments and surfaces. Rekala Studio uses WGSL. See the <a href="../Skills/rekala-studio/references/materials.md">shader reference</a> and <a href="../Skills/rekala-studio/assets/looks/">templates</a>.</p>
-<p>Python scripts run with your Windows account’s permissions. Choose <strong>File → Review Python scripts</strong> to read the code. Select only the scripts you trust. When you close the project, Rekala Studio forgets your approvals.</p>
+<h3>Motion blur</h3>
+<p>Open <strong>Effects → Motion</strong> and drag <strong>Motion blur</strong> onto a moving layer. For a camera move, apply it to the camera so any titles above the shot stay sharp. Use <strong>Scene Output</strong> to include the whole picture.</p>
+<p>Play through a move and pause where it stops. A larger <strong>Shutter angle</strong> lengthens the trail. Increase <strong>Samples</strong> if you see gaps along it, or lower <strong>Mix</strong> to bring back detail. Motion in recorded footage is estimated. If an edge smears during a cut, keyframe Mix to zero at the cut.</p>
+<h3>Custom effects</h3>
+<p>A <strong>Rekala Look</strong> is an editable GPU shader. The <strong>Scripts</strong> tab offers templates for graphics, effects, transitions, environments and surfaces. Rekala Studio uses WGSL. See the <a href="../Skills/rekala-studio/references/materials.md">shader reference</a> and <a href="../Skills/rekala-studio/assets/looks/">templates</a>.</p>
+<p>Python scripts run with your account’s permissions. Choose <strong>File → Review Python scripts</strong> to read the code. Select only the scripts you trust. When you close the project, Rekala Studio forgets your approvals.</p>
 <p>Rekala Studio includes Python 3.12, NumPy, Pillow and ufbx. The bundled version of Pillow omits the optional <code>ImageMath</code> module. A script that imports it will need a different way to do the calculation.</p></section>
 <section id="ai"><h2>AI workflows</h2>
 <p>To work with an assistant, <strong>connect MCP and give the assistant the Rekala Studio skill</strong>. The local connection gives it editing tools. The skill describes how to use those tools, check the timing and inspect the results.</p>
 <ol><li>Open your project and choose <strong>Help → MCP settings</strong>. Copy the configuration for your AI app and connect it to this project.</li><li>Choose <strong>Show Rekala Studio skill</strong>. Copy the entire <a href="../Skills/rekala-studio/">skill folder</a> into your AI app’s skills directory, including its scripts and references. You can also install the same skill with <code>npx skills add senacand/rekala-studio</code> or the <a href="https://senacand.github.io/rekala-web/docs/assistant.html#install-the-rekala-studio-skill">Claude Code plugin</a>. Choose one method.</li><li>Ask the assistant to check the project name, playhead and selection. If you want to see a proposal first, tell it to leave the edit pending.</li></ol>
-<p>Run your MCP client on the same computer and under the same Windows account as Rekala Studio. Sharing a project folder does not share the active connection.</p>
+<p>Run your MCP client on the same computer and under the same user account as Rekala Studio. Sharing a project folder does not share the active connection.</p>
+<p>Ask your assistant to check framing with a specific guide or the last one you chose in <strong>2D canvas</strong>. The guide appears on the requested image only. Your viewer settings and exported video stay the same.</p>
 <p>Rekala Studio stores temporary review images and audio in your local account. A workspace capture saves a separate PNG there. Your MCP client receives the media you request and may keep a copy.</p>
 <p>Declarative editing lets an assistant read and change an entire Scene or project in JSON format. It can generate related layers and keyframes together. You can inspect the result and adjust the same controls by hand. The <a href="../Skills/rekala-studio/examples/materials/pair.json">material example</a> defines a Set, a camera, two models and animated clothing in one edit.</p></section>
 <section id="export"><h2>Export</h2>

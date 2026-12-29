@@ -367,7 +367,7 @@ mod tests {
         for k in lib.all("effects") {
             lib.effect(s(k, "id"), "", 10)?;
         }
-        assert_eq!(lib.all("effects").len(), 140);
+        assert_eq!(lib.all("effects").len(), 141);
         Ok(())
     }
     #[test]

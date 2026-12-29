@@ -258,7 +258,13 @@ struct Clock {
     depth: u8,
 }
 impl Mixer {
-    fn page(&mut self, path: &Path, stream: usize, index: i32) -> Result<Arc<[Pair]>> {
+    fn page(
+        &mut self,
+        path: &Path,
+        stream: usize,
+        index: i32,
+        cancel: &dyn Fn() -> bool,
+    ) -> Result<Arc<[Pair]>> {
         if let Some(item) = self
             .pages
             .iter()
@@ -296,8 +302,11 @@ impl Mixer {
             "f32le",
             "pipe:1",
         ]);
-        let result = process::capture(&mut command, samples * 8, Duration::from_secs(30), || Ok(()))
-            .context("Failed to decode sound")?;
+        let result = process::capture(&mut command, samples * 8, Duration::from_secs(30), || {
+            ensure!(!cancel(), "Audio decode cancelled");
+            Ok(())
+        })
+        .context("Failed to decode sound")?;
         ensure!(
             result.status.success(),
             "Cannot read audio from {}. {}",
@@ -329,7 +338,14 @@ impl Mixer {
         });
         Ok(samples)
     }
-    fn clip(&mut self, job: &Sound<'_>, l: &Layer, clock: Clock, buf: &mut [Pair]) -> Result<()> {
+    fn clip(
+        &mut self,
+        job: &Sound<'_>,
+        l: &Layer,
+        clock: Clock,
+        buf: &mut [Pair],
+        cancel: &dyn Fn() -> bool,
+    ) -> Result<()> {
         let a = job
             .doc
             .asset(&l.asset)
@@ -358,7 +374,7 @@ impl Mixer {
             }
             let index = (t / page_size).floor() as i32;
             if current != index {
-                data = self.page(&file, stream(l), index)?;
+                data = self.page(&file, stream(l), index, cancel)?;
                 current = index;
             }
             let x = t - index as f64 * page_size;
@@ -366,7 +382,10 @@ impl Mixer {
             let Some(&left) = data.get(n) else { continue };
             let frac = x.fract() as f32;
             let right = if l.repeat && t + 1. >= duration && frac > 0. {
-                self.page(&file, stream(l), 0)?.first().copied().unwrap_or(left)
+                self.page(&file, stream(l), 0, cancel)?
+                    .first()
+                    .copied()
+                    .unwrap_or(left)
             } else {
                 data.get(n + 1).copied().unwrap_or(left)
             };
@@ -377,7 +396,14 @@ impl Mixer {
         }
         Ok(())
     }
-    fn visit(&mut self, job: &Sound<'_>, scene: &Source, clock: Clock, buf: &mut [Pair]) -> Result<()> {
+    fn visit(
+        &mut self,
+        job: &Sound<'_>,
+        scene: &Source,
+        clock: Clock,
+        buf: &mut [Pair],
+        cancel: &dyn Fn() -> bool,
+    ) -> Result<()> {
         ensure!(clock.depth < 26, "Too many nested audio tracks");
         let solo = !self.audible.is_empty();
         for l in &scene.layers {
@@ -430,12 +456,12 @@ impl Mixer {
                 } else {
                     next.tick
                 };
-                self.visit(job, sc, Clock { tick, ..next }, buf)?;
+                self.visit(job, sc, Clock { tick, ..next }, buf, cancel)?;
             } else {
                 if !self.voices.contains(&l.id) {
                     self.voices.insert(l.id.clone());
                 }
-                self.clip(job, l, next, buf)?
+                self.clip(job, l, next, buf, cancel)?
             }
         }
         Ok(())
@@ -444,6 +470,11 @@ impl Mixer {
         self.voices.len()
     }
     pub fn mix(&mut self, job: &Sound<'_>) -> Result<Vec<Pair>> {
+        self.mix_until(job, &|| false)
+    }
+    /// Cancel superseded preview work even while FFmpeg is reading a page.
+    /// Completed pages stay cached. A partial page is never published.
+    pub fn mix_until(&mut self, job: &Sound<'_>, cancel: &dyn Fn() -> bool) -> Result<Vec<Pair>> {
         self.voices.clear();
         ensure!(
             (1..=3600).contains(&job.length),
@@ -464,6 +495,7 @@ impl Mixer {
         }
         let mut buf = vec![[0.; 2]; job.length as usize * TICK];
         for (i, block) in buf.chunks_mut(TICK).enumerate() {
+            ensure!(!cancel(), "Audio mix cancelled");
             let clock = Clock {
                 tick: job.start.saturating_add(i as i32) as f64,
                 rate: 1.,
@@ -471,7 +503,7 @@ impl Mixer {
                 to: [1., 1.],
                 depth: 0,
             };
-            self.visit(job, scene, clock, block)?;
+            self.visit(job, scene, clock, block, cancel)?;
         }
         Ok(buf)
     }
@@ -524,7 +556,7 @@ pub fn write_wav(
         );
         page.layer = job.layer;
         page.route = job.route;
-        for (index, pair) in mixer.mix(&page)?.into_iter().enumerate() {
+        for (index, pair) in mixer.mix_until(&page, &cancel)?.into_iter().enumerate() {
             for v in pair {
                 if v.abs() > peak {
                     peak = v.abs();
@@ -786,6 +818,7 @@ pub fn amplitude(
                     depth: 0,
                 },
                 &mut block,
+                &|| false,
             )?;
             rms += block.iter().flatten().map(|&s| f64::from(s).powi(2)).sum::<f64>();
         }

@@ -297,6 +297,19 @@ impl Layer {
     }
 }
 impl Source {
+    /// Seek into the ordered grid without cloning all beat metadata during a drag.
+    pub fn beats_from(&self, from: i32) -> impl Iterator<Item = i32> + '_ {
+        let ticks = self
+            .meta
+            .get("beatGrid")
+            .or_else(|| self.meta.get("beats"))
+            .map_or(&[][..], |grid| arr(grid, "ticks"));
+        let first = ticks.partition_point(|v| v.as_i64().is_some_and(|n| n < i64::from(from)));
+        ticks
+            .iter()
+            .skip(first)
+            .filter_map(|v| i32::try_from(v.as_i64()?).ok())
+    }
     pub fn beats(&self) -> BeatGrid {
         self.meta
             .get("beatGrid")

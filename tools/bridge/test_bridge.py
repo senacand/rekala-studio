@@ -341,6 +341,31 @@ class BridgeTests(unittest.TestCase):
                     client.call('review_scene',args)
             self.assertEqual(self.commands,[])
 
+    def test_review_guides_are_explicit_and_preview_only(self):
+        with contextlib.closing(studio.Link(self.root)) as client:
+            client.call("get_context", {})
+            for op in ("review_scene","review_set","preview_frame"):
+                base = dict(frame=3)
+                if op == "preview_frame":
+                    base["revision"] = 5
+                else:
+                    self.responses[op] = dict(state="empty")
+                for guide in ("off","current",*studio.GUIDES):
+                    if op == "preview_frame":
+                        client.call("get_context", {})
+                    client.call(op,dict(base,guide=guide))
+                    self.assertEqual(self.commands[-1],dict(base,op=op,guide=guide))
+                for guide in (True, "guide", "", None):
+                    with self.assertRaises(ValueError):
+                        client.call(op,dict(base,guide=guide))
+            uid=uuid4().hex
+            for bad in (dict(baseline=uid),dict(reviewId=uid)):
+                with self.assertRaises(ValueError):
+                    client.call("review_scene",dict(bad,guide="thirds"))
+            for op,params in (("render_range",dict(revision=5)),("review_audio",{})):
+                with self.assertRaises(ValueError):
+                    client.call(op,dict(params,first=0,last=10,guide="safe"))
+
     def test_world_review_parameters(self):
         uid=uuid4().hex
         pose=dict(eye=[0,1,-4],aim=[0,1,0],fov=42,roll=15)

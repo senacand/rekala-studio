@@ -215,6 +215,7 @@ fn native_shaders() -> Result<()> {
 fn effect_previews_match_bundled_posters() -> Result<()> {
     let mut renderer = Renderer::new(Gpu::headless()?)?;
     for (table, key, poster) in [
+        ("effects", "motionBlur", "fx-motionBlur"),
         ("effects", "melt", "fx-melt"),
         ("effects", "fog", "fx-fog"),
         ("effects", "smoke", "fx-smoke"),

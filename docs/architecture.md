@@ -122,6 +122,14 @@ When a generated shader looks different on DirectX, check [loop translation](../
 
 Choose the [lighting pass](../src/render/pipeline/lighting.rs) from the material's coverage. An opaque surface replaces each covered sample. Cutouts keep depth writes and can have partially covered edges. Translucent surfaces blend from back to front. Check a Scene used as a texture with both opaque and transparent backgrounds. The [screen tests](../tests/screen.rs) check that repeated frames match and that the background shows through the transparent parts.
 
+### Preview audio after a seek
+
+[Preview sound](../src/desktop/sound.rs) owns the playhead clock and sends the [output worker](../src/desktop/sound/driver.rs) the latest requested position. A new cue cancels pending decode work and gets its own clock and meters. The worker keeps the device for a short idle period. Reuse decoded audio only for the same project and edit epoch. The meter reflects samples consumed by the output callback before the listener’s volume control. A stalled device can release the playhead to elapsed time, then resume from the current tick. Keep [export mixing](../src/audio.rs) independent of monitor volume.
+
+### Motion blur
+
+[Motion blur](../src/render/motion.rs) samples the preceding pose at the source cadence. Flat artwork can use the difference between its two transforms. Footage, deformed art and camera shots use a GPU motion estimate. The exposure pass samples the current image along those vectors. A preceding pose belongs to this request, so seeking in either direction and rendering offline use the same input. Preserve visibility, shot boundaries and the guard against recursive motion passes when extending the renderer.
+
 ### Fonts and review sheets
 
 Project titles and review images share text layout. Buttons and menus belong to the desktop [design system](design-system.md). Keep editor chrome out of exported frames.
@@ -130,7 +138,11 @@ Project titles and review images share text layout. Buttons and menus belong to 
 * For spacing, wrapping or a reveal that splits a glyph cluster, check [layout](../src/render/typography/layout.rs) and the shaped runs from the face reader. For a weight or outline that looks wrong, compare the variation coordinates with [coverage](../src/render/typography/coverage.rs). The atlas can reuse a glyph mask when only the fill changes.
 * For missing characters in an agent review, check [review labels](../src/mcp/review/labels.rs). They use the renderer's fallback fonts and fit the heading and timestamps into the sheet margins. Test a long name on the narrowest tile. The sampled image must be unchanged.
 
+The [guide layout](../src/viewport/guides.rs) supplies line positions, masks and snap targets to the canvas and the [image overlay](../src/viewport/guide_image.rs). Resolve a requested guide once before scheduling work. A comparison inherits the baseline’s guide. Compute the inner polygon against the full source aspect ratio so contact sheet rounding cannot shift the coordinates. Choose sample ticks using the clean picture. Draw guides on the review copy after readback. The cached texture and the encoder always receive a clean frame.
+
 ### Add a media reader or encoder
+
+[Media ingest](../src/media/ingest.rs) holds the input open from probing through publication. For a fresh destination it hashes the buffers it writes and checks the input again before committing the temporary file without replacement. A same-size name collision first compares bytes. Windows excludes writers while the handle is open. Linux also watches for writes that share a timestamp. Keep cancellation active through the last check. [The library worker](../src/library.rs) registers completed imports on the editor thread.
 
 Keep accepted [file types](../src/media/formats.rs) and [decoder formats](../src/media/tools.rs) aligned. The release looks for the shipped tools beside the executable. Imported media uses a local file input and an explicit list of container formats. Generated input and raw video output use separate arguments.
 

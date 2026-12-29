@@ -28,7 +28,24 @@ A camera 3 m from a foreground edge and 8 m from a subject can shift focus by ke
 3. Read the actual channel IDs from `list_properties`. `enabled` switches the instance, `scope` routes to a scene target, and lower `order` values render first. Select a scope using the listed options. Key only parameters that need to move. A smooth two-frame fade-out, sustain and return are separate keys. First and last keys extend to the source edges.
 4. For each write get the current context again. Review `propose_keys` at project ticks, then `apply_draft`, save and inspect at the target frame and on both sides. A camera's feeds inherit the pass. A linked source shares every key across its placements.
 
-## Eight effects to try
+## Blur that follows motion
+
+Use `list_effects(kind="motionBlur")` to check availability. To trail a moving title, add an effect to the same Scene document. For example, if a layer uses `"new":"title"` and the move lasts 60 ticks, include this entry in the Scene's `effects` array.
+
+```json
+{
+  "new":"trail",
+  "kind":"motionBlur",
+  "values":{"scope":"@title","samples":20,"shutter":270},
+  "keys":{"strength":[[0,0],[6,1],[42,1],[50,0]]}
+}
+```
+
+`strength` is Mix from 0 to 1. `shutter` is the angle in degrees from 0 to 360, initially 180. `samples` takes integers from 2 to 32, initially 16. Increase the angle for a longer trail and the sample count to smooth visible gaps. Scope the effect to a camera to keep captions sharp or to Scene Output for the whole frame.
+
+Review a moving tick and the next hold. Check both directions and a cut. The blur should settle on a hold. Motion inside footage is estimated, so inspect high contrast edges and key Mix down where the estimate fails. Use `directionalBlur` for a deliberate streak on a static image.
+
+## Effects to try
 
 Use the few controls that produce the intended motion. Treat these as examples. If a desired visual needs its own behavior, create or import a reusable object or effect with human-readable controls. Keep shot choreography in the keyframes.
 
