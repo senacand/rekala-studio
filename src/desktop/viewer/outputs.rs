@@ -43,49 +43,27 @@ impl App {
             return;
         };
         let step = strip.width() / cameras.len() as f32;
-        let p = ui.painter();
-        let c = rgb(0x72dfcf);
-        let matte = rgb(0x0e1016);
-        let plate = rgb(0x1b1e27);
-        fill(p, strip.expand(2.), matte);
+        fill(ui.painter(), strip.expand(2.), self.kit.colors.base);
         for (i, lens) in cameras.iter().enumerate() {
             let r = area(strip, i as f32 * step, 0., (step - 2.).max(1.), strip.height());
-            let hit = region(ui, r, ("view lens", &lens.id), Sense::click()).on_hover_text(if lens.locked {
-                format!("{} · Locked", lens.name)
-            } else {
-                format!("{} · Double-click to frame", lens.name)
-            });
             let name = if step < 120. {
                 lens.name.split('·').next().unwrap_or(&lens.name).trim()
             } else {
                 &lens.name
             };
-            let selected = lens.id == self.e.focus.primary();
-            fill(
-                p,
+            let hint = if lens.locked {
+                format!("{} · Locked", lens.name)
+            } else {
+                format!("{} · Double-click to frame", lens.name)
+            };
+            let hit = self.kit.button(
+                ui,
                 r,
-                if selected {
-                    c
-                } else if hit.hovered() {
-                    matte
-                } else {
-                    plate
-                },
+                Button::new(("view lens", &lens.id), name)
+                    .choice(lens.id == self.e.focus.primary())
+                    .compact()
+                    .hint(&hint),
             );
-            center(
-                p,
-                r,
-                &ellipsis(p, name, 12., (step - 9.).max(0.)),
-                12.,
-                if selected { plate } else { rgb(0xf7f8fa) },
-            );
-            if selected || i == 0 {
-                fill(
-                    p,
-                    area(r, 0., r.height() - 2., r.width(), 2.),
-                    if selected { plate } else { c },
-                );
-            }
             if !hit.clicked() && !hit.secondary_clicked() {
                 continue;
             }
@@ -140,7 +118,7 @@ impl App {
                         .icon(icon)
                         .hint(tip)
                         .flat()
-                        .selected(mode == (self.canvas.reframe == id)),
+                        .choice(mode == (self.canvas.reframe == id)),
                 )
                 .clicked()
             {

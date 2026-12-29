@@ -221,7 +221,6 @@ impl App {
         }
     }
     pub(super) fn color_grade(&mut self, ui: &mut Ui, r: Rect, l: &Layer) {
-        let c = self.kit.colors;
         let mut selection = self.fields.grade;
         let w = r.width() - 1.;
         let tw = (w + 2.) / 4.;
@@ -232,7 +231,7 @@ impl App {
                     ui,
                     area(r, i as f32 * tw, 0., tw - 2., 27.),
                     Button::new(("grade-page", i), page)
-                        .selected(selection.page == i)
+                        .tab(selection.page == i)
                         .compact(),
                 )
                 .clicked()
@@ -276,15 +275,17 @@ impl App {
             1 => {
                 let cell = strip.width() / 8.;
                 for (i, (name, hue)) in BANDS.iter().enumerate() {
-                    let swatch = area(strip, i as f32 * cell, 0., cell, 26.);
-                    let button = click(ui, swatch, ("grade hue", i)).on_hover_text(*name);
+                    let swatch = area(strip, i as f32 * cell, 0., cell - 2., 26.);
+                    let button = self
+                        .kit
+                        .choice_tile(ui, swatch, ("grade hue", i), name, i == selection.band)
+                        .on_hover_text(*name);
                     if button.clicked() {
                         selection.band = i;
                     }
                     let ink = wheel_color(*hue / 360., false);
                     if i == selection.band {
-                        fill(ui.painter(), swatch, c.active);
-                        hline(ui.painter(), swatch, swatch.bottom() - 1., c.teal);
+                        ui.painter().circle_filled(swatch.center(), 4., ink);
                     }
                     ui.painter().circle_stroke(
                         swatch.center(),
@@ -315,7 +316,7 @@ impl App {
                             field,
                             Button::new(("grade-band", i), &show)
                                 .hint(title)
-                                .selected(*selected == i)
+                                .choice(*selected == i)
                                 .text_size(11.),
                         )
                         .clicked()

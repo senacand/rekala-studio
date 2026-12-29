@@ -160,7 +160,7 @@ impl App {
                 ui,
                 area(top, w - 33. - f, 0., 30., 27.),
                 Button::icon_only("tree-search", Icon::Search, "Find objects")
-                    .selected(self.browser.layers.search),
+                    .toggle(self.browser.layers.search),
             )
             .clicked()
         {
@@ -217,33 +217,13 @@ impl App {
             }
             self.show_menu("Move to", top.left_bottom(), entries);
         }
-        let unit = filter.width() / 4.;
-        for (i, name) in ["All", "3D", "2D", "Audio"].into_iter().enumerate() {
-            let r = area(filter, i as f32 * unit, 0., unit - 1., 25.);
-            let res = click(ui, r, ("object filter", i)).on_hover_cursor(CursorIcon::PointingHand);
-            let c = self.kit.colors;
-            let active = self.browser.layers.filter == i;
-            if res.hovered() {
-                fill(ui.painter(), r, c.hover)
-            }
-            if active {
-                fill(
-                    ui.painter(),
-                    area(r, 0., r.height() - 2., r.width() - 1., 2.),
-                    c.edge,
-                )
-            }
-            center(
-                ui.painter(),
-                r,
-                name,
-                13.,
-                if active { c.teal } else { c.secondary },
-            );
-            if res.clicked() {
-                self.browser.layers.filter = i
-            }
-        }
+        self.kit.segmented(
+            ui,
+            filter,
+            "object filter",
+            &[(0, "All"), (1, "3D"), (2, "2D"), (3, "Audio")],
+            &mut self.browser.layers.filter,
+        );
     }
     pub(super) fn object_tree(&mut self, ui: &mut Ui, q: &str) {
         let doc = self.e.project.clone();
@@ -488,8 +468,9 @@ impl App {
                     Button::icon_only(
                         ("tree-lock", &l.id),
                         if l.locked { Icon::Locked } else { Icon::Unlocked },
-                        if l.locked { "Unlock" } else { "Lock" },
-                    ),
+                        "Lock layer",
+                    )
+                    .toggle(l.locked),
                 )
                 .clicked()
             {
@@ -504,51 +485,30 @@ impl App {
         let enabled = l.v(l.visibility(), t, 1.) >= 0.5;
         let outside = t < l.start || t >= l.end();
         let faint = l.v("opacity", t, 1.) <= 0.001;
-        let state = if output && enabled {
-            "FX"
-        } else if !enabled {
-            "OFF"
-        } else if outside || faint {
-            "ON!"
+        let key = ("tree visibility", &l.id);
+        let hit = if outside {
+            self.kit
+                .button(ui, tail, Button::new(key, "Find").flat().text_size(11.))
+                .on_hover_text("Outside this clip · Go to the nearest frame")
+        } else if can && faint && enabled {
+            self.kit
+                .button(
+                    ui,
+                    tail,
+                    Button::new(key, "ON!").warning().text_size(11.).toggle(true),
+                )
+                .on_hover_text("Enabled with zero opacity")
+        } else if can {
+            self.kit
+                .switch(ui, tail, Switch::new(key, &format!("Show {}", l.name), enabled))
+                .on_hover_text("Toggle visibility")
+        } else if output {
+            self.kit
+                .button(ui, tail, Button::new(key, "FX").flat().text_size(11.))
+                .on_hover_text("Scene effects")
         } else {
-            "ON"
+            return;
         };
-        let hint = if output {
-            "Scene effects"
-        } else if outside {
-            "Outside this clip · Go to the nearest frame"
-        } else if faint {
-            "Enabled with zero opacity"
-        } else {
-            "Toggle visibility"
-        };
-        let hit = click(ui, tail, ("tree visibility", &l.id)).on_hover_text(hint);
-        fill(
-            p,
-            tail,
-            if hit.hovered() {
-                c.hover
-            } else if enabled && can {
-                c.active
-            } else {
-                c.panel
-            },
-        );
-        center(
-            p,
-            tail,
-            state,
-            11.,
-            if !enabled {
-                c.secondary
-            } else if outside || faint {
-                c.amber
-            } else if can {
-                c.teal
-            } else {
-                c.ink
-            },
-        );
         if hit.clicked() {
             if outside {
                 self.e.focus.select(vec![l.id.clone()]);

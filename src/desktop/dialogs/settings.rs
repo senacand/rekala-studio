@@ -83,7 +83,15 @@ impl Settings {
                 Preference::Encode => (&mut self.encode, "Automatic", "CPU"),
                 Preference::Wrap => (&mut self.wrap, "Wrap cursor", "Stop at edge"),
                 Preference::Light => (&mut self.light, "Light", "Dark"),
-                Preference::Indicator => (&mut self.indicator, "Show", "Hide"),
+                Preference::Indicator => {
+                    if kit
+                        .switch(ui, r, Switch::new(option, "MCP indicator", self.indicator))
+                        .clicked()
+                    {
+                        self.indicator = !self.indicator;
+                    }
+                    return;
+                }
                 #[cfg(windows)]
                 Preference::Updates => {
                     use updates::Mode::*;
@@ -165,10 +173,10 @@ fn playback_page(device: &str) -> SettingsPage<'_, PlaybackField, 6> {
         [
             Setting::section("PLAYBACK"),
             Setting::new(Volume, "Preview volume")
-                .width(353.)
+                .width(410.)
                 .note("Preview volume only changes what you hear in Rekala Studio."),
-            Setting::new(Prepare, "Prepare frames").width(353.),
-            Setting::new(Budget, "Pre-render cache").width(398.),
+            Setting::new(Prepare, "Prepare frames").width(410.),
+            Setting::new(Budget, "Pre-render cache").width(410.),
             Setting::section("DEFAULT VIDEO ENCODER"),
             Setting::new(Encoder, "").note(device),
         ],
@@ -200,44 +208,26 @@ impl Playback {
                     (0., &mut self.rolling, "rolling", "While playing"),
                     (w + 6., &mut self.idle, "idle", "While paused"),
                 ] {
-                    if kit
-                        .button(
-                            ui,
-                            area(r, x, 0., w, r.height()),
-                            Button::new(key, title).selected(*flag),
-                        )
-                        .clicked()
-                    {
-                        *flag = !*flag;
-                    }
+                    kit.checkbox(ui, area(r, x, 0., w, r.height()), key, title, flag);
                 }
             }
             PlaybackField::Budget => {
                 let mut row = ToolRow::new(r);
-                let clear = row.tail(94., 4.);
+                let clear = row.tail(130., 12.);
                 let cells = area(r, 0., 0., row.remaining(), r.height());
                 for (gb, cell) in segments(cells, &CacheBudget::ALL, 4., |_| 1.) {
                     if kit
                         .button(
                             ui,
                             cell,
-                            Button::new((item, gb.gib()), gb.label()).selected(self.budget == gb),
+                            Button::new((item, gb.gib()), gb.label()).choice(self.budget == gb),
                         )
                         .clicked()
                     {
                         self.budget = gb;
                     }
                 }
-                if kit
-                    .button(
-                        ui,
-                        clear,
-                        Button::new("clear-cache", "Clear cache").selected(self.clear),
-                    )
-                    .clicked()
-                {
-                    self.clear = !self.clear;
-                }
+                kit.checkbox(ui, clear, "clear-cache", "Clear on apply", &mut self.clear);
             }
             PlaybackField::Encoder => {
                 for (encoder, cell) in segments(r, rekala_studio::export::ENCODERS, 7., |_| 1.) {
@@ -245,7 +235,7 @@ impl Playback {
                         .button(
                             ui,
                             cell,
-                            Button::new((item, encoder), encoder).selected(self.encoder == encoder),
+                            Button::new((item, encoder), encoder).choice(self.encoder == encoder),
                         )
                         .clicked()
                     {

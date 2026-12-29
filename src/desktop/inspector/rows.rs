@@ -191,23 +191,10 @@ impl<'a> Row<'a> {
         }
     }
     fn paint_value(&self, app: &App, p: &Painter, res: &Response, control: &Control<'_>, accent: Color) {
-        let (entry, prop, k, l, v, small, size) = (
-            self.entry, self.prop, self.key, self.layer, self.value, self.small, self.size,
-        );
+        let (entry, prop, v, small, size) = (self.entry, self.prop, self.value, self.small, self.size);
         let c = app.kit.colors;
-        let flag = matches!(control, Control::Toggle);
         let choice = control.is_choice();
-        fill(
-            p,
-            entry,
-            if res.hovered() {
-                c.hover
-            } else if flag && v > 0.5 {
-                c.active
-            } else {
-                c.control
-            },
-        );
+        fill(p, entry, if res.hovered() { c.hover } else { c.control });
 
         let number = control.display(self);
         let cell = if choice && !small {
@@ -229,7 +216,7 @@ impl<'a> Row<'a> {
                 cell,
                 &ellipsis(p, &number, size, cell.width() - 1.),
                 size,
-                if flag && v > 0.5 { c.teal } else { c.ink },
+                c.ink,
             );
         }
         if choice && !small {
@@ -240,9 +227,7 @@ impl<'a> Row<'a> {
                 14.,
                 c.secondary,
             )
-        } else if !small && flag && v > 0.5 {
-            fill(p, area(entry, 0., entry.height() - 2., entry.width(), 2.), c.edge);
-        } else if !small && !flag && prop.max > prop.min && (prop.max - prop.min) < 1e5 {
+        } else if !choice && !small && prop.max > prop.min && (prop.max - prop.min) < 1e5 {
             let q = ((v - prop.min) / (prop.max - prop.min)).clamp(0., 1.) as f32;
             fill(
                 p,
@@ -250,22 +235,9 @@ impl<'a> Row<'a> {
                 accent,
             );
         }
-        let count = app
-            .e
-            .focus
-            .keys
-            .iter()
-            .filter(|a| a.layer == l.id && a.property == k)
-            .count();
-        if count > 1 {
-            fill(p, area(entry, 0., 0., 2., entry.height()), c.edge);
-            res.clone().on_hover_text(format!(
-                "{count} selected keys · Drag to offset them together or click to set one value"
-            ));
-        }
     }
     fn interact(&self, app: &mut App, ui: &mut Ui, accent: Color, txt: &str) {
-        let (l, k, entry, v, small) = (self.layer, self.key, self.entry, self.value, self.small);
+        let (l, k, entry, v) = (self.layer, self.key, self.entry, self.value);
         if app
             .fields
             .edit
@@ -278,27 +250,46 @@ impl<'a> Row<'a> {
         }
         let control = Control::choose(self, app.e.active());
         let choice = control.is_choice();
-        let flag = matches!(control, Control::Toggle);
-        let res = region(
-            ui,
-            entry,
-            ("prop", self.id()),
-            if choice || flag {
-                Sense::click()
+        let res = if matches!(control, Control::Toggle) {
+            app.kit.switch(ui, entry, Switch::new(self.id(), txt, v > 0.5))
+        } else {
+            let response = region(
+                ui,
+                entry,
+                ("prop", self.id()),
+                if choice {
+                    Sense::click()
+                } else {
+                    Sense::click_and_drag()
+                },
+            )
+            .on_hover_cursor(if choice {
+                CursorIcon::PointingHand
             } else {
-                Sense::click_and_drag()
-            },
-        )
-        .on_hover_cursor(if choice || flag {
-            CursorIcon::PointingHand
-        } else {
-            CursorIcon::ResizeHorizontal
-        });
-
-        if flag && k == l.visibility() && !small {
-            draw_toggle(ui.painter(), entry, app.kit.colors, v > 0.5, res.hovered());
-        } else {
-            self.paint_value(app, ui.painter(), &res, &control, accent);
+                CursorIcon::ResizeHorizontal
+            });
+            self.paint_value(app, ui.painter(), &response, &control, accent);
+            response
+        };
+        let count = app
+            .e
+            .focus
+            .keys
+            .iter()
+            .filter(|a| a.layer == l.id && a.property == k)
+            .count();
+        if count > 1 {
+            fill(
+                ui.painter(),
+                area(entry, 0., 0., 2., entry.height()),
+                app.kit.colors.edge,
+            );
+            let hint = if matches!(control, Control::Toggle) || choice {
+                format!("{count} selected keys · Set the value for all selected keys")
+            } else {
+                format!("{count} selected keys · Drag to offset them together or click to set one value")
+            };
+            res.clone().on_hover_text(hint);
         }
         if res.clicked() {
             match control {
@@ -351,6 +342,14 @@ impl App {
             return;
         }
         if row.locked() {
+            if matches!(Control::choose(&row, self.e.active()), Control::Toggle) {
+                self.kit.switch(
+                    ui,
+                    row.entry,
+                    Switch::new(row.id(), title, row.value > 0.5).enabled(false),
+                );
+                return;
+            }
             center(
                 ui.painter(),
                 row.entry,

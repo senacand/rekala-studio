@@ -56,24 +56,25 @@ impl Options {
         let available = self.routes > 0;
         f.rule(431.);
         f.tag(451., "Audio");
-        if f.kit
-            .button(
-                ui,
-                f.at(125., 449., 115., 30.),
-                Button::new("stereo", if available { "Stereo mix" } else { "Silent video" })
-                    .selected(!available || self.audio && !self.stems),
-            )
-            .clicked()
-        {
-            self.audio = true;
-            self.stems = false;
-        }
-        if available {
+        if !available {
+            f.text(125., 449., 300., "Silent video", 13., c.secondary);
+        } else {
+            if f.kit
+                .button(
+                    ui,
+                    f.at(125., 449., 115., 30.),
+                    Button::new("stereo", "Stereo mix").choice(self.audio && !self.stems),
+                )
+                .clicked()
+            {
+                self.audio = true;
+                self.stems = false;
+            }
             if f.kit
                 .button(
                     ui,
                     f.at(244., 449., 148., 30.),
-                    Button::new("stems", "Mix + WAV stems").selected(self.audio && self.stems),
+                    Button::new("stems", "Mix + WAV stems").choice(self.audio && self.stems),
                 )
                 .clicked()
             {
@@ -88,12 +89,9 @@ impl Options {
                     Button::icon_only(
                         "output-sound",
                         if self.audio { Icon::Volume } else { Icon::Muted },
-                        if self.audio {
-                            "Export without audio"
-                        } else {
-                            "Include audio"
-                        },
-                    ),
+                        "Mute export audio",
+                    )
+                    .toggle(!self.audio),
                 )
                 .clicked()
             {
@@ -259,25 +257,30 @@ impl Options {
             .button(
                 ui,
                 f.at(125., 210., 116., 30.),
-                Button::new("full", if placed { "Placement" } else { "Full scene" }).selected(!self.range),
+                Button::new("full", if placed { "Placement" } else { "Full scene" }).choice(!self.range),
             )
             .clicked()
         {
             self.range = false
         }
         let marks = f.at(245., 210., 87., 30.);
-        if self.marked.is_some() {
-            if f.kit
-                .button(ui, marks, Button::new("marks", "In / Out").selected(self.range))
-                .clicked()
-            {
-                self.range = true;
-            }
-        } else {
-            fill(p, marks, c.bar);
-            center(p, marks, "In / Out", 13., c.weak);
-            region(ui, marks, "no marks", Sense::hover())
-                .on_hover_text("Mark a range on this timeline first.");
+        let available = self.marked.is_some();
+        if f.kit
+            .button(
+                ui,
+                marks,
+                Button::new("marks", "In / Out")
+                    .choice(available && self.range)
+                    .enabled(available)
+                    .hint(if available {
+                        ""
+                    } else {
+                        "Mark a range on this timeline first."
+                    }),
+            )
+            .clicked()
+        {
+            self.range = true;
         }
         let [first, last] = self.limits(e);
         right(
@@ -317,7 +320,7 @@ impl Options {
             .button(
                 ui,
                 f.at(125., 356., 115., 30.),
-                Button::new("auto", "Automatic").selected(self.encoder == "Auto"),
+                Button::new("auto", "Automatic").choice(self.encoder == "Auto"),
             )
             .clicked()
         {
@@ -327,7 +330,7 @@ impl Options {
             .button(
                 ui,
                 f.at(244., 356., 84., 30.),
-                Button::new("cpu", "CPU").selected(cpu),
+                Button::new("cpu", "CPU").choice(cpu),
             )
             .clicked()
         {

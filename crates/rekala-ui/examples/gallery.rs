@@ -104,7 +104,7 @@ impl Gallery {
                 .button(
                     ui,
                     part,
-                    Button::new(("theme", light), title).icon(icon).selected(selected),
+                    Button::new(("theme", light), title).icon(icon).choice(selected),
                 )
                 .clicked()
                 && !selected
@@ -130,7 +130,7 @@ impl Gallery {
         if self.kit.button(ui, row.take(100., m::GROUP_GAP), play).clicked() {
             self.playing = !self.playing;
         }
-        let repeat = Button::new("loop", "Loop").icon(Icon::Loop).selected(self.repeat);
+        let repeat = Button::new("loop", "Loop").icon(Icon::Loop).toggle(self.repeat);
         if self.kit.button(ui, row.take(96., m::GROUP_GAP), repeat).clicked() {
             self.repeat = !self.repeat;
         }
@@ -161,6 +161,16 @@ impl Gallery {
                 .icon(Icon::Locked)
                 .enabled(false),
         );
+        if row.remaining() >= 128. {
+            let status = Button::new("preview-info", "Preview ready")
+                .icon(Icon::Shot)
+                .status(true)
+                .hint("Show preview details");
+            if self.kit.button(ui, row.tail(120., 0.), status).clicked() {
+                let (_, format, ratio) = SHAPES[self.shape];
+                self.feedback = format!("{format} · {ratio} · {} frames", self.duration);
+            }
+        }
         let nav = area(content, 0., 73., content.width(), 39.);
         let density = Navigation::for_width(nav.width());
         hline(ui.painter(), r, nav.bottom(), c.line);
@@ -287,13 +297,14 @@ impl Gallery {
         let c = self.kit.colors;
         let content = section(ui, r, c, "Color roles");
         let switch = area(r, r.width() - 221., 11., 202., 27.);
-        self.kit.segmented(
-            ui,
-            switch,
-            "palette",
-            &[(false, "Controls"), (true, "Feedback")],
-            &mut self.palette,
-        );
+        let groups = [(false, "Controls"), (true, "Feedback")];
+        let current = self.palette;
+        for ((feedback, title), cell) in segments(switch, &groups, 2., |_| 1.) {
+            let tab = Button::new(("palette", feedback), title).tab(current == feedback);
+            if self.kit.button(ui, cell, tab).clicked() {
+                self.palette = feedback;
+            }
+        }
         let colors = if self.palette {
             [
                 ("Green", c.green),

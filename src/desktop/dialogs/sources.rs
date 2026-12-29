@@ -29,7 +29,7 @@ pub(super) fn create(
             .button(
                 ui,
                 f.at(124. + i as f32 * 225., 78., 223., 34.),
-                Button::new(("type", mode), txt).selected(*mode == *gpu),
+                Button::new(("type", mode), txt).choice(*mode == *gpu),
             )
             .clicked()
         {
@@ -63,7 +63,7 @@ pub(super) fn create(
                 ui,
                 f.at(124. + i as f32 * stride, 128., stride - 2., 34.),
                 Button::new(("script", id), title)
-                    .selected(*kind == id)
+                    .choice(*kind == id)
                     .text_size(metrics::BODY),
             )
             .clicked()
@@ -228,7 +228,7 @@ pub(super) fn source(ui: &mut Ui, kit: &Kit, path: &Path, doc: &mut Code, close:
         .button(
             ui,
             f.at(content - 226., h - 51., 130., 34.),
-            Button::new("external", "Open in editor").selected(true),
+            Button::new("external", "Open in editor").icon(Icon::Open),
         )
         .clicked()
 }

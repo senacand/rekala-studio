@@ -104,7 +104,7 @@ fn reordering_rows_does_not_activate_a_different_item() -> Result<()> {
 #[test]
 fn keyboard_activation_exposes_an_icon_name_and_toggle_state() -> Result<()> {
     let screen = Screen::new()?;
-    let button = Button::icon_only("pin", Icon::Pin, "Pin to timeline").selected(true);
+    let button = Button::icon_only("pin", Icon::Pin, "Pin to timeline").toggle(true);
     let (first, _) = screen.button(vec![], 32., button)?;
     first.request_focus();
     let event = Event::Key {
@@ -428,3 +428,4 @@ fn action_row_keeps_a_gap_and_clicks_only_the_enabled_cell() -> Result<()> {
 }
 
 mod controls;
+mod roles;

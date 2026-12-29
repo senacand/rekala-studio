@@ -28,43 +28,14 @@ impl Navigation {
 }
 impl Kit {
     pub fn navigation_tab(&self, ui: &Ui, r: Rect, mode: Navigation, button: Button<'_>) -> Response {
-        let hit = control(ui, r, ("navigation", button.key), button.enabled);
-        let selected = button.selected == Some(true);
-        describe(
-            &hit,
-            egui::Role::Tab,
-            button.name(),
-            button.enabled,
-            Some(selected),
-        );
+        let selected = button.purpose == Purpose::Tab(true);
+        let (hit, face) = self.button_surface(ui, r, "navigation", button.tab(selected));
         let c = self.colors;
         let p = ui.painter();
-        let ink = if !button.enabled || !ui.is_enabled() {
-            c.weak
-        } else if selected {
-            c.teal
-        } else {
-            c.ink
-        };
-        if hit.hovered() && button.enabled {
-            fill(p, r, c.hover)
-        }
-        if selected {
-            underline(p, r.shrink2(vec2(6., 0.)).translate(Vec2::Y), c.teal)
-        }
+        let ink = face.ink;
         match mode {
             Navigation::Row => {
-                self.paint_caption(
-                    p,
-                    r,
-                    button.icon,
-                    button.title,
-                    m::BODY,
-                    Face {
-                        ink,
-                        ..button.face(c, false, false)
-                    },
-                );
+                self.paint_caption(p, r, button.icon, button.title, m::BODY, face);
             }
             Navigation::Stacked { size } => {
                 self.icon(p, r.center_top() + vec2(0., 10.), button.icon, m::ICON, ink);

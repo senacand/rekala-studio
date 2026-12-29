@@ -36,33 +36,26 @@ impl App {
         let mute = l.v("mute", t, 0.) > 0.5;
         let solo = b(settings(l), "solo");
         let guide = b(settings(l), "guide");
-        let tint = |on| if on { c.base } else { c.secondary };
-        let a = area(r, 22., 25., 27., 21.);
-        let b = area(r, 52., 25., 24., 21.);
-        let toggle = click(ui, a, ("mute", &l.id))
-            .on_hover_cursor(CursorIcon::PointingHand)
-            .on_hover_text(if mute { "Unmute" } else { "Mute audio" });
-        let single = click(ui, b, ("solo", &l.id))
-            .on_hover_cursor(CursorIcon::PointingHand)
-            .on_hover_text(if solo {
-                "Stop solo"
-            } else {
-                "Solo in playback and export"
-            });
-        if mute || toggle.hovered() {
-            fill(p, a, if mute { c.ink } else { c.control });
-        }
-        if solo || single.hovered() {
-            fill(p, b, if solo { c.amber } else { c.control });
-        }
-        self.kit.icon(
-            p,
-            a.center(),
-            if mute { Icon::Muted } else { Icon::Volume },
-            15.,
-            tint(mute),
+        let toggle = self.kit.button(
+            ui,
+            area(r, 22., 25., 27., 21.),
+            Button::icon_only(
+                ("mute", &l.id),
+                if mute { Icon::Muted } else { Icon::Volume },
+                "Mute audio",
+            )
+            .toggle(mute)
+            .enabled(!l.locked),
         );
-        center(p, b, "S", 12., tint(solo));
+        let single = self.kit.button(
+            ui,
+            area(r, 52., 25., 24., 21.),
+            Button::new(("solo", &l.id), "S")
+                .hint("Solo in playback and export")
+                .flat()
+                .toggle(solo)
+                .enabled(!l.locked),
+        );
         let linked = !s(settings(l), "link").is_empty();
         if linked {
             self.kit.icon(
@@ -313,15 +306,18 @@ impl App {
             } else {
                 area(r, r.width() - 67., (r.height() - 22.) / 2., 23., 22.)
             };
-            self.kit.icon(
-                p,
-                area.center(),
-                if l.locked { Icon::Locked } else { Icon::Unlocked },
-                16.,
-                if l.locked { c.amber } else { c.secondary },
-            );
-            if click(ui, area, ("lock", id))
-                .on_hover_text(if l.locked { "Unlock" } else { "Lock" })
+            if self
+                .kit
+                .button(
+                    ui,
+                    area,
+                    Button::icon_only(
+                        ("lock", id),
+                        if l.locked { Icon::Locked } else { Icon::Unlocked },
+                        "Lock layer",
+                    )
+                    .toggle(l.locked),
+                )
                 .clicked()
             {
                 if !selected {
@@ -336,8 +332,6 @@ impl App {
     }
 
     fn visibility_button(&mut self, ui: &Ui, sc: &Source, l: &Layer, r: Rect) {
-        let p = ui.painter();
-        let c = self.kit.colors;
         let id = &l.id;
         let area = area(r, r.width() - 41., (r.height() - 21.) * 0.5, 39., 21.);
         let inside = self.e.focus.time >= l.start && self.e.focus.time < l.end();
@@ -350,43 +344,6 @@ impl App {
         let transparent = active
             && (l.v("opacity", self.e.focus.time, 1.) <= 0.
                 || l.v("outOpacity", self.e.focus.time, 1.) <= 0.);
-        let unseen = disabled || transparent;
-        fill(
-            p,
-            area,
-            if ui.rect_contains_pointer(area) {
-                c.hover
-            } else if !inside {
-                c.bar
-            } else if active {
-                c.active
-            } else {
-                c.raised
-            },
-        );
-        center(
-            p,
-            area,
-            if !inside {
-                "Find"
-            } else if disabled {
-                "Off*"
-            } else if transparent {
-                "ON!"
-            } else if active {
-                "ON"
-            } else {
-                "OFF"
-            },
-            11.,
-            if unseen {
-                c.amber
-            } else if active {
-                c.teal
-            } else {
-                c.secondary
-            },
-        );
         let hint = if !inside {
             "Go to the closest frame in this clip"
         } else if disabled {
@@ -398,7 +355,24 @@ impl App {
         } else {
             "Toggle visibility for the whole layer"
         };
-        if click(ui, area, ("on", id)).on_hover_text(hint).clicked() {
+        let key = ("on", id);
+        let hit = if !inside {
+            self.kit
+                .button(ui, area, Button::new(key, "Find").flat().text_size(11.))
+        } else if disabled {
+            self.kit
+                .button(ui, area, Button::new(key, "Off*").warning().text_size(11.))
+        } else if transparent {
+            self.kit.button(
+                ui,
+                area,
+                Button::new(key, "ON!").warning().text_size(11.).toggle(active),
+            )
+        } else {
+            self.kit
+                .switch(ui, area, Switch::new(key, &format!("Show {}", l.name), active))
+        };
+        if hit.on_hover_text(hint).clicked() {
             if !inside {
                 self.e.focus.select(vec![l.id.clone()]);
                 self.e

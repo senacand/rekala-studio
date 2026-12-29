@@ -290,7 +290,7 @@ impl App {
                     area(viewport, (third + 2.) * i as f32, 34., third, 25.),
                     Button::new(("filter-bone", i), title)
                         .hint(hint)
-                        .selected(panel.filter == filter),
+                        .choice(panel.filter == filter),
                 )
                 .clicked()
             {

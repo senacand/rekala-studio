@@ -167,7 +167,7 @@ impl App {
                 .button(
                     ui,
                     row.take(33., 2.),
-                    Button::icon_only(("transform", tool.id()), icon, tip).selected(self.canvas.mode == tool),
+                    Button::icon_only(("transform", tool.id()), icon, tip).choice(self.canvas.mode == tool),
                 )
                 .clicked()
             {
@@ -198,7 +198,7 @@ impl App {
                     ui,
                     row.take(33., 2.),
                     Button::icon_only("plane", Icon::Plane, "Show the 2D canvas in the scene")
-                        .selected(self.preview.canvas_plane),
+                        .toggle(self.preview.canvas_plane),
                 )
                 .clicked()
         {
@@ -294,7 +294,7 @@ impl App {
                     .icon(Icon::Guides)
                     .hint("Show guides")
                     .flat()
-                    .selected(!self.e.guides.is_empty())
+                    .toggle(!self.e.guides.is_empty())
                     .compact(),
             )
             .clicked()
@@ -366,7 +366,7 @@ impl App {
                         .icon(Icon::Puppet)
                         .hint("Edit puppet pins")
                         .flat()
-                        .selected(enabled),
+                        .toggle(enabled),
                 )
                 .clicked()
             {
@@ -399,8 +399,7 @@ impl App {
                 Button::new("preview", if wide { title } else { "" })
                     .icon(icon)
                     .hint(tip)
-                    .flat()
-                    .selected(clean && !sc.is_set),
+                    .flat(),
             )
             .clicked()
         {

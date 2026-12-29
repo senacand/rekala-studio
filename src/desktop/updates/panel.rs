@@ -179,7 +179,7 @@ impl App {
         let tip = format!("Rekala Studio {} · {hint}", offer.version());
         let badge = Button::new("update-status", title)
             .compact()
-            .selected(true)
+            .status(true)
             .icon(Icon::Refresh)
             .hint(&tip);
         if self

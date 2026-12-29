@@ -190,14 +190,14 @@ impl App {
                 let Some(prop) = l.prop(k) else { continue };
                 let value = prop.at(now);
                 let on = if k == "weight" { value >= 700. } else { value > 0.5 };
-                let cell = area(line, index as f32 * button - 3., 0., button - 2., button_height);
+                let cell = area(line, index as f32 * button, 0., button - 2., button_height);
                 let enabled = !l.locked && !prop.track.locked;
                 let res = self.kit.button(
                     ui,
                     cell,
                     Button::new(("typography", k), title)
                         .hint(tooltip)
-                        .selected(on)
+                        .toggle(on)
                         .enabled(enabled)
                         .large(),
                 );
@@ -230,13 +230,13 @@ impl App {
                 .kit
                 .button(
                     ui,
-                    area(line, button * 4. - 3., 0., button, button_height),
+                    area(line, button * 4., 0., button, button_height),
                     Button::icon_only(
                         "switches",
                         Icon::Key,
                         "Show the individual switches and their keyframes",
                     )
-                    .selected(self.fields.format_switches),
+                    .toggle(self.fields.format_switches),
                 )
                 .clicked()
             {
@@ -273,7 +273,6 @@ impl App {
                 Button::new("text-presets", "Presets")
                     .icon(Icon::Type)
                     .hint("Browse text styles")
-                    .selected(self.browser.tab == Tab::Text)
                     .compact(),
             )
             .clicked()

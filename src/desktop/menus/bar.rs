@@ -321,7 +321,7 @@ impl App {
                             "MCP settings"
                         })
                         .flat()
-                        .selected(self.connection.link.is_some())
+                        .status(waiting || self.connection.link.is_some())
                         .enabled(project)
                         .compact(),
                 )

@@ -17,6 +17,16 @@ pub(crate) fn describe(hit: &Response, role: egui::Role, label: &str, enabled: b
             egui::WidgetInfo::labeled(role, enabled, label)
         }
     });
+    // egui maps every selected WidgetInfo to a toggle by default.
+    // Panel and list navigation use the distinct AccessKit selected state.
+    if matches!(role, egui::Role::Tab | egui::Role::ListBoxOption)
+        && let Some(current) = selected
+    {
+        hit.ctx.accesskit_node_builder(hit.id, |node| {
+            node.clear_toggled();
+            node.set_selected(current);
+        });
+    }
 }
 pub(crate) fn allocate(ui: &mut Ui, width: f32, height: f32) -> Rect {
     let available = ui.available_width().max(0.);
@@ -25,7 +35,12 @@ pub(crate) fn allocate(ui: &mut Ui, width: f32, height: f32) -> Rect {
 }
 pub(crate) fn underline(p: &Painter, r: Rect, color: Color) {
     let h = metrics::UNDERLINE;
-    fill(p, area(r, 0., r.height() - h, r.width(), h), color);
+    let inset = (r.width() * 0.10).min(6.);
+    fill(
+        p,
+        area(r, inset, r.height() - h, r.width() - inset * 2., h),
+        color,
+    );
 }
 pub(crate) fn focus_control(hit: &Response, p: &Painter, c: Palette) {
     if hit.has_focus() && hit.sense.is_focusable() && !hit.is_pointer_button_down_on() {

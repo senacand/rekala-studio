@@ -37,7 +37,7 @@ mod typography;
 use interaction::*;
 
 pub use button::*;
-pub use choices::draw_toggle;
+pub use choices::Switch;
 pub use disclosure::DisclosureState;
 pub use dropdown::Dropdown;
 pub use field::*;

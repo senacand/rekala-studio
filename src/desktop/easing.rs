@@ -238,7 +238,7 @@ impl Curve {
         let (r, p, edge, bottom) = (panel.r, &panel.pen, panel.edge, panel.bottom);
         let at = |x, y, w, h| area(r, x, y, w, h);
         let rows = ((r.height() - 137.) / 33.).floor().max(3.);
-        self.presets(ui, c, at(21., 66., 178., rows * 33.));
+        self.presets(ui, kit, at(21., 66., 178., rows * 33.));
         let gx = 221.;
         let width = edge - gx;
         let g = at(gx + 36., 83., width - 52., r.height() - 248.);
@@ -295,7 +295,7 @@ impl Curve {
                 at(21., bottom - 31., 169., 31.),
                 Button::new("default-ease", "Use track default")
                     .hint("Remove easing overrides on these intervals")
-                    .selected(self.ease.is_empty() && !self.mixed)
+                    .choice(self.ease.is_empty() && !self.mixed)
                     .text_size(metrics::BODY),
             )
             .clicked()
@@ -328,7 +328,7 @@ impl Curve {
                         .icon(if self.whole { Icon::Check } else { Icon::Key })
                         .hint("Use this curve for every interval on this property")
                         .flat()
-                        .selected(self.whole)
+                        .toggle(self.whole)
                         .compact(),
                 )
                 .clicked()
@@ -339,7 +339,8 @@ impl Curve {
         let ok = panel.buttons(ui, kit, valid, close);
         valid && (ok || opened && ui.input(|i| i.key_pressed(Key::Enter)))
     }
-    fn presets(&mut self, ui: &mut Ui, c: Palette, library: Rect) {
+    fn presets(&mut self, ui: &mut Ui, kit: &Kit, library: Rect) {
+        let c = kit.colors;
         let reveal = std::mem::take(&mut self.reveal);
         graph::library(ui, library, animation::CURVES.len(), 33., |ui| {
             for (i, &(id, text)) in animation::CURVES.iter().enumerate() {
@@ -359,17 +360,14 @@ impl Curve {
                 if !ui.is_rect_visible(r) {
                     continue;
                 }
-                let response = click(ui, r, ("curve", id)).on_hover_text(format!("{category}  ·  {text}"));
+                let active = id == self.ease && !self.mixed;
+                let response = kit
+                    .choice_tile(ui, r, ("curve", id), text, active)
+                    .on_hover_text(format!("{category}  ·  {text}"));
                 if response.clicked() {
                     self.choose(id);
                 }
-                let active = id == self.ease && !self.mixed;
                 let p = ui.painter();
-                if active {
-                    fill(p, r, c.active);
-                } else if response.hovered() {
-                    fill(p, r, c.hover);
-                }
                 let pts = (0..=14)
                     .map(|i| {
                         r.min

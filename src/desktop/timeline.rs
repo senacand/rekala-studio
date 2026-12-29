@@ -896,7 +896,7 @@ impl App {
                     .icon(Icon::Filter)
                     .hint("Filter by 2D, 3D, audio or animation")
                     .flat()
-                    .selected(filtered)
+                    .status(filtered)
                     .compact(),
             )
             .clicked()
@@ -922,7 +922,7 @@ impl App {
                 .button(
                     ui,
                     area(r, w - fw - 71., 3., 30., 27.),
-                    Button::icon_only("keys", Icon::Key, keyboard::reveal_tip()).selected(animated),
+                    Button::icon_only("keys", Icon::Key, keyboard::reveal_tip()).toggle(animated),
                 )
                 .clicked()
         {

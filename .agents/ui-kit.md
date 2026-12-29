@@ -16,6 +16,12 @@ For example, a slider paired with an editable number is a shared [adjustment](..
 
 The kit owns standard controls, their input states and their visual language. Use egui directly for layout, event handling and feature drawing where the kit has no corresponding abstraction. Keep the root [Clippy policy](../clippy.toml) active. Resolve a diagnostic by using or improving the component. Avoid aliases, exceptions or hand painting that recreate a stock control. The kit's own [Clippy configuration](../crates/rekala-ui/clippy.toml) lets its implementation call native widget APIs. Check the method paths after an egui upgrade. Clippy can catch direct calls. Review still needs to catch copied behavior and styles.
 
+## Match each control to its purpose
+
+Reserve the underline for the current tab. Use the [control table](../docs/design-system.md#choose-the-control-by-what-happens-on-click) when a new feature needs a selected state. Use `.toggle(on)` for toolbar tools, `Kit::switch` for on/off properties, `Kit::checkbox` for independent options and `.choice(current)` or `Kit::segmented` for one value among alternatives. Draw custom illustrations inside `Kit::choice_tile`.
+
+Keep commands such as Play and Pause as actions. Use `.status(active)` for a button that opens status details and plain text for read-only information. Use `.menu(open)` for a top-level menu. Keep the control's accessible state in sync with its appearance through the kit. Test new roles in [the interaction harness](../crates/rekala-ui/src/tests/roles.rs).
+
 ## Build the screen
 
 - Start with a borrowed view of the values and the smallest typed result the owner can apply. The [asset Inspector](../src/desktop/inspector/asset.rs) is a working example. A kit widget must be usable without a project, filesystem, MCP, windows or renderer. The gallery runs a window outside the library.

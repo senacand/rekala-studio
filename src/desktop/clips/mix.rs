@@ -146,7 +146,7 @@ impl App {
                     btn,
                     Button::new("mix-solo", "Solo")
                         .hint("Solo in preview and export")
-                        .selected(solo)
+                        .toggle(solo)
                         .enabled(!l.locked)
                         .compact(),
                 )
@@ -347,7 +347,7 @@ impl App {
                     })
                     .hint(hint)
                     .flat()
-                    .selected(!sounds.is_empty())
+                    .status(!sounds.is_empty())
                     .enabled(!l.locked)
                     .compact(),
             )
@@ -435,16 +435,14 @@ impl App {
                         "mix-guide",
                         if r.width() < 242. {
                             "Music guide"
-                        } else if guide {
-                            "Music guide for nested scenes"
                         } else {
-                            "Use as music guide"
+                            "Music guide for nested scenes"
                         },
                     )
                     .icon(Icon::Pin)
                     .hint("Show this waveform in nested scenes")
                     .flat()
-                    .selected(guide)
+                    .toggle(guide)
                     .enabled(!l.locked)
                     .compact(),
                 )

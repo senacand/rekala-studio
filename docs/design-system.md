@@ -53,10 +53,41 @@ fn play_button(ui: &mut Ui, kit: &Kit, playing: bool, ready: bool) -> bool {
 
 The caller decides how playback changes. The button needs no access to the player. For an action repeated in several rows, include the stable item ID in its key, such as `("rename", asset_id)`. A row index can point to a different asset after a sort. A label can change while the pointer is down.
 
-* Use `.primary()` for the main action and `.flat()` for a quiet toolbar action. Use `.selected(value)` for a toggle and `.tab(active)` for navigation.
+* Use `.primary()` for the main action and `.flat()` for a quiet toolbar action.
 * Give an icon-only control a name, as in `Button::icon_only("copy", Icon::Copy, "Copy title")`. This supplies a tooltip and an accessible name.
 * A disabled button keeps its space. Give it a helpful `.hint(...)` if the user needs to select something first.
 * When a row contains several actions, draw all of them before dispatch. Returning early after the first click can hide later controls for one frame.
+
+### Choose the control by what happens on click
+
+**An underline marks the current tab.** Clicking another tab replaces the contents of that panel. A setting that changes the picture, a filter that narrows a list and a button that opens a dialog each have a different role.
+
+| What the click does | Kit API | Example and visible state |
+| --- | --- | --- |
+| Run a command | `Button::new` | **Play** changes to **Pause**. Both labels describe the next action. |
+| Switch panels | `.tab(current)` or `kit.navigation_tab` | **2D canvas** keeps an underline while that view is open. |
+| Turn a toolbar tool on or off | `.toggle(on)` | **Loop** keeps its name and gains a rounded, filled outline when on. |
+| Change an on/off property | `kit.switch` | **Word wrap** moves the thumb to the right when on. The compact timeline uses the same switch for visibility. |
+| Choose one value or tool | `kit.segmented`, `.choice(current)` or `kit.choice_tile` | **Canvas** and **3D plane** change placement. The current value has a neutral outline and a check when the label has room. |
+| Check independent options | `kit.checkbox` | **While playing** and **While paused** can both be checked. |
+| Inspect a status | `.status(has_update)` | A dot on **Update ready** signals an available action. Clicking opens the update dialog. |
+| Show a top-level menu | `.menu(open)` | **File** has a temporary background while its menu is open. |
+
+For status without an action, use a label. For a custom illustration such as an aspect ratio or a color swatch, draw the artwork inside `kit.choice_tile`. The kit draws the selected frame and supplies the keyboard target.
+
+The [button roles](../crates/rekala-ui/src/button/appearance.rs) drive both the artwork and the accessibility tree. Keep the label of a [toggle button](https://www.w3.org/WAI/ARIA/apg/patterns/button/) stable as its pressed state changes. A [tab](https://www.w3.org/WAI/ARIA/apg/patterns/tabs/) exposes selection. Menus expose expansion. Focus remains visible independently of each of these states.
+
+```rust
+use egui::{Rect, Ui};
+use rekala_ui::{Kit, Switch};
+
+fn show_visibility(ui: &Ui, kit: &Kit, cell: Rect, id: u64, visible: bool, locked: bool) -> Option<bool> {
+    let control = Switch::new(("visible", id), "Visible", visible).enabled(!locked);
+    kit.switch(ui, cell, control).clicked().then_some(!visible)
+}
+```
+
+The caller can apply the returned value to a settings draft or an undoable edit. A right-click can open a property menu without changing the value.
 
 ## Return a typed action
 
@@ -88,7 +119,8 @@ For a screen with several rows, build a small view of the selected item, render 
 | Need | Component | What the screen owns |
 | --- | --- | --- |
 | A toolbar with actions on the right | [ToolRow](../crates/rekala-ui/src/tool_row.rs) | Call `tail` to reserve the trailing buttons, then `take` for the leading group. Let the middle use the remaining width. |
-| A row of tabs or choices | [segments](../crates/rekala-ui/src/segments.rs), `kit.segmented` or [navigation_tab](../crates/rekala-ui/src/button/navigation.rs) | Supply the available width and a stable ID for each choice. Use `Navigation::for_width` for the library's inline and stacked presentations. |
+| A row of tabs | [segments](../crates/rekala-ui/src/segments.rs) with `.tab(current)` or [navigation_tab](../crates/rekala-ui/src/button/navigation.rs) | Use `Navigation::for_width` for the library's inline and stacked presentations. |
+| A row of mutually exclusive values | [Kit::segmented](../crates/rekala-ui/src/choices.rs) | Pass stable values and the current selection. Use `.choice(current)` for tools with icons. |
 | A list with a fixed header | [ScrollPanel](../crates/rekala-ui/src/panel.rs) and `full_row` | Pass only the body rectangle. Key it by the page or object that should retain its scroll position. Use `.gutter(width)` for a fixed-width body with a reserved scrollbar. |
 | Expandable groups | [DisclosureState](../crates/rekala-ui/src/disclosure.rs) | Use a typed group ID. The group title can change independently. Share the list of visible rows between measurement and painting. |
 | Single-line text or search | [TextField](../crates/rekala-ui/src/field.rs) and `kit.input` | Keep the buffer in the panel or dialog. Request focus on entry. Handle commit and cancellation at the screen level. |
@@ -130,7 +162,7 @@ fn size_row(ui: &mut egui::Ui, kit: &Kit, size: &mut i32, fit: &mut bool) {
 3. Draw the field in the page's match on the field enum. Read and write the draft. The page measures the rows it draws, keeps the footer in view and scrolls the body when space runs out.
 4. On **Apply**, validate and dispatch a single change. On **Cancel** or closing the dialog, discard the draft. If a child picker is open, Escape should close that picker first.
 
-![Gallery settings in the light theme with a section, button groups, slider and fixed footer](images/ui-light-settings.png)
+![Gallery settings in the light theme with a choice, switch, slider and fixed footer](images/ui-light-settings.png)
 
 ## Product name and logo
 

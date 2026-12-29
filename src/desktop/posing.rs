@@ -216,7 +216,7 @@ impl App {
                         .icon(Icon::Guides)
                         .hint("Trace how the artwork bends")
                         .flat()
-                        .selected(self.canvas.mesh),
+                        .toggle(self.canvas.mesh),
                 )
                 .clicked()
         {

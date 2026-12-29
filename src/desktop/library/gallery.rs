@@ -146,7 +146,6 @@ impl App {
         search.min.x += offset;
     }
     pub(super) fn shelf_header(&mut self, ui: &Ui, top: Rect, search: &mut Rect) -> f32 {
-        let c = self.kit.colors;
         let top = area(top, -4., -3., top.width() + 5., 28.);
         *search = area(*search, -2., -5., search.width() + 4., 28.);
         let mut x = 0.;
@@ -158,26 +157,21 @@ impl App {
         ] {
             let width = top.width() * weight;
             let r = area(top, x, 0., width - 4., 28.);
-            let hit = click(ui, r, ("preset group", title)).on_hover_cursor(CursorIcon::PointingHand);
-            let active = self.browser.section == shelf;
-            if hit.hovered() || active {
-                fill(ui.painter(), r, if active { c.active } else { c.hover });
-            }
             let short = if shelf == Shelf::Cuts && top.width() < 218. {
                 "Cuts"
             } else {
                 title
             };
             let size = if top.width() < 234. { 11. } else { 12. };
-            center(ui.painter(), r, short, size, if active { c.teal } else { c.ink });
-            if hit
-                .on_hover_text(if shelf == Shelf::Audio {
+            let tab = Button::new(("preset group", shelf), short)
+                .tab(self.browser.section == shelf)
+                .hint(if shelf == Shelf::Audio {
                     "Audio transitions"
                 } else {
                     title
                 })
-                .clicked()
-            {
+                .text_size(size);
+            if self.kit.button(ui, r, tab).clicked() {
                 self.browser.change_shelf(shelf);
             }
             x += width;
@@ -322,8 +316,7 @@ impl App {
                         dest,
                         Button::new("back-motion", "Motion presets")
                             .icon(Icon::Back)
-                            .hint("Back to effects")
-                            .selected(true),
+                            .hint("Back to effects"),
                     )
                     .clicked()
                 {

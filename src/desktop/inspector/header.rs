@@ -69,7 +69,7 @@ impl App {
                     if l.locked { Icon::Locked } else { Icon::Unlocked },
                     "Lock layer",
                 )
-                .selected(l.locked),
+                .toggle(l.locked),
             )
             .clicked()
         {
@@ -201,7 +201,7 @@ impl App {
                         Button::new(("placement", world), title)
                             .icon(icon)
                             .flat()
-                            .selected(l.world() == world)
+                            .choice(l.world() == world)
                             .compact(),
                     )
                     .clicked()

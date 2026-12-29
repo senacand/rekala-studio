@@ -33,7 +33,8 @@ impl<'a, T> Setting<'a, T> {
             title,
             control: Some(control),
             note: None,
-            width: 259.,
+            // Three 96-point choices and two 2-point gaps. Keep all rows aligned.
+            width: 292.,
         }
     }
     /// Description on a separate line below this setting.

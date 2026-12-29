@@ -84,14 +84,13 @@ impl App {
                         ui,
                         area(r, r.width() - 79., 0., 79., 26.),
                         Button::new("crop", if cropping { "Done" } else { "Crop" })
-                            .icon(Icon::Crop)
+                            .icon(if cropping { Icon::Check } else { Icon::Crop })
                             .hint(if row.surface_crop() {
                                 "Crop the source before placing it in 3D"
                             } else {
                                 "Drag a canvas edge or corner. Alt-drag also works outside crop mode."
                             })
                             .flat()
-                            .selected(cropping)
                             .compact(),
                     )
                     .clicked()

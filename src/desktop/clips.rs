@@ -204,7 +204,7 @@ impl App {
                         .icon(icon)
                         .hint(hint)
                         .flat()
-                        .selected(active)
+                        .toggle(active)
                         .compact(),
                 )
                 .clicked()
@@ -278,7 +278,7 @@ impl App {
                     area(r, i as f32 * (w + 3.), 0., w, 26.),
                     Button::new(("preset-speed", i), &slim(speed))
                         .hint("Change speed while keeping the speed curve")
-                        .selected(selected),
+                        .choice(selected),
                 )
                 .clicked()
             {

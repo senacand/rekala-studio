@@ -356,26 +356,15 @@ impl App {
             [one] => one.name.clone(),
             many => format!("{} layers", many.len()),
         };
-        if self
-            .kit
-            .button(
+        self.kit
+            .checkbox(
                 ui,
                 area(r, 8., 115., toggle, 25.),
-                Button::new("font-option", "Use preset font")
-                    .icon(if self.browser.keep_font {
-                        Icon::Check
-                    } else {
-                        Icon::Square
-                    })
-                    .hint("Turn off to keep the current font")
-                    .flat()
-                    .selected(self.browser.keep_font)
-                    .compact(),
+                "font-option",
+                "Use preset font",
+                &mut self.browser.keep_font,
             )
-            .clicked()
-        {
-            self.browser.keep_font = !self.browser.keep_font
-        }
+            .on_hover_text("Turn off to keep the current font");
         let target = area(r, 14. + toggle, 115., width - 22. - toggle, 25.);
         right(
             p,

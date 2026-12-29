@@ -325,14 +325,8 @@ impl App {
             let enabled = input.scalar(value, 0)? > 0.5;
             if self
                 .kit
-                .button(
-                    ui,
-                    entry,
-                    Button::new(("flag", field), if enabled { "On" } else { "Off" })
-                        .hint(&tooltip)
-                        .selected(enabled)
-                        .compact(),
-                )
+                .switch(ui, entry, Switch::new(("flag", id, field), &input.label, enabled))
+                .on_hover_text(&tooltip)
                 .clicked()
             {
                 self.action(patch(json!(!enabled)));

@@ -483,7 +483,7 @@ impl Fade {
                     ui,
                     cell,
                     Button::new(("curve", key), name)
-                        .selected(self.curve == key)
+                        .choice(self.curve == key)
                         .compact(),
                 )
                 .clicked()

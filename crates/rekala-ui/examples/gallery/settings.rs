@@ -2,7 +2,7 @@
 //! A complete small dialog. The view owns only a copy of its inputs.
 //! The caller can discard the draft, or commit it as a single action.
 use egui::{Context, Id};
-use rekala_ui::{Icon, Kit, ModalStyle, Setting, SettingsPage, Slider};
+use rekala_ui::{Icon, Kit, ModalStyle, Setting, SettingsPage, Slider, Switch};
 
 #[derive(Clone, Copy)]
 pub(super) struct Playback {
@@ -53,7 +53,12 @@ impl Playback {
                         );
                     }
                     Field::Repeat => {
-                        kit.segmented(ui, cell, key, &[(true, "On"), (false, "Off")], &mut self.repeat);
+                        if kit
+                            .switch(ui, cell, Switch::new(key, "Loop", self.repeat))
+                            .clicked()
+                        {
+                            self.repeat = !self.repeat;
+                        }
                     }
                     Field::Duration => {
                         let mut value = (self.duration - 1) as f32 / 3599.;

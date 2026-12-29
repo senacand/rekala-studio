@@ -109,19 +109,9 @@ impl Format {
         let [w, h] = current.unwrap_or(self.project);
         for (i, (x, y, name)) in SHAPES.into_iter().enumerate() {
             let tile = f.at(i as f32 * 89., 87., 82., 92.);
-            let response = click(ui, tile, ("shape", name));
             let active = current.is_some() && (w * y).abs_diff(h * x) <= x.max(y);
-            fill(
-                p,
-                tile,
-                if response.hovered() {
-                    c.hover
-                } else if active {
-                    c.active
-                } else {
-                    c.base
-                },
-            );
+            let description = format!("{name} · {x}:{y}");
+            let response = kit.choice_tile(ui, tile, ("shape", name), &description, active);
             let outline = Rect::from_center_size(
                 tile.center_top() + vec2(0., 25.),
                 vec2(x as f32, y as f32) * (31. / x.max(y) as f32),
@@ -142,9 +132,6 @@ impl Format {
                 12.,
                 if active { c.teal } else { c.secondary },
             );
-            if active {
-                fill(p, area(tile, 0., 90., 82., 2.), c.teal);
-            }
             if response.clicked() {
                 self.set(scaled([x, y], w.min(h)));
             }
@@ -170,7 +157,7 @@ impl Format {
                     .button(
                         ui,
                         f.at((i + 1) as f32 * 104., 237., 96., 31.),
-                        Button::new(("aspect", i), &txt).selected(active),
+                        Button::new(("aspect", i), &txt).choice(active),
                     )
                     .clicked()
                 {
@@ -182,7 +169,7 @@ impl Format {
             .button(
                 ui,
                 f.at(0., 237., 96., 31.),
-                Button::new("project", "Project").selected(!selected && current == Some(self.project)),
+                Button::new("project", "Project").choice(!selected && current == Some(self.project)),
             )
             .clicked()
         {
@@ -243,7 +230,7 @@ impl Format {
                         ui,
                         f.at((i as f32 * 56.5).round_ties_even(), 362., 51., 30.),
                         Button::new(("rate", rate), &display_rate(rate))
-                            .selected(rate == self.rate)
+                            .choice(rate == self.rate)
                             .compact(),
                     )
                     .clicked()

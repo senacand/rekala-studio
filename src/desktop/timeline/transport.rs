@@ -154,7 +154,7 @@ impl App {
                     .icon(Icon::Split)
                     .hint(keyboard::tip(&Action::Scissors))
                     .flat()
-                    .selected(self.tracks.scissors),
+                    .toggle(self.tracks.scissors),
             )
             .clicked()
         {
@@ -218,7 +218,6 @@ impl App {
                     .icon(if play { Icon::Pause } else { Icon::Play })
                     .hint(keyboard::key(&Action::Play))
                     .flat()
-                    .selected(play)
                     .large(),
             )
             .clicked()
@@ -230,7 +229,7 @@ impl App {
             .button(
                 ui,
                 area(r, mid + 95., 8., 36., 32.),
-                Button::icon_only("loop", Icon::Loop, "Loop playback").selected(self.e.focus.looping),
+                Button::icon_only("loop", Icon::Loop, "Loop playback").toggle(self.e.focus.looping),
             )
             .clicked()
         {
@@ -332,7 +331,7 @@ impl App {
                     .icon(Icon::Trim)
                     .hint("Playback range")
                     .flat()
-                    .selected(self.e.focus.range.is_some())
+                    .status(self.e.focus.range.is_some())
                     .compact(),
             )
             .clicked()
@@ -354,7 +353,7 @@ impl App {
                         keyboard::tip(&Action::Marker(NoteAction::Pin))
                     },
                 )
-                .selected(pinned),
+                .status(pinned),
             )
             .clicked()
         {
@@ -375,7 +374,7 @@ impl App {
                     Icon::Magnet,
                     "Snap the playhead to markers, beats and clip edges. Snap clips and canvas guides. Hold Alt to bypass.",
                 )
-                .selected(self.tracks.snap),
+                .toggle(self.tracks.snap),
             )
             .clicked()
         {

@@ -3,6 +3,32 @@
 use super::*;
 use crate::metrics as m;
 
+/// A property with two persistent states. Clicking returns an intent
+/// to change it. Model writes and undo remain with the owner.
+#[derive(Clone, Copy)]
+#[must_use = "pass the switch to Kit::switch"]
+pub struct Switch<'a> {
+    key: egui::IdSalt,
+    name: &'a str,
+    on: bool,
+    enabled: bool,
+}
+
+impl<'a> Switch<'a> {
+    pub fn new(key: impl egui::AsIdSalt, name: &'a str, on: bool) -> Self {
+        Self {
+            key: egui::IdSalt::new(key),
+            name,
+            on,
+            enabled: true,
+        }
+    }
+    pub fn enabled(mut self, enabled: bool) -> Self {
+        self.enabled = enabled;
+        self
+    }
+}
+
 impl Kit {
     pub fn checkbox(
         &self,
@@ -68,47 +94,73 @@ impl Kit {
     ) -> bool {
         let old = *value;
         for ((v, name), cell) in segments(r, options, 2., |_| 1.) {
-            let button = Button::new((&key, v), name)
-                .selected(v == *value)
-                .text_size(m::BODY);
+            let button = Button::new((&key, v), name).choice(v == old).text_size(m::BODY);
             if self.button(ui, cell, button).clicked() {
                 *value = v;
             }
         }
         *value != old
     }
-}
-/// A labeled, two-state switch. The caller owns the hit area and action.
-pub fn draw_toggle(p: &Painter, entry: Rect, c: Palette, on: bool, hovered: bool) {
-    let tint = if on { c.teal } else { c.weak };
-    let toggle = Rect::from_center_size(pos2(entry.right() - 18., entry.center().y), vec2(34., 18.));
-    right(
-        p,
-        area(entry, 0., 0., entry.width() - 42., entry.height()),
-        if on { "ON" } else { "OFF" },
-        11.,
-        if on { tint } else { c.ink },
-    );
-    if hovered {
-        switch_shape(p, toggle.expand(1.), c.ink);
-    }
-    switch_shape(p, toggle, tint);
-    let thumb = toggle.center() + vec2(if on { 8. } else { -8. }, 0.);
-    switch_shape(
-        p,
-        Rect::from_center_size(thumb, Vec2::splat(14.)),
-        if on { c.base } else { c.ink },
-    );
-    if on {
-        let elbow = thumb + vec2(-1., 2.);
-        let pen = Stroke::new(2., tint);
-        p.line_segment([thumb - vec2(3., 0.), elbow], pen);
-        p.line_segment([elbow, thumb + vec2(3., -2.)], pen);
+
+    /// An on/off property with a stable name. The owner commits the edit
+    /// (including undo, keyframes and secondary clicks).
+    pub fn switch(&self, ui: &Ui, r: Rect, spec: Switch<'_>) -> Response {
+        let enabled = spec.enabled && ui.is_enabled() && r.is_positive();
+        let hit = control(ui, r, ("switch", spec.key), enabled);
+        describe(&hit, egui::Role::Switch, spec.name, enabled, Some(spec.on));
+        if r.is_positive() {
+            let mut p = ui.painter().with_clip_rect(r);
+            if !spec.enabled && ui.is_enabled() {
+                p.multiply_opacity(0.55);
+            }
+            draw_switch(&p, r, self.colors, spec.on, hit.hovered() && enabled);
+            focus_control(&hit, &p, self.colors);
+        }
+        hit
     }
 }
 
-fn switch_shape(p: &Painter, bounds: Rect, color: Color) {
-    for (dx, dy) in [(4., 0.), (2., 1.), (1., 2.), (0., 4.)] {
-        fill(p, bounds.shrink2(vec2(dx, dy)), color);
+fn draw_switch(p: &Painter, r: Rect, c: Palette, on: bool, hovered: bool) {
+    let compact = r.height() < 23.;
+    let max_height = if compact { 14. } else { 18. };
+    let h = (r.height() - 2.)
+        .min((r.width() - 2.) * 0.5)
+        .clamp(0., max_height);
+    if h < 6. {
+        return;
+    }
+    let w = h * 2. - 2.;
+    let show_label = r.width() >= w + 34.;
+    let center = if show_label {
+        r.right_center() - vec2(1. + w * 0.5, 0.)
+    } else {
+        r.center()
+    };
+    let rail = Rect::from_center_size(center, vec2(w, h));
+    let tint = if on { c.teal } else { c.weak };
+    if show_label {
+        right(
+            p,
+            area(r, 0., 0., rail.left() - r.left() - 7., r.height()),
+            if on { "ON" } else { "OFF" },
+            11.,
+            if on { tint } else { c.secondary },
+        );
+    }
+    let radius = h * 0.5;
+    let edge = if hovered { c.ink } else { tint };
+    let fill = match (on, compact) {
+        (true, false) => tint,
+        (true, true) => c.active,
+        _ => c.field,
+    };
+    p.rect(rail, radius, fill, Stroke::new(1., edge), StrokeKind::Inside);
+    let thumb = center + vec2(if on { 1. } else { -1. }, 0.) * (w - h) * 0.5;
+    p.circle_filled(thumb, radius - 2., if on && !compact { c.base } else { edge });
+    if on && h >= 16. {
+        let elbow = thumb + vec2(-1., 2.);
+        let pen = Stroke::new(1.8, tint);
+        p.line_segment([thumb - vec2(3.5, 0.5), elbow], pen);
+        p.line_segment([elbow, thumb + vec2(3.5, -2.5)], pen);
     }
 }

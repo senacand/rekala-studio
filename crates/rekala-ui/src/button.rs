@@ -3,7 +3,9 @@
 //! intent as the ID. Neither changing text nor a resize should steal a press.
 use super::*;
 use crate::metrics as m;
+mod appearance;
 mod navigation;
+use appearance::{Face, Mark, Purpose};
 pub use navigation::Navigation;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -22,9 +24,8 @@ pub struct Button<'a> {
     icon: Icon,
     hint: &'a str,
     style: Style,
-    selected: Option<bool>,
+    purpose: Purpose,
     enabled: bool,
-    role: egui::Role,
     size: Option<f32>,
     offset: Vec2,
 }
@@ -38,9 +39,8 @@ impl<'a> Button<'a> {
             icon: Icon::Blank,
             hint: "",
             style: Style::Standard,
-            selected: None,
+            purpose: Purpose::Action,
             enabled: true,
-            role: egui::Role::Button,
             size: None,
             offset: Vec2::ZERO,
         }
@@ -73,17 +73,29 @@ impl<'a> Button<'a> {
         self.style = Style::Warning;
         self
     }
-    pub fn selected(mut self, value: bool) -> Self {
-        self.selected = Some(value);
+    /// A persistent on/off tool. Keep the label stable in both states.
+    pub fn toggle(mut self, on: bool) -> Self {
+        self.purpose = Purpose::Toggle(on);
         self
     }
-    pub fn tab(mut self, value: bool) -> Self {
-        self.role = egui::Role::Tab;
-        self.selected(value)
+    /// One of several mutually exclusive values or tools.
+    pub fn choice(mut self, current: bool) -> Self {
+        self.purpose = Purpose::Choice(current);
+        self
+    }
+    /// A command that opens details about a status, without changing it.
+    pub fn status(mut self, show: bool) -> Self {
+        self.purpose = if show { Purpose::Status } else { Purpose::Action };
+        self
+    }
+    /// Navigation between peer panels. Only the current tab gets a baseline.
+    pub fn tab(mut self, current: bool) -> Self {
+        self.purpose = Purpose::Tab(current);
+        self
     }
     pub fn menu(mut self, open: bool) -> Self {
-        self.role = egui::Role::MenuItem;
-        self.flat().large().selected(open)
+        self.purpose = Purpose::Menu(open);
+        self.flat().large()
     }
     pub fn text_size(mut self, size: f32) -> Self {
         self.size = Some(size);
@@ -110,81 +122,51 @@ impl<'a> Button<'a> {
             self.icon.name()
         }
     }
-    fn face(self, c: Palette, hovered: bool, pressed: bool) -> Face {
-        let plain = |bg, ink| Face {
-            bg,
-            ink,
-            marked: false,
-            reverse: false,
-        };
-        if !self.enabled {
-            let bg = if self.role == egui::Role::Tab {
-                c.control.gamma_multiply(0.5)
-            } else {
-                Color::TRANSPARENT
-            };
-            return plain(bg, c.weak);
-        }
-        if self.selected == Some(true) {
-            return Face {
-                marked: true,
-                ..plain(c.active, c.teal)
-            };
-        }
-        if self.style == Style::Primary {
-            let bg = if pressed {
-                c.hot
-            } else if hovered {
-                c.accent_hover
-            } else {
-                c.accent
-            };
-            return Face {
-                reverse: true,
-                ..plain(bg, c.on_accent)
-            };
-        }
-        if pressed {
-            return plain(c.active, c.teal);
-        }
-        let bg = match (hovered, self.style) {
-            (true, _) => c.hover,
-            (_, Style::Flat) => Color::TRANSPARENT,
-            _ => c.control,
-        };
-        plain(
-            bg,
-            if self.style == Style::Warning {
-                c.amber
-            } else {
-                c.ink
-            },
-        )
-    }
-}
-
-#[derive(Clone, Copy)]
-struct Face {
-    bg: Color,
-    ink: Color,
-    marked: bool,
-    reverse: bool,
 }
 
 impl Kit {
-    /// Draw a button in a precomputed rectangle. Does not advance the layout.
-    pub fn button(&self, ui: &Ui, r: Rect, mut button: Button<'_>) -> Response {
+    /// The same surface and semantics for captions, illustrated choices and stacked tabs.
+    fn button_surface(
+        &self,
+        ui: &Ui,
+        r: Rect,
+        scope: &'static str,
+        mut button: Button<'_>,
+    ) -> (Response, Face) {
         button.enabled &= ui.is_enabled() && r.is_positive();
-        let hit = control(ui, r, ("button", button.key), button.enabled);
-        describe(&hit, button.role, button.name(), button.enabled, button.selected);
+        let hit = control(ui, r, (scope, button.key), button.enabled);
+        let (role, state) = button.purpose.semantics();
+        describe(&hit, role, button.name(), button.enabled, state);
+        if let Purpose::Menu(open) = button.purpose {
+            hit.ctx.accesskit_node_builder(hit.id, |node| {
+                node.set_has_popup(egui::accesskit::HasPopup::Menu);
+                node.set_expanded(open);
+            });
+        }
         let face = button.face(self.colors, hit.hovered(), hit.is_pointer_button_down_on());
+        face.paint(ui.painter(), r, self.colors);
+        (hit, face)
+    }
+
+    /// A mutually exclusive value with a custom illustration. Draw only the content
+    /// inside the returned rectangle. The kit owns the frame, state and keyboard target.
+    pub fn choice_tile(
+        &self,
+        ui: &Ui,
+        r: Rect,
+        key: impl egui::AsIdSalt,
+        name: &str,
+        current: bool,
+    ) -> Response {
+        let (hit, _) = self.button_surface(ui, r, "choice tile", Button::new(key, name).choice(current));
+        focus_control(&hit, ui.painter(), self.colors);
+        hit
+    }
+
+    /// Draw a button in a precomputed rectangle. Does not advance the layout.
+    pub fn button(&self, ui: &Ui, r: Rect, button: Button<'_>) -> Response {
+        let (hit, face) = self.button_surface(ui, r, "button", button);
         let p = ui.painter();
-        if face.bg != Color::TRANSPARENT {
-            fill(p, r, face.bg);
-        }
-        if face.marked {
-            underline(p, r, self.colors.edge);
-        }
         let size = button
             .size
             .unwrap_or(if r.height() <= 25. { m::COMPACT } else { m::BODY });
@@ -253,6 +235,29 @@ impl Kit {
             return false;
         }
         if icon.is_empty() {
+            // A check and its caption read as one centred label. If the
+            // cell is too narrow, keep the full name and the choice frame.
+            if matches!(face.mark, Mark::Choice | Mark::Status) {
+                let width = measure(p, title, sz);
+                let slot = if width + 30. <= r.width() { 20. } else { 16. };
+                if width + slot + 5. <= r.width() {
+                    let left = r.center().x - (width + slot) * 0.5;
+                    let at = pos2(left + 6., r.center().y);
+                    if face.mark == Mark::Choice {
+                        self.icon(p, at, Icon::Check, 14., self.colors.teal);
+                    } else {
+                        p.circle_filled(at, 3., self.colors.edge);
+                    }
+                    label(
+                        p,
+                        rect(left + slot, r.top(), width + 2., r.height()),
+                        title,
+                        sz,
+                        ink,
+                    );
+                    return false;
+                }
+            }
             let caption = typography::fit_caption(p, title, sz, r.width());
             let shortened = caption != title;
             let title = caption.as_ref();
@@ -265,9 +270,17 @@ impl Kit {
         }
         let p = &p.with_clip_rect(r);
         let px = if r.height() >= 30. { m::LARGE_ICON } else { m::ICON };
+        let paint_icon = |center| {
+            self.icon(p, center, icon, px, ink);
+            if face.mark == Mark::Status {
+                let point = center + vec2(0.40, -0.40) * px;
+                p.circle_filled(point, 4.5, face.bg);
+                p.circle_filled(point, 3., self.colors.edge);
+            }
+        };
         let gap = if r.width() >= 86. { 6. } else { m::GAP };
         if title.is_empty() {
-            self.icon(p, r.center(), icon, px, ink);
+            paint_icon(r.center());
             return false;
         }
         let measured = measure(p, title, sz);
@@ -279,11 +292,11 @@ impl Kit {
             (measured, sz)
         };
         if width > available + 0.75 {
-            self.icon(p, r.center(), icon, px, ink);
+            paint_icon(r.center());
             return true;
         }
         let x = (r.center().x - (width + gap + px) * 0.5).round_ties_even();
-        self.icon(p, pos2(x + px * 0.5, r.center().y), icon, px, ink);
+        paint_icon(pos2(x + px * 0.5, r.center().y));
         let bounds = rect(x + px + gap, r.top(), width + 3., r.height());
         if face.reverse {
             self.button_ink
@@ -305,6 +318,58 @@ mod tests {
     }
 
     #[test]
+    fn only_the_current_tab_has_an_underline() {
+        let button = Button::new("sample", "Sample");
+        for light in [false, true] {
+            let c = Palette::new(light);
+            let cases = [
+                (button, Mark::None),
+                (button.flat(), Mark::None),
+                (button.primary(), Mark::None),
+                (button.menu(true), Mark::None),
+                (button.tab(false), Mark::None),
+                (button.tab(true), Mark::Underline),
+                (button.toggle(false), Mark::None),
+                (button.toggle(true), Mark::Toggle(c.toggle_rim)),
+                (button.toggle(true).warning(), Mark::Toggle(c.amber)),
+                (button.choice(true), Mark::Choice),
+                (button.status(true), Mark::Status),
+                (button.status(false), Mark::None),
+            ];
+            for (sample, mark) in cases {
+                for (hover, press) in [(false, false), (true, false), (true, true)] {
+                    assert_eq!(sample.face(c, hover, press).mark, mark);
+                    assert_ne!(sample.enabled(false).face(c, hover, press).mark, Mark::Underline);
+                }
+            }
+        }
+    }
+
+    fn contrast(foreground: Color, background: Color) -> f32 {
+        let a = luminance(foreground);
+        let b = luminance(background);
+        (a.max(b) + 0.05) / (a.min(b) + 0.05)
+    }
+
+    #[test]
+    fn active_controls_have_visible_edges_even_on_hover() {
+        for light in [false, true] {
+            let c = Palette::new(light);
+            let button = Button::new("sample", "Sample");
+            for (variant, edge) in [
+                (button.choice(true), c.choice_rim),
+                (button.toggle(true), c.toggle_rim),
+                (button.status(true), c.edge),
+            ] {
+                for (hovered, pressed) in [(false, false), (true, false), (true, true)] {
+                    let face = variant.face(c, hovered, pressed);
+                    assert!(contrast(edge, face.bg) >= 3., "Low contrast for {:?}", face.mark);
+                }
+            }
+        }
+    }
+
+    #[test]
     fn enabled_labels_have_contrast_in_both_themes() {
         for light in [false, true] {
             let c = Palette::new(light);
@@ -315,6 +380,10 @@ mod tests {
                 button.flat(),
                 button.tab(true),
                 button.menu(true),
+                button.warning(),
+                button.toggle(true),
+                button.choice(true),
+                button.status(true),
             ] {
                 for (hovered, pressed) in [(false, false), (true, false), (true, true)] {
                     let face = variant.face(c, hovered, pressed);
@@ -324,9 +393,7 @@ mod tests {
                         } else {
                             face.bg
                         };
-                        let a = luminance(face.ink);
-                        let b = luminance(bg);
-                        let ratio = (a.max(b) + 0.05) / (a.min(b) + 0.05);
+                        let ratio = contrast(face.ink, bg);
                         assert!(
                             ratio >= 4.5,
                             "Button {:?} on {bg:?} has contrast {ratio}",
