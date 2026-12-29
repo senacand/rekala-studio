@@ -99,7 +99,7 @@ tools = [
                      "destructiveHint": name in WORKSPACE_EDITS - {"propose_scene"} or name in {"import_timeline", "save_project", "apply_draft", "remove_effect", "remove_camera_feed", "remove_artwork"},
                      "openWorldHint": False, "idempotentHint": name in READS}}
     for name, desc, schema in [
-        ("get_context", "Read project, playhead and selection. mode=brief for routine work. Omit mode for renderer, FX, pins, keys and full state. For native previews check previewBackend, shotReadyMs, editorP95Ms, pendingAssets and extensionCalls. previewMs is CPU submission time. For new work decide the visual idea before browsing presets. Use native controls where they fit. Extend missing behaviors with reusable, exposed controls. For workspace=true, scene is a clip, sceneSource is shared, sceneFrame is source-local and clipFrame is trim-relative. Frame means project tick at 60 Hz. New projects start with one editable timeline. pictureClips lists its scene and video layer IDs in start order. Clips can overlap. The scene groups list is front-to-back. Check placements before changing linked animation.", optional(fields(),mode=choice("brief","full"))),
+        ("get_context", "Read project, playhead and selection. mode=brief for routine work, including media replacement details and the first eight importResults. Request mode=full if importResultCount exceeds eight. Omit mode for renderer, FX, pins, keys and full state. For native previews check previewBackend, shotReadyMs, editorP95Ms, pendingAssets and extensionCalls. previewMs is CPU submission time. For new work decide the visual idea before browsing presets. Use native controls where they fit. Extend missing behaviors with reusable, exposed controls. For workspace=true, scene is a clip, sceneSource is shared, sceneFrame is source-local and clipFrame is trim-relative. Frame means project tick at 60 Hz. New projects start with one editable timeline. pictureClips lists its scene and video layer IDs in start order. Clips can overlap. The scene groups list is front-to-back. Check placements before changing linked animation.", optional(fields(),mode=choice("brief","full"))),
         ("list_packs", "Search optional built-in Studio packs. Each collection also has an example ID for an editable 4-second scene. Filter by source=collection ID, query, or kind=exact item ID to see parameters and effects. Use these only if they fit the creative idea. Animated durations are in 60 Hz ticks.",
          optional(fields(), source=text(64), query=text(120), kind=text(64))),
         ("apply_pack_item", "Insert one item by kind=pack ID at the current project frame. For a collection example ID, use just revision, kind and frame. Starts a blank project’s timeline or inserts a nested layer at the playhead, returning the scene or layer ID. Other items require an open scene. Effects and stacks require target group from get_context.targets. Surface needs a mesh or model ID in group. Type accepts content (| for line breaks). New objects accept name. Transition requires outgoing and/or incoming IDs. Sky targets Scene Output, enabled=true to replace. Duration in ticks limits the edit, default from list_packs. Returns group (first effect for a stack or an edge identifier for a cut). One undo step. Use read_control and list_properties to customize.",
@@ -474,7 +474,7 @@ def brief_context(data):
         "ok error projectId projectPath title workspace revision dirty status frame fps timecode "
         "scene sceneSource sceneFrame sceneFirst sceneLast parentScene editingScene editingSet projectFrames "
         "placements group channel view activeTool keyCount hasDraft showDraft draftName sceneDocumentVersion projectDocumentVersion sceneProposal proposalScope proposalReviewTool version supportsSurfaceMaterials surfaceMaterialVersion supportsSetReview supports3DReview canvasGuides canvasGuide reviewGuides "
-        "importTicket importState importPercent importResult importFailure "
+        "importTicket importState importPercent importResult importFailure importUnmatched replacement "
         "playing dragging exporting recoveryScreen lastEditorError pythonReviewPending "
         "pythonScripts pythonEnabled hasActiveMark activeMark"
     ).split()
@@ -482,6 +482,12 @@ def brief_context(data):
     selected = data.get("selectedObjects") or []
     result["selectedObjects"] = selected[:8]
     result["selectionCount"] = len(selected)
+    if "importResults" in data:
+        # A folder match can return every asset in the project. Keep the
+        # confirmation details, but bound the repeated result on routine reads.
+        imported = data["importResults"]
+        result["importResults"] = imported[:8]
+        result["importResultCount"] = len(imported)
     return result
 
 

@@ -779,6 +779,25 @@ class BridgeTests(unittest.TestCase):
                     self.responses["read_control"] = dict(revision=rev+1, effects=effects)
                     self.assertEqual(link.call("read_control", {"group":owner})["effects"], effects)
 
+    def test_brief_context_preserves_replacement_and_bounds_folder_results(self):
+        with contextlib.closing(studio.Link(self.root)) as link:
+            comparison = dict(asset="take", old=dict(frames=360, streams=2),
+                              new=dict(frames=60, streams=0), uses=4, missingStreams=3)
+            pending = dict(importTicket="job", importState="confirm", replacement=comparison)
+            self.responses["get_context"] = pending
+            brief = link.call("get_context", {"mode":"brief"})
+            for key, value in pending.items():
+                self.assertEqual(brief[key], value)
+            ids = [f"asset_{i}" for i in range(19)]
+            self.responses["get_context"] = dict(importTicket="job", importState="done",
+                importResults=ids, importResult=ids[0], importUnmatched=3)
+            brief = link.call("get_context", {"mode":"brief"})
+            self.assertEqual(brief["importUnmatched"], 3)
+            self.assertEqual(brief["importResults"], ids[:8])
+            self.assertEqual(brief["importResultCount"], len(ids))
+            self.assertNotIn("replacement", brief)
+            self.assertEqual(link.call("get_context", {"mode":"full"})["importResults"], ids)
+
     def test_brief_context_preserves_capability_checks(self):
         with contextlib.closing(studio.Link(self.root)) as link:
             self.responses["get_context"] = dict(scene="intro", supportsCameraFeeds=True,
