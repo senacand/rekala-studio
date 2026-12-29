@@ -26,7 +26,7 @@ namespace RekalaStudio.Creator {
         public override string ToString()=>String.Join("\n",errors.Concat(notes));
     }
     public static class StudioExporter {
-        public const string Version="0.10.0";
+        public const string Version="0.10.1";
         static bool Shown(Renderer r,Transform root){
             if(!r.enabled||r.forceRenderingOff)return false;
             for(var t=r.transform;t&&t!=root;t=t.parent)if(!t.gameObject.activeSelf)return false;
