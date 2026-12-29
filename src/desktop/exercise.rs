@@ -11,9 +11,11 @@ mod gallery;
 mod guide;
 mod interaction;
 mod joins;
+mod linked;
 mod mix;
 mod pins;
 mod project;
+mod recovery;
 mod review;
 mod settings;
 mod stage;
@@ -177,7 +179,9 @@ impl Exercise {
 
     pub fn begin(root: &Path, film: bool, layout: bool) -> Self {
         let mut queue = VecDeque::new();
-        if !layout {
+        if film && std::env::var_os("REKALA_STUDIO_TEST_LINKS").is_some() {
+            linked::exercise(&mut queue);
+        } else if !layout {
             project::lifecycle(&mut queue);
             if film {
                 footage::edit(&mut queue);
@@ -189,6 +193,7 @@ impl Exercise {
                 stage::rig(&mut queue);
                 tracks::tree(&mut queue);
                 settings::dialogs(&mut queue);
+                linked::exercise(&mut queue);
             }
         } else if std::env::var_os("REKALA_STUDIO_TEST_INTERACTION").is_some() {
             queue.extend(interaction::input());
@@ -491,7 +496,14 @@ impl Exercise {
             }
             "undo" | "saved" => !app.e.dirty() && app.recovery.path().is_some_and(|p| !p.exists()),
             "redo" => app.e.dirty(),
-            "easing" => matches!(app.dialogs.last(), Some(Dialog::Curve(_))),
+            "easing" => {
+                matches!(app.dialogs.last(), Some(Dialog::Curve(_)))
+                    && app
+                        .e
+                        .current()
+                        .and_then(|l| l.prop("x"))
+                        .is_some_and(|p| p.track.curve == "linear")
+            }
             "escape easing" => app.dialogs.is_empty() && !app.e.dirty(),
             "applied" => {
                 app.dialogs.is_empty()

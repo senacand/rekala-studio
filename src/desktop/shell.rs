@@ -84,9 +84,24 @@ impl App {
             }
             ctx.request_repaint_after(Duration::from_millis(80));
         }
+        if self.e.is_open() && self.e.project.assets.iter().any(|a| media::recoverable(a)) {
+            ctx.request_repaint_after(Duration::from_millis(560));
+        }
         if self.watcher.changed(&self.e) {
             self.refresh_media();
-            self.e.note = "Media updated on disk".to_owned();
+            if let Some(notice) = self.watcher.script_notice() {
+                self.notify(&notice, true);
+            } else {
+                self.e.note = self.watcher.message().to_owned();
+            }
+        }
+        if self.e.is_open()
+            && self.dialogs.is_empty()
+            && self.menu.is_none()
+            && !self.connection.session.imports.active()
+            && self.watcher.offer_review()
+        {
+            self.action(Action::RelinkMissing);
         }
         self.advance(ctx);
         self.tiles.collect(ctx);

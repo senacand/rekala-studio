@@ -71,7 +71,9 @@ impl App {
         Details {
             id,
             name: s(asset, "name"),
-            path: s(asset, "path"),
+            path: media::links::file_label(asset),
+            linked: media::links::external(asset),
+            state: self.watcher.state(id),
             note,
             used: self.e.project.uses(id),
             placement,
@@ -86,6 +88,8 @@ struct Details<'a> {
     id: &'a str,
     name: &'a str,
     path: &'a str,
+    linked: bool,
+    state: media::MediaState,
     note: String,
     used: usize,
     placement: Placement,
@@ -99,7 +103,8 @@ impl Details<'_> {
         ScrollPanel::new(("asset details", self.id), body).show(ui, |ui| {
             let c = kit.colors;
             let y = if self.code.is_some() { 184. } else { 156. };
-            let footer = y + 80. + if self.video.is_some() { 33. } else { 0. };
+            let controls_y = y + if self.video.is_some() { 35. } else { 0. };
+            let footer = controls_y + 80. + if self.video.is_some() { 33. } else { 0. };
             let height = if self.preview.is_some() {
                 (body.height() - footer - 16.).clamp(88., 185.)
             } else {
@@ -110,14 +115,29 @@ impl Details<'_> {
             let line = |top, h| area(frame, 15., top, w, h);
             let tag = |key: &str, top, text: &str, size, ink| {
                 let r = line(top, 26.);
-                label(ui.painter(), r, &ellipsis(ui.painter(), text, size, w), size, ink);
+                let caption = if key == "path" {
+                    path_ellipsis(ui.painter(), text, size, w)
+                } else {
+                    ellipsis(ui.painter(), text, size, w)
+                };
+                label(ui.painter(), r, &caption, size, ink);
                 region(ui, r, ("asset description", key), Sense::hover()).on_hover_text(text);
             };
             tag("name", 9., self.name, 16., c.ink);
-            tag("details", 37., &self.note, 13., c.secondary);
+            tag(
+                "details",
+                37.,
+                &self.note,
+                13.,
+                if self.state == media::MediaState::Ready {
+                    c.secondary
+                } else {
+                    c.teal
+                },
+            );
             tag("path", 66., self.path, 12., c.secondary);
             if let Some(info) = self.video.as_deref() {
-                tag("video", y + 80., info, 12., c.secondary);
+                tag("video", controls_y + 80., info, 12., c.secondary);
             }
             if let Some(preview) = self.preview {
                 preview.draw(ui.painter(), c, line(footer, height));
@@ -125,9 +145,22 @@ impl Details<'_> {
 
             let place = buttons(ui, kit, line(105., 34.), self.placement);
             let code = self.code.and_then(|code| code.show(ui, kit, line(148., 28.)));
-            let file = files(ui, kit, line(y, 28.), self.used);
+            let link = if self.video.is_some() {
+                video_actions(ui, kit, line(y, 28.), self.linked, self.state)
+            } else {
+                None
+            };
+            let file = files(
+                ui,
+                kit,
+                line(controls_y, 28.),
+                self.used,
+                self.state,
+                self.video.is_some(),
+            );
             place.or_else(|| {
-                code.or(file)
+                code.or(link)
+                    .or(file)
                     .map(|command| Action::Asset(self.id.into(), command))
             })
         })
@@ -176,19 +209,72 @@ impl Code {
     }
 }
 
-fn files(ui: &Ui, kit: &Kit, r: Rect, used: usize) -> Option<AssetAction> {
+fn video_actions(ui: &Ui, kit: &Kit, r: Rect, linked: bool, state: media::MediaState) -> Option<AssetAction> {
+    let relink = Button::new("relink", "Relink…")
+        .icon(Icon::Link)
+        .hint("Find the original video or choose a replacement");
+    if state == media::MediaState::Changed {
+        return kit
+            .button(
+                ui,
+                r,
+                Button::new("review-video", "Review replacement…")
+                    .icon(Icon::Refresh)
+                    .primary(),
+            )
+            .clicked()
+            .then_some(AssetAction::Reload);
+    }
+    if linked && state == media::MediaState::Ready {
+        let collect = Button::new("collect", "Collect")
+            .icon(Icon::Copy)
+            .hint("Copy this video into the project folder");
+        kit.button_row(
+            ui,
+            r,
+            6.,
+            [(relink, AssetAction::Relink), (collect, AssetAction::Collect)],
+        )
+    } else {
+        let button = if state == media::MediaState::Offline {
+            relink.primary()
+        } else {
+            Button::new("relink-video", "Relink or replace video…").icon(Icon::Link)
+        };
+        kit.button(ui, r, button).clicked().then_some(AssetAction::Relink)
+    }
+}
+
+fn files(
+    ui: &Ui,
+    kit: &Kit,
+    r: Rect,
+    used: usize,
+    state: media::MediaState,
+    is_video: bool,
+) -> Option<AssetAction> {
     let show = Button::new("show-file", "Show file")
         .icon(Icon::Open)
+        .enabled(state != media::MediaState::Offline)
         .hint("Show in file manager");
-    let reload = Button::new("reload", "Reload")
-        .icon(Icon::Refresh)
-        .hint("Reload from disk");
-    let file = kit.button_row(
-        ui,
-        r,
-        6.,
-        [(show, AssetAction::Reveal), (reload, AssetAction::Reload)],
-    );
+    let (reload, action) =
+        if state == media::MediaState::Changed || (!is_video && state == media::MediaState::Offline) {
+            (
+                Button::new("relink", "Relink…")
+                    .icon(Icon::Link)
+                    .hint("Choose another file"),
+                AssetAction::Relink,
+            )
+        } else {
+            (
+                Button::new("reload", "Reload")
+                    .icon(Icon::Refresh)
+                    .enabled(state != media::MediaState::Offline)
+                    .hint("Reload from disk"),
+                AssetAction::Reload,
+            )
+        };
+    let file = kit.button_row(ui, r, 6., [(show, AssetAction::Reveal), (reload, action)]);
     let mut row = ToolRow::new(r.translate(vec2(0., 39.)));
     let count = row.take((r.width() - 6.) * 0.5, 6.);
     label(

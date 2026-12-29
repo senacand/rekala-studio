@@ -17,7 +17,18 @@ pub(super) fn run(
     #[cfg(debug_assertions)]
     let simulate_slow_frames = std::env::var_os("REKALA_STUDIO_TEST_INTERACTION").is_some()
         && std::env::var_os("REKALA_STUDIO_TEST_SLOW_PREVIEW").is_some();
-    while let Ok(job) = jobs.recv() {
+    // Windows FFmpeg readers hold file handles that prevent moving footage.
+    // Keep the sequential pipe hot through brief gaps, then wait without a lock.
+    loop {
+        let job = match jobs.recv_timeout(Duration::from_millis(950)) {
+            Ok(job) => job,
+            Err(crossbeam_channel::RecvTimeoutError::Disconnected) => break,
+            Err(crossbeam_channel::RecvTimeoutError::Timeout) => {
+                renderer.release_video_readers();
+                let Ok(job) = jobs.recv() else { break };
+                job
+            }
+        };
         renderer.hardware_decode(job.key.hardware);
         if reload != job.key.reload {
             renderer.flush();

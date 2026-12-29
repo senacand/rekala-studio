@@ -18,6 +18,7 @@ impl Dialog {
             Self::Recover => list(271.),
             Self::Review(_) => floating(proposal::Review::height(h)),
             Self::Package(_) => floating(packaging::Sheet::height(h)),
+            Self::MediaIssues(_) => floating(issues::Sheet::height(h)),
             Self::Done(job) => floating(output::done_height(job)),
             Self::Mcp(v) => list(v.height_in(h)),
             Self::Shortcuts(v) => list(v.height_in(h)),

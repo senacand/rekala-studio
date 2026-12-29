@@ -192,6 +192,17 @@ impl App {
                 self.e.focus.select(vec![])
             }
         }
+        if let (Some(at), Action::Asset(id, AssetAction::Place)) = (time, &item.action)
+            && self
+                .e
+                .project
+                .asset(id)
+                .is_some_and(|a| matches!(s(a, "kind"), "video" | "audio"))
+        {
+            // Seeking first would clamp the drop to the last existing frame.
+            self.action(Action::Asset(id.clone(), AssetAction::DropAt(at)));
+            return;
+        }
         if let Some(t) = time
             && !matches!(&item.action, Action::Asset(_, AssetAction::Material))
         {
@@ -327,7 +338,11 @@ impl App {
             label(
                 p,
                 footer.shrink2(vec2(11., 0.)),
-                &format!("Importing  {}%", import.percent()),
+                &if import.review().is_some() {
+                    "Review replacement".to_owned()
+                } else {
+                    format!("{}  {}%", import.operation, import.percent())
+                },
                 12.,
                 c.teal,
             );

@@ -161,7 +161,11 @@ fn catalog(p: &mut Project, root: &Path, doc: &Value, names: &mut Names) -> Resu
             }
             let id = s(&a, "id").to_owned();
             a["path"] = json!(path);
-            a["hash"] = json!(media::digest(&file)?);
+            if s(&a, "kind") == "video" {
+                media::links::fingerprint(&mut a, &file)?;
+            } else {
+                a["hash"] = json!(media::digest(&file)?);
+            }
             p.assets.push(Arc::new(a));
             id
         };

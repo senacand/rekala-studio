@@ -283,7 +283,7 @@ impl Job {
         };
         let mut sidecars = None;
         if spec.image {
-            let out = renderer.render(&View::new(p, sc, root, spec.first, spec.size))?;
+            let out = renderer.render_export(&View::new(p, sc, root, spec.first, spec.size))?;
             let mut image = gpu.pixels(&out.texture)?;
             for pixel in image.pixels_mut() {
                 let a = pixel.0[3] as u32;
@@ -391,7 +391,11 @@ impl Job {
                 encoder,
             );
             if let Err(e) = result {
-                if self.cancelled() || encoder == "libx264" || spec.encoder != "Auto" {
+                if self.cancelled()
+                    || e.is::<crate::render::MissingFootage>()
+                    || encoder == "libx264"
+                    || spec.encoder != "Auto"
+                {
                     return Err(e);
                 }
                 {
@@ -464,7 +468,7 @@ impl Job {
                 for n in 0..count {
                     ensure!(!self.cancelled(), "Cancelled");
                     let tick = (spec.first + rate.tick(n)).min(spec.last);
-                    let frame = renderer.render(&View::new(p, sc, root, tick, [w, h]))?;
+                    let frame = renderer.render_export(&View::new(p, sc, root, tick, [w, h]))?;
                     if let Some(pack) = pack {
                         pack.feed(&renderer.gpu, &frame.texture, pipe)?;
                     } else {

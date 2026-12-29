@@ -1,7 +1,16 @@
 // SPDX-License-Identifier: MPL-2.0
 //! File inspection happens off the UI thread. Metadata joins the live document in
 //! one edit after every file has passed inspection. Project files remain owned by the artist.
-use crate::{editor::Editor, extensions, media, model::*};
+pub use crate::media::changes::{FileDetails, Replacement};
+use crate::{
+    editor::Editor,
+    extensions,
+    media::{
+        self,
+        changes::{Batch, Origin, Request},
+    },
+    model::*,
+};
 use anyhow::{Context, Result, ensure};
 use serde_json::{Value, json};
 use std::{
@@ -14,12 +23,20 @@ use std::{
     },
 };
 
+enum Message {
+    Review(Box<Replacement>),
+    Finished(Result<Batch>),
+}
 struct Pending {
     progress: Arc<AtomicUsize>,
     stop: Arc<AtomicBool>,
     root: PathBuf,
     project: String,
-    rx: mpsc::Receiver<Result<Vec<Value>>>,
+    rx: mpsc::Receiver<Message>,
+    waiting: Option<Box<Replacement>>,
+    approve: mpsc::Sender<()>,
+    #[cfg(feature = "mcp")]
+    agent: bool,
 }
 impl Drop for Pending {
     fn drop(&mut self) {
@@ -33,8 +50,16 @@ pub struct Imports {
     pub state: String,
     pub ids: Vec<String>,
     pub failure: String,
+    pub operation: String,
+    pub unmatched: usize,
+    completed: bool,
 }
 impl Imports {
+    /// A context poll and the window share the queue. Report completion to the
+    /// window exactly once regardless of which caller received it first.
+    pub fn take_completed(&mut self) -> bool {
+        std::mem::take(&mut self.completed)
+    }
     pub fn active(&self) -> bool {
         self.job.is_some()
     }
@@ -55,12 +80,92 @@ impl Imports {
         ctx["importPercent"] = json!(self.percent());
         ctx["importResult"] = json!(self.ids.first().map_or("", String::as_str));
         ctx["importFailure"] = json!(self.failure);
+        ctx["importResults"] = json!(self.ids);
+        ctx["importUnmatched"] = json!(self.unmatched);
+        if let Some(review) = self.review() {
+            ctx["replacement"] = json!(review);
+        }
     }
     pub fn start(&mut self, e: &Editor, paths: Vec<PathBuf>) -> Result<String> {
-        ensure!(e.is_open() && !paths.is_empty(), "Choose files to import");
-        ensure!(self.job.is_none(), "A media import is in progress");
+        self.import(e, paths, e.video_import)
+    }
+    #[cfg(feature = "mcp")]
+    pub(crate) fn project_import(
+        &mut self,
+        e: &Editor,
+        path: PathBuf,
+        mode: media::VideoImport,
+    ) -> Result<String> {
+        self.launch_from(e, Request::Import(vec![path], mode), Origin::Project)
+    }
+    pub fn import(&mut self, e: &Editor, paths: Vec<PathBuf>, mode: media::VideoImport) -> Result<String> {
+        ensure!(!paths.is_empty(), "Choose files to import");
         ensure!(paths.len() <= 1000, "Import at most 1,000 assets at once");
+        self.launch(e, Request::Import(paths, mode))
+    }
+    pub fn relink(&mut self, e: &Editor, id: &str, path: PathBuf) -> Result<String> {
+        self.launch(e, Request::Relink { id: id.into(), path })
+    }
+    pub fn find_missing(&mut self, e: &Editor, folder: PathBuf) -> Result<String> {
+        self.launch(e, Request::FindMissing(folder))
+    }
+    #[cfg(feature = "mcp")]
+    pub(crate) fn agent_find_missing(&mut self, e: &Editor, folder: PathBuf) -> Result<String> {
+        self.launch_from(e, Request::FindMissing(folder), Origin::Project)
+    }
+    pub fn collect(&mut self, e: &Editor, id: Option<&str>) -> Result<String> {
+        self.launch(e, Request::Collect(id.map(str::to_owned)))
+    }
+    /// A client may only approve a replacement it staged through the
+    /// project-confined adapter. A pending file-picker decision stays local.
+    #[cfg(feature = "mcp")]
+    pub(crate) fn agent_relink(&mut self, e: &Editor, id: &str, path: Option<PathBuf>) -> Result<String> {
+        let (origin, path) = if let Some(path) = path {
+            (Origin::Project, path)
+        } else {
+            let asset = e.project.asset(id).context("Select a video")?;
+            ensure!(s(asset, "kind") == "video", "Select a video");
+            (Origin::Registered, e.project.asset_location(&e.root, asset)?)
+        };
+        self.launch_from(e, Request::Relink { id: id.into(), path }, origin)
+    }
+    #[cfg(feature = "mcp")]
+    pub(crate) fn agent_confirm(&mut self, ticket: &str, id: &str) -> Result<()> {
+        ensure!(
+            self.job.as_ref().is_some_and(|j| j.agent) && self.review().is_some_and(|r| r.asset == id),
+            "Review this replacement in the editor"
+        );
+        self.confirm(ticket)
+    }
+    pub fn review(&self) -> Option<&Replacement> {
+        self.job.as_ref()?.waiting.as_deref()
+    }
+    pub fn confirm(&mut self, ticket: &str) -> Result<()> {
+        ensure!(
+            ticket == self.ticket && self.review().is_some(),
+            "Review this replacement first"
+        );
+        let job = self.job.as_mut().context("No pending replacement")?;
+        job.approve.send(()).context("Replacement review has expired")?;
+        job.waiting = None;
+        self.state = "working".into();
+        Ok(())
+    }
+    fn launch(&mut self, e: &Editor, request: Request) -> Result<String> {
+        self.launch_from(e, request, Origin::Picker)
+    }
+    fn launch_from(&mut self, e: &Editor, request: Request, origin: Origin) -> Result<String> {
+        ensure!(e.is_open(), "Open a project");
+        ensure!(self.job.is_none(), "A media transfer is in progress");
+        let project = e.project.clone();
+        let operation = match &request {
+            Request::Collect(_) => "Collecting",
+            Request::FindMissing(_) => "Finding files",
+            Request::Relink { .. } => "Checking file",
+            Request::Import(..) => "Importing",
+        };
         let (tx, rx) = mpsc::channel();
+        let (approve, decision) = mpsc::channel();
         let root = e.root.clone();
         let progress = Arc::new(AtomicUsize::new(0));
         let stop = Arc::new(AtomicBool::new(false));
@@ -69,30 +174,34 @@ impl Imports {
             project: e.project.id.clone(),
             progress: progress.clone(),
             stop: stop.clone(),
+            waiting: None,
+            approve,
+            #[cfg(feature = "mcp")]
+            agent: !matches!(origin, Origin::Picker),
             rx,
         };
         std::thread::Builder::new()
             .name("Media library".into())
             .spawn(move || {
-                let work = || -> Result<Vec<Value>> {
-                    let mut files = vec![];
-                    for (i, path) in paths.iter().enumerate() {
-                        let asset = media::import_with(path, &root, &|done| {
-                            ensure!(!stop.load(Ordering::Relaxed), "Import cancelled");
-                            progress.store(((i * 100 + done) / paths.len()).min(99), Ordering::Relaxed);
-                            Ok(())
-                        })
-                        .with_context(|| format!("Import {}", path.display()))?;
-                        files.push(asset);
-                    }
-                    Ok(files)
+                let review = |change: &Replacement| -> Result<()> {
+                    tx.send(Message::Review(Box::new(change.clone())))
+                        .map_err(|_| anyhow::anyhow!("Transfer cancelled"))?;
+                    decision.recv().context("Review cancelled")
                 };
-                let _ = tx.send(work());
+                let result = request.run(&project, &root, origin, &review, &|done| {
+                    ensure!(!stop.load(Ordering::Relaxed), "Transfer cancelled");
+                    progress.store(done.min(99), Ordering::Relaxed);
+                    Ok(())
+                });
+                let _ = tx.send(Message::Finished(result));
             })?;
         self.job = Some(job);
         self.ticket = uid("import");
         self.ids.clear();
         self.failure.clear();
+        self.operation = operation.into();
+        self.unmatched = 0;
+        self.completed = false;
         self.state = "working".into();
         Ok(self.ticket.clone())
     }
@@ -106,7 +215,7 @@ impl Imports {
         Ok(())
     }
     pub fn poll(&mut self, e: &mut Editor) -> bool {
-        let Some(job) = &self.job else { return false };
+        let Some(job) = &mut self.job else { return false };
         if job.root != e.root || job.project != e.project.id {
             *self = Self::default();
             return false;
@@ -117,16 +226,20 @@ impl Imports {
         let result = match job.rx.try_recv() {
             Err(mpsc::TryRecvError::Empty) => return false,
             Err(_) => Err(anyhow::anyhow!("The media reader stopped unexpectedly")),
-            Ok(x) => x,
+            Ok(Message::Review(review)) => {
+                job.waiting = Some(review);
+                self.state = "confirm".into();
+                return false;
+            }
+            Ok(Message::Finished(result)) => result,
         };
         let root = job.root.clone();
         self.job = None;
-        match result.and_then(|files| {
-            e.edit("Import media", |p, _, _| {
-                let mut files = files;
-                files.sort_by_key(|file| s(file, "kind") == "material");
-                files.into_iter().map(|file| p.register(file, &root)).collect()
-            })
+        self.completed = true;
+        match result.and_then(|batch| {
+            self.operation = batch.title.into();
+            self.unmatched = batch.unmatched;
+            e.edit(batch.title, |p, _, _| batch.apply(p, &root))
         }) {
             Ok(ids) => {
                 self.ids = ids;
@@ -226,10 +339,24 @@ impl Project {
             s(old, "kind") != "material",
             "Edit the material in the Inspector. Use Import to add a changed .rekalamat as a new material."
         );
+        if s(old, "kind") == "video" {
+            self.asset_file(root, old)?;
+            return Ok(());
+        }
         let path = resolve(root, s(old, "path"))?;
         let mut updated = media::analyze(&path)?;
+        updated["hash"] = json!(media::digest(&path)?);
+        updated["path"] = old["path"].clone();
+        self.replace_library_file(id, updated)
+    }
+
+    /// Reload and recovery preserve the same layer, rig, shader and animation constraints.
+    pub(crate) fn replace_library_file(&mut self, id: &str, mut updated: Value) -> Result<()> {
+        let old = self.asset(id).context("Asset not found")?;
         ensure!(
-            s(old, "kind") == s(&updated, "kind") && s(old, "scriptType") == s(&updated, "scriptType"),
+            s(old, "kind") == s(&updated, "kind")
+                && s(old, "scriptType") == s(&updated, "scriptType")
+                && extensions::scripted(old) == extensions::scripted(&updated),
             "The file type changed. Import it separately."
         );
         if s(old, "kind") == "model" && self.uses(id) > 0 {
@@ -239,8 +366,7 @@ impl Project {
                 "The rig structure changed. Import the changed model separately to keep existing animation."
             );
         }
-        updated["hash"] = json!(media::digest(&path)?);
-        for key in ["name", "path", "id", "folder"] {
+        for key in ["name", "id", "folder"] {
             if let Some(v) = old.get(key) {
                 updated[key] = v.clone();
             }

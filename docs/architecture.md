@@ -140,6 +140,14 @@ Project titles and review images share text layout. Buttons and menus belong to 
 
 The [guide layout](../src/viewport/guides.rs) supplies line positions, masks and snap targets to the canvas and the [image overlay](../src/viewport/guide_image.rs). Resolve a requested guide once before scheduling work. A comparison inherits the baseline’s guide. Compute the inner polygon against the full source aspect ratio so contact sheet rounding cannot shift the coordinates. Choose sample ticks using the clean picture. Draw guides on the review copy after readback. The cached texture and the encoder always receive a clean frame.
 
+### Source files and recovery
+
+[Video links](../src/media/links.rs) use paths relative to the project wherever possible. A video selected outside the project stores a file name and a random key. Its real path lives in a [local record](../src/media/locations.rs) bound to the account, canonical project folder, project ID, asset ID and key. Keep that path out of saved documents, MCP responses and packages. The MCP adapter accepts project files and already registered library IDs. Only a local file picker can grant access to a new external path.
+
+Use `Project::asset_file` for playback and export. Use `asset_location` only when looking up a file for inspection or replacement. `expected_file` may identify a missing file and is useful for protecting sources from an export. Linked video import samples up to 192 KiB and records size and modification time. This is a change hint. Use full digests for copies, archive entries and Python approvals. [The watcher](../src/desktop/watch.rs) keeps disk checks off the UI thread. The editor and render snapshots share a transient media cache that never marks a project dirty.
+
+[The media worker](../src/library.rs) handles import, collection and [replacement](../src/media/changes.rs). A different file requires a ticket-specific decision before publication. The folder search declines every uncertain match. Keep the asset ID and validate the old binding again when applying the edit. Python approval always belongs to the person using the editor. A file repair cannot grant it. [Packages](../src/packages/archive.rs) stream linked footage into the archive and verify the resulting copy.
+
 ### Add a media reader or encoder
 
 [Media ingest](../src/media/ingest.rs) holds the input open from probing through publication. For a fresh destination it hashes the buffers it writes and checks the input again before committing the temporary file without replacement. A same-size name collision first compares bytes. Windows excludes writers while the handle is open. Linux also watches for writes that share a timestamp. Keep cancellation active through the last check. [The library worker](../src/library.rs) registers completed imports on the editor thread.

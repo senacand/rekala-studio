@@ -54,6 +54,39 @@ fn approved_callback() -> Result<()> {
 }
 
 #[test]
+fn same_path_same_time_script_needs_new_approval() -> Result<()> {
+    let temp = tempfile::tempdir()?;
+    let root = temp.path();
+    let file = root.join("effect.py");
+    std::fs::write(&file, b"level = 1\n")?;
+    let stamp = file.metadata()?.modified()?;
+    let doc = Project::blank("Review");
+    let old = json!({"kind":"script","gpu":false,"path":"effect.py","hash":media::digest(&file)?});
+    doc.grants.approve(root, &old)?;
+    extensions::check(&doc, root, &old)?;
+    assert!(!doc.grants.withdraw_changed(root, &old));
+    std::fs::write(&file, b"level = 2\n")?;
+    std::fs::File::options()
+        .write(true)
+        .open(&file)?
+        .set_modified(stamp)?;
+    let mut new = old.clone();
+    new["hash"] = json!(media::digest(&file)?);
+    // Both the stale document and a reload with the correct new digest must fail.
+    assert!(extensions::check(&doc, root, &old).is_err());
+    assert!(extensions::check(&doc, root, &new).is_err());
+    assert!(doc.grants.withdraw_changed(root, &old));
+    assert!(!doc.grants.allowed(root, &old));
+    assert!(doc.grants.approve(root, &old).is_err());
+    doc.grants.approve(root, &new)?;
+    assert!(!doc.grants.withdraw_changed(root, &old));
+    extensions::check(&doc, root, &new)?;
+    std::fs::remove_file(&file)?;
+    assert!(doc.grants.withdraw_changed(root, &new));
+    Ok(())
+}
+
+#[test]
 fn file_review_is_atomic() -> Result<()> {
     let dir = tempfile::tempdir()?;
     let root = dir.path();

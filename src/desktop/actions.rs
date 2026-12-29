@@ -44,6 +44,11 @@ impl App {
             NewScript => self.dialogs.push(Dialog::Script(String::new(), "2d", true)),
             ImportFont => self.pick_font()?,
             Import => self.choose_media()?,
+            RelinkMissing => {
+                self.e.focus.playing = false;
+                self.dialogs.push(Dialog::MediaIssues(Default::default()));
+            }
+            CollectVideos => self.dialogs.push(Dialog::CollectVideos),
             ExportPackage(target) => self.show_package(None, &target)?,
             ImportPackage => self.pick_package()?,
             ImportComposition => self.pick_composition()?,

@@ -55,6 +55,8 @@ pub struct Bundle {
     pick: Choice,
     guide: String,
     sizes: BTreeMap<String, u64>,
+    // For export only. No local approval keys or absolute paths enter package.json.
+    originals: BTreeMap<String, std::path::PathBuf>,
     parents: BTreeMap<String, BTreeSet<String>>,
 }
 fn requires_scene(r: &Layer) -> bool {
@@ -211,6 +213,7 @@ impl Bundle {
             parents,
             guide,
             sizes: BTreeMap::new(),
+            originals: BTreeMap::new(),
         })
     }
     pub fn from_project(project: &Project, root: &Path, choice: &Choice, lib: &Catalog) -> Result<Self> {
@@ -228,11 +231,27 @@ impl Bundle {
                 item.sizes.insert(s(a, "id").into(), size);
                 continue;
             }
-            let a = asset;
-            let path = resolve(root, s(a, "path"))?;
+            let path = project.asset_file(root, asset)?;
             let size = path.metadata()?.len();
-            archive::check_asset(a, size)?;
-            item.sizes.insert(s(a, "id").into(), size);
+            let id = s(asset, "id").to_owned();
+            if s(asset, "kind") == "video" && s(asset, "hash").is_empty() {
+                // A linked source hasn't been fully hashed. Validate its shape now
+                // and compute the package digest during the worker's one copy.
+                let a = Arc::make_mut(item.doc.assets.get_mut(i).context("Missing video")?);
+                let ext = path
+                    .extension()
+                    .and_then(|v| v.to_str())
+                    .context("Missing video extension")?;
+                a["path"] = json!(format!("Assets/Video/{}.{ext}", slug(s(a, "name"))));
+                a.as_object_mut()
+                    .context("Invalid video asset")?
+                    .remove("videoLink");
+                archive::check_shape(a, size)?;
+                item.originals.insert(id.clone(), path);
+            } else {
+                archive::check_asset(asset, size)?;
+            }
+            item.sizes.insert(id, size);
         }
         archive::check_total(item.bytes())?;
         Ok(item)

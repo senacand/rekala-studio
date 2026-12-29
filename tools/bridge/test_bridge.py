@@ -532,6 +532,46 @@ class BridgeTests(unittest.TestCase):
             client.call("import_asset",dict(path=path,revision=5))
             self.assertEqual(self.commands[-1]["path"],path)
 
+    def test_video_storage_relink_and_replacement(self):
+        (self.root / "take.mp4").write_bytes(b"clip")
+        (self.root / "Media").mkdir()
+        (self.root / "post.png").write_bytes(b"image")
+        (self.root / "source.py").write_bytes(b"")
+        with contextlib.closing(studio.Link(self.root)) as client:
+            for op, change in [
+                ("import_asset", dict(path="take.mp4", storage="link", background=True)),
+                ("import_asset", dict(path="take.mp4", storage="copy")),
+                ("edit_asset", dict(action="relink", asset="a", path="take.mp4")),
+                ("edit_asset", dict(action="review_video", asset="a")),
+                ("edit_asset", dict(action="find_missing", path="Media")),
+                ("edit_asset", dict(action="relink", asset="im", path="post.png")),
+                ("edit_asset", dict(action="relink", asset="sc", path="source.py")),
+                ("edit_asset", dict(action="collect", asset="a")),
+                ("edit_asset", dict(action="collect_all")),
+                ("edit_asset", dict(action="use_replacement", asset="a", ticket="t", confirmed=True)),
+            ]:
+                client.call("get_context", {})
+                client.call(op, dict(change, revision=5))
+                self.assertEqual(self.commands[-1]["op"], op)
+            for op, change in [
+                ("import_asset", dict(path="source.py", storage="link")),
+                ("edit_asset", dict(action="place")),
+                ("edit_asset", dict(action="find_missing", asset="a", path="Media")),
+                ("edit_asset", dict(action="find_missing", path="take.mp4")),
+                ("edit_asset", dict(action="find_missing", path="../Media")),
+                ("edit_asset", dict(action="collect_all", asset="a")),
+                ("edit_asset", dict(action="review_video", asset="a", path="take.mp4")),
+                ("edit_asset", dict(action="use_replacement", asset="a", ticket="t")),
+                ("edit_asset", dict(action="use_replacement", asset="a", ticket="t", confirmed=False)),
+                ("edit_asset", dict(action="use_replacement", asset="a", confirmed=True)),
+                *(("edit_asset", dict(action="relink", asset="a", path=p))
+                  for p in ("source.exe", "../take.mp4", "C:/take.mp4", ".private/file.mov", "/file.mp4")),
+            ]:
+                client.call("get_context", {})
+                with self.assertRaises(ValueError):
+                    client.call(op, dict(change, revision=5))
+                self.assertEqual(self.commands[-1]["op"], "get_context")
+
     def test_short_placement_late_in_source(self):
         self.responses["get_context"] = {"workspace": True, "scene": "shot", "frames": 30}
         with contextlib.closing(studio.Link(self.root)) as client:

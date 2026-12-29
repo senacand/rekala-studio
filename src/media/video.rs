@@ -185,8 +185,11 @@ pub struct Decoders {
     pub stats: DecodeStats,
 }
 impl Decoders {
-    pub fn clear(&mut self) {
+    pub(crate) fn release_readers(&mut self) {
         self.live.clear();
+    }
+    pub fn clear(&mut self) {
+        self.release_readers();
         self.buffer.clear();
         self.unsupported.clear();
         self.stats.bytes = 0;

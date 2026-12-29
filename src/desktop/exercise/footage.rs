@@ -93,6 +93,50 @@ pub(super) fn edit(q: &mut VecDeque<Step>) {
         cmd(egui::Key::Z),
         Wait,
         Run("append undone", check),
+        // Drop five pixels past the playhead, then repeat with the magnet off.
+        Move(105., 197.),
+        Press(105., 197., true),
+        Move(300., 305.),
+        Move(560., 740.),
+        Wait,
+        Shot("drop-playhead"),
+        Press(560., 740., false),
+        Wait,
+        Run("video inserted", check),
+        cmd(egui::Key::Z),
+        Wait,
+        Run("append undone", check),
+        Move(1176., 582.),
+        Press(1176., 582., true),
+        Press(1176., 582., false),
+        Wait,
+        Move(105., 197.),
+        Press(105., 197., true),
+        Move(300., 305.),
+        Move(560., 740.),
+        Wait,
+        Press(560., 740., false),
+        Wait,
+        Run("free video drop", check),
+        cmd(egui::Key::Z),
+        Wait,
+        Run("append undone", check),
+        Move(1176., 582.),
+        Press(1176., 582., true),
+        Press(1176., 582., false),
+        Wait,
+        Move(105., 197.),
+        Press(105., 197., true),
+        Move(300., 305.),
+        Move(1413., 690.),
+        Wait,
+        Shot("drop-end"),
+        Press(1413., 690., false),
+        Wait,
+        Run("video appended", check),
+        cmd(egui::Key::Z),
+        Wait,
+        Run("append undone", check),
         Run("timing", check),
         Shot("timing"),
         simple(egui::Key::Escape),
@@ -137,9 +181,14 @@ pub(super) fn check(qa: &mut Exercise, app: &mut App, test: &'static str) -> Res
             app.e.create(&qa.root, "Media check")?;
             app.switched();
             let root = app.e.root.clone();
-            let code = app
-                .e
-                .edit("Import clip", |p, _, _| p.import_asset(&file, &root))?;
+            let code = app.e.edit("Import clip", |p, _, _| {
+                p.import_media(&file, &root, media::VideoImport::Link)
+            })?;
+            ensure!(
+                !root.join("Assets/Video/two-streams.mp4").exists()
+                    && app.e.project.asset(&code).is_some_and(media::links::external),
+                "Link should not copy footage"
+            );
             ensure!(
                 app.e.project.asset(&code).is_some_and(|a| streams(a) == 2),
                 "Need two audio streams"
@@ -217,6 +266,10 @@ pub(super) fn check(qa: &mut Exercise, app: &mut App, test: &'static str) -> Res
                 "Append the full video after the previous picture"
             );
         }
+        "free video drop" => ensure!(
+            !app.tracks.snap && app.e.current().is_some_and(|l| l.start == 90 && l.length == 360),
+            "Free placement should use the nearest frame and keep the whole clip"
+        ),
         "video inserted" => {
             let sc = app.e.scene()?;
             let layers = sc.layers.iter().filter(|l| l.kind == "video").collect::<Vec<_>>();

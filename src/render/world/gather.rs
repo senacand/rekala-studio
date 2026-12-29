@@ -258,9 +258,10 @@ impl Renderer {
                 }
             }
             "model" => {
-                let path = self
-                    .media_path(view, row)
-                    .and_then(|path| self.parts(&row.asset, Some(&path)));
+                let path = f.load_media(view, row, || {
+                    let path = self.media_path(view, row)?;
+                    self.parts(&row.asset, Some(&path))
+                });
                 match path {
                     Ok(m) => m,
                     Err(e) => {

@@ -26,9 +26,17 @@
 <ol><li>Choose <strong>File → New project</strong>. Enter a project name and select its parent folder. Check the resulting folder before creating the project.</li>
 <li>Drop a video, image or audio file onto the empty timeline to start with existing footage. To start with a blank Scene, choose <strong>New scene</strong>. With <strong>Auto</strong> duration, the Scene follows your edits.</li>
 <li>Use the <strong>2D canvas</strong> to arrange the picture. Switch to <strong>3D scene</strong> to place models, cameras or lights.</li>
-<li>Press <kbd>Space</kbd> to play. Save with <kbd>Ctrl S</kbd>. Keep the whole project folder together when you move it.</li></ol>
+<li>Press <kbd>Space</kbd> to play. Save with <kbd>Ctrl S</kbd>. Before moving your work, choose <strong>File → Collect linked videos</strong>, wait for the copies and save again.</li></ol>
 <section id="editing"><h2>Editing video</h2>
-<p>Choose <strong>Assets → Import</strong> and select a video. Rekala Studio copies the original into your project. You can drag it onto the timeline as soon as it appears in Assets, even if the waveform is still loading.</p>
+<p>Choose <strong>Assets → Import</strong> and select a video. By default Rekala Studio uses the file where it is. To keep a separate copy of each new video, choose <strong>File → Preferences → New video imports → Copy to project</strong>.</p>
+<p>Drag the video from <strong>Assets</strong> to the time you want. A shaded bar shows where the clip will land. With snapping on, either end can line up with the playhead, a marker or another clip. Hold <kbd>Alt</kbd> to place it freely.</p>
+<h3>Missing or changed files</h3>
+<p>Rekala Studio lists missing and changed files when you open a project. Choose <strong>Keep editing</strong> to return to your work. Click the amber <strong>Media issues</strong> count or choose <strong>File → Media issues</strong> to return to the list.</p>
+<ul><li>Use <strong>Find in folder</strong> to reconnect several matching originals in one folder. Use <strong>Locate</strong> on a row to choose a renamed file or a different version.</li>
+<li>Choose <strong>Review</strong> to compare a changed video with the original file information. <strong>Use replacement</strong> updates every clip that uses that asset. The timing, effects and keyframes stay in place. Check the last frame and audio tracks if the replacement is shorter.</li>
+<li>Replacing a Python file leaves the new code disabled. Inspect the file before you allow it to run in <strong>File → Review Python scripts</strong>.</li></ul>
+<p>To back up a project, choose <strong>File → Collect linked videos</strong>. Wait for the copies to finish, save, then copy the whole project folder. Videos already stored inside it move with the folder.</p>
+<h3>Place and trim clips</h3>
 <p>Click the time ruler to move the playhead. Click a clip to select it. Drag the body to change its start time, or drag an edge to change the visible portion. The source file stays intact.</p>
 <table><thead><tr><th>Task</th><th>Action</th></tr></thead><tbody>
 <tr><td>Change the length or speed of a video</td><td>Select the video. The row under <strong>Placement</strong> shows its duration and playback speed. Click the duration to change the start, length or source in. Open the speed menu for a constant rate or a speed curve.</td></tr>
@@ -91,7 +99,7 @@
 <p>Press <kbd>Ctrl T</kbd> to add text. Double-click to edit the words. Choose the font and alignment, then adjust the style or use a preset. For a graphic that belongs in the 3D world, change its placement to <strong>3D plane</strong>.</p></section>
 <section id="motion"><h2>Animation</h2>
 <p>A property stays constant until you add its first keyframe. A diamond next to a value marks a control you can animate.</p>
-<ol><li>Position the playhead where the change should start. Set the initial value and click its diamond.</li><li>Move to the end of the change and adjust the value. Rekala Studio records a second keyframe.</li><li>Play through the change. Use <strong>Timeline → Keyframe easing</strong> to control how it accelerates and slows.</li></ol>
+<ol><li>Position the playhead where the change should start. Set the initial value and click its diamond.</li><li>Move to the end of the change and adjust the value. Rekala Studio records a second keyframe.</li><li>Play through the change. New motion keys use <strong>Linear</strong>, so the value changes at a constant rate between keys. Choose <strong>Timeline → Keyframe easing → Smooth</strong> for a gradual start and stop.</li></ol>
 <p>To keep a property at its current value, move to the desired frame, select the property and choose <strong>Timeline → Remove all keyframes</strong>.</p>
 <h3>Animate part of a drawing</h3>
 <ol><li>Select the artwork and click <strong>Puppet</strong>. Click once where the artwork should stay still, then again on the part you want to move.</li>

@@ -31,23 +31,7 @@ pub struct Request {
     pub id: String,
     pub body: Value,
 }
-fn check(path: &Path) -> Result<()> {
-    let md = match path.symlink_metadata() {
-        Ok(md) => md,
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(()),
-        Err(e) => return Err(e).context("Cannot inspect the MCP path"),
-    };
-    ensure!(!md.is_symlink(), "A project link cannot be redirected");
-    #[cfg(windows)]
-    {
-        use std::os::windows::fs::MetadataExt;
-        ensure!(
-            md.file_attributes() & 0x400 == 0,
-            "Project link cannot point at a reparse point"
-        );
-    }
-    Ok(())
-}
+use crate::profile::check;
 pub fn session_id() -> String {
     uuid::Uuid::new_v4().simple().to_string()
 }

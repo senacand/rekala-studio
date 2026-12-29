@@ -22,12 +22,27 @@ impl App {
     }
     pub(super) fn imports(&mut self, ctx: &egui::Context) {
         let import = &mut self.connection.session.imports;
+        self.dialogs.retain(|d| {
+            !matches!(d, Dialog::ReplaceFile(ticket,_)
+            if ticket!=&import.ticket || import.review().is_none())
+        });
         if import.active() {
             ctx.request_repaint_after(Duration::from_millis(50));
             if !import.poll(&mut self.e) {
+                if let Some(review) = import.review()
+                    && (self.dialogs.is_empty()
+                        || matches!(self.dialogs.last(), Some(Dialog::MediaIssues(_))))
+                {
+                    self.dialogs.push(Dialog::ReplaceFile(
+                        import.ticket.clone(),
+                        Box::new(review.clone()),
+                    ));
+                }
                 return;
             }
-        } else if self.browser.place_sound.is_none() && self.browser.first_drop.is_none() {
+        }
+        if !import.take_completed() && self.browser.place_sound.is_none() && self.browser.first_drop.is_none()
+        {
             return;
         }
         let first = self.browser.first_drop.take().is_some_and(|(ticket, scene)| {
@@ -50,6 +65,28 @@ impl App {
         if !import.failure.is_empty() {
             let msg = import.failure.clone();
             self.notify(&msg, true);
+            return;
+        }
+        if import.state == "done" && import.operation != "Import media" {
+            let n = import.ids.len();
+            let skipped = import.unmatched;
+            let verb = match import.operation.as_str() {
+                "Collect videos" => "Collected",
+                "Replace file" => "Replaced",
+                _ => "Relinked",
+            };
+            let noun = if import.operation == "Collect videos" {
+                "video"
+            } else {
+                "file"
+            };
+            let mut text = format!("{verb} {n} {noun}{}", if n == 1 { "" } else { "s" });
+            if skipped > 0 {
+                text.push_str(&format!(" · {skipped} still offline"));
+            }
+            self.watcher.rescan();
+            self.refresh_media();
+            self.notify(&text, skipped > 0);
             return;
         }
         let place = first.then(|| import.ids.clone());

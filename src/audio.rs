@@ -91,6 +91,14 @@ pub fn show_mix(p: &Project, sc: &Source, l: &Layer) -> bool {
         || p.audible_source(&l.source, 0)
 }
 pub fn has_audio(p: &Project, l: &Layer) -> bool {
+    if let Some(a) = p.asset(&l.asset)
+        && s(a, "kind") == "video"
+        && stream(l) >= crate::clips::streams(a)
+    {
+        // A replacement can lack a selected stream. Preserve that selection
+        // and play silence until the user chooses a different track.
+        return false;
+    }
     if b(settings(l), "detached") {
         return false;
     }
@@ -222,6 +230,7 @@ fn source_sample(tick: f64, rate: f64) -> f64 {
 }
 #[derive(Default)]
 pub struct Mixer {
+    verify_sources: bool,
     audible: std::collections::BTreeSet<String>,
     voices: std::collections::BTreeSet<String>,
     pages: VecDeque<Page>,
@@ -350,11 +359,25 @@ impl Mixer {
             .doc
             .asset(&l.asset)
             .with_context(|| format!("Missing audio for {}", l.name))?;
-        let key = (job.root.into(), l.asset.clone());
+        let key = (
+            job.root.into(),
+            format!(
+                "{}|{}|{}|{}|{}",
+                l.asset,
+                s(a, "path"),
+                s(&a["videoLink"], "key"),
+                s(a, "videoSample"),
+                s(a, "videoStamp")
+            ),
+        );
         let file = if let Some(path) = self.paths.get(&key) {
             path.clone()
         } else {
-            let path = resolve(job.root, s(a, "path"))?;
+            if self.verify_sources {
+                job.doc.verify_managed(job.root, a)?;
+            }
+            let path = job.doc.asset_file(job.root, a)?;
+            self.pages.retain(|page| page.path != path);
             self.paths.insert(key, path.clone());
             path
         };
@@ -544,7 +567,10 @@ pub fn write_wav(
         },
     };
     let mut wav = hound::WavWriter::new(writer, spec)?;
-    let mut mixer = Mixer::default();
+    let mut mixer = Mixer {
+        verify_sources: true,
+        ..Mixer::default()
+    };
     for offset in (0..job.length).step_by(120) {
         ensure!(!cancel(), "Audio render cancelled");
         let mut page = Sound::new(

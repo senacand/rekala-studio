@@ -57,6 +57,7 @@ pub struct Editor {
     pub live: bool,
     pub auto_review: bool,
     pub mcp_visible: bool,
+    pub video_import: crate::media::VideoImport,
 
     ranges: BTreeMap<String, [i32; 2]>,
     positions: BTreeMap<String, i32>,
@@ -98,6 +99,7 @@ impl Editor {
             live: true,
             auto_review: false,
             mcp_visible: true,
+            video_import: Default::default(),
 
             ranges: BTreeMap::new(),
             positions: BTreeMap::new(),

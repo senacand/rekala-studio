@@ -11,6 +11,7 @@ enum Style {
     Standard,
     Flat,
     Primary,
+    Warning,
 }
 
 #[derive(Clone, Copy)]
@@ -65,6 +66,11 @@ impl<'a> Button<'a> {
     }
     pub fn primary(mut self) -> Self {
         self.style = Style::Primary;
+        self
+    }
+    /// Draw attention to a recoverable problem without giving it primary action emphasis.
+    pub fn warning(mut self) -> Self {
+        self.style = Style::Warning;
         self
     }
     pub fn selected(mut self, value: bool) -> Self {
@@ -146,7 +152,14 @@ impl<'a> Button<'a> {
             (_, Style::Flat) => Color::TRANSPARENT,
             _ => c.control,
         };
-        plain(bg, c.ink)
+        plain(
+            bg,
+            if self.style == Style::Warning {
+                c.amber
+            } else {
+                c.ink
+            },
+        )
     }
 }
 

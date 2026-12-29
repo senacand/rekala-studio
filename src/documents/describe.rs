@@ -443,7 +443,7 @@ pub fn read_project(p: &Project, stamp: &str, mode: &str) -> Result<Value> {
     }
     let format = json!({"width":p.width,"height":p.height,"fps":Rate::from_code(p.rate)?.fps()});
     let main = p.source("main").filter(|_| !pristine(p)).map(|x| x.id.as_str());
-    let assets=p.assets.iter().map(|a|json!({"id":a["id"],"name":a["name"],"kind":a["kind"],"path":a["path"],"frames":a["frames"],"width":a["width"],"height":a["height"],"scriptType":a["scriptType"]})).collect::<Vec<_>>();
+    let assets=p.assets.iter().map(|a|json!({"id":a["id"],"name":a["name"],"kind":a["kind"],"path":a["path"],"linked":crate::media::links::external(a),"fileName":crate::media::links::file_label(a).rsplit(['/','\\']).next(),"frames":a["frames"],"width":a["width"],"height":a["height"],"scriptType":a["scriptType"]})).collect::<Vec<_>>();
     let mut document = json!({"version":VERSION,"base":stamp,"format":format,"scenes":scenes,"sets":sets});
     if mode != "index" {
         let definitions=p.assets.iter().filter(|a|s(a,"kind")=="material").map(|a|{
@@ -455,7 +455,7 @@ pub fn read_project(p: &Project, stamp: &str, mode: &str) -> Result<Value> {
         }
     }
     Ok(json!({"document":document,"mode":mode,
-        "edit":"Send revision and document to compose_project. The first Scene in a new project becomes the main Scene. Reference a new Scene or Set with @name. Supply project-relative paths under assets. Omitted sources and fields stay unchanged. Use preview for a proposal or apply for one undoable edit.",
+        "edit":"Send revision and document to compose_project. The first Scene in a new project becomes the main Scene. Reference a new Scene or Set with @name. Reuse existing assets by ID, including linked videos. Supply new project-relative paths under assets. Omitted sources and fields stay unchanged. Use preview for a proposal or apply for one undoable edit.",
         "projectId":p.id,"project":p.title,"ticksPerSecond":60,"clock":"source","main":main,"index":index,
         "sourceCount":index.len(),"assetCount":assets.len(),"assets":assets,"notes":notes,"kinds":kinds::ALL.iter().filter(|k|k.is_layer()).map(|k|k.id).collect::<Vec<_>>()}))
 }

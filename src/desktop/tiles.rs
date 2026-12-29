@@ -20,6 +20,7 @@ pub enum Input {
     Cover(&'static [u8]),
     File(PathBuf),
     Video(PathBuf, i32),
+    Replacement(PathBuf, i32, [u32; 2]),
     Scene(Arc<Project>, PathBuf, String),
     Model(Arc<Project>, PathBuf, String, Arc<Catalog>),
 }
@@ -57,7 +58,7 @@ impl Tiles {
         std::thread::Builder::new()
             .name("Library thumbnails".into())
             .spawn(move || {
-                let mut renderer = None;
+                let mut renderer: Option<Renderer> = None;
                 let mut fonts = Default::default();
                 let mut decoders = filmstrip::Filmstrip::default();
                 let mut serial = 0;
@@ -66,6 +67,9 @@ impl Tiles {
                         Ok(next) => next,
                         Err(crossbeam_channel::RecvTimeoutError::Timeout) => {
                             decoders.idle();
+                            if let Some(r) = renderer.as_mut() {
+                                r.release_video_readers();
+                            }
                             continue;
                         }
                         Err(_) => break,
@@ -202,6 +206,28 @@ impl Tiles {
         self.cache.remove(&key);
         let _ = self.media(e, id, 0);
     }
+    /// The preview must never reuse a filmstrip frame from before a same-name swap.
+    pub fn replacement(
+        &mut self,
+        ticket: &str,
+        review: &rekala_studio::library::Replacement,
+    ) -> Option<&egui::TextureHandle> {
+        if !matches!(review.kind.as_str(), "video" | "image") {
+            return None;
+        }
+        self.fetch(format!("review-{ticket}"), || {
+            let path = review.preview_path.clone();
+            if review.kind == "image" {
+                return Input::File(path);
+            }
+            let info = &review.new;
+            Input::Replacement(
+                path,
+                (info.frames / 4).min(24),
+                media::fit([info.width.max(1) as u32, info.height.max(1) as u32], 320),
+            )
+        })
+    }
     pub fn media(&mut self, e: &Editor, id: &str, t: i32) -> Option<&egui::TextureHandle> {
         let a = e.project.asset(id)?;
         let typ = s(a, "kind");
@@ -218,7 +244,7 @@ impl Tiles {
             if typ == "model" {
                 Input::Model(e.project.clone(), e.root.clone(), id.into(), e.lib.clone())
             } else {
-                let path = resolve(&e.root, s(a, "path")).unwrap_or_default();
+                let path = e.project.asset_file(&e.root, a).unwrap_or_default();
                 if typ == "video" {
                     Input::Video(path, t)
                 } else {
@@ -300,6 +326,11 @@ fn render(
         }
         Input::Cover(bytes) => Ok(image::load_from_memory(bytes)?.into_rgba8()),
         Input::File(p) => media::decode_image(&p, 240),
+        Input::Replacement(path, t, dims) => {
+            let mut reader = media::Decoders::default();
+            let pixels = reader.sample("replacement", &path, t, dims)?;
+            RgbaImage::from_raw(dims[0], dims[1], pixels.to_vec()).context("Invalid preview image")
+        }
         Input::Video(p, t) => {
             ensure!(p.is_file(), "Select a video");
             decoders.tile(&p, t)

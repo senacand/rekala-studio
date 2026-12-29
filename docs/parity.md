@@ -89,6 +89,14 @@ Both tests expect a disposable copy of the example. They leave the saved files u
 
 The same run opens **Find 2 uses** from the layer menu and again from a property. Check `uses.png` and `property-found.png`. The first search changes performers. The second selects **Position X** on the original performer at the same frame. `cargo test --lib find_uses_intersects` checks separate trims, a hidden layer and the return path through two nested Scenes.
 
+### Linked footage, replacements and motion
+
+Run the desktop check with `--check-film` and a short video containing two audio streams. The linked footage exercise works on a disposable copy. It moves the source during editing, compares a different video in its place, cancels, accepts and collects the replacement. Check `media-issues.png`, `media-long.png` and `media-indicator.png`. The fields and rows must share both outer edges, with the thumb outside the rows. Check that reopening from the count, searching by path and repairing a subset leave the unresolved files on the list.
+
+Run `tests/linked_video.rs` with the ignored tests enabled for FFmpeg, export and package checks. Use a moved copy of an older project to verify that a relative video path survives without the original folder. Only the local picker may relink to an external file. Replacing or restoring a Python file must never authorize new code.
+
+Check the quarter points of a new position change from 0 to 1. Expect 0.25 and 0.75. Existing Smooth tracks keep their original values. The desktop exercise drags the first Linear handle, applies a custom curve and undoes the change.
+
 ### Long recordings and timeline snapping
 
 Use an hour of synthetic video with continuous audible audio, a local scratch folder and a working default audio output. Run the timing example on the same drive for each comparison. It reports probe time, first copy progress, registration-ready metadata and the first frame decode. It does not include waveform generation. The opt-in [device test](../src/desktop/sound/probe.rs) compares the mix with samples requested by the device and silences the probe before playback.

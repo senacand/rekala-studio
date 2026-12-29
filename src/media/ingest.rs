@@ -7,7 +7,7 @@ use std::io::{ErrorKind, Seek};
 
 const CHUNK: usize = 1024 * 1024;
 
-pub(super) struct Input {
+pub(crate) struct Input {
     path: PathBuf,
     reader: File,
     before: fs::Metadata,
@@ -47,6 +47,10 @@ impl Input {
         })
     }
 
+    /// Stream from the same handle held by the import guard.
+    pub(crate) fn reader(&mut self) -> &mut File {
+        &mut self.reader
+    }
     pub fn verify(&self) -> Result<()> {
         #[cfg(target_os = "linux")]
         if let Some(watch) = &self.watch {
@@ -71,6 +75,21 @@ impl Input {
             );
         }
         Ok(())
+    }
+
+    pub(super) fn checksum(&mut self, report: &dyn Fn(usize) -> Result<()>) -> Result<String> {
+        self.reader.rewind()?;
+        let len = self.before.len();
+        let value = transfer(
+            &mut self.reader,
+            len,
+            &mut |bytes| report((bytes.saturating_mul(100) / len.max(1)) as usize),
+            |_| Ok(true),
+        )?
+        .context("Incomplete file read")?;
+        self.verify()?;
+        self.reader.rewind()?;
+        Ok(value)
     }
 
     fn verify_content(&mut self, expected: &str, report: &dyn Fn(usize) -> Result<()>) -> Result<()> {

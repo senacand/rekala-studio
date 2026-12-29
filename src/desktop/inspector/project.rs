@@ -237,7 +237,12 @@ impl App {
             label(p, text, &ellipsis(p, &path, 12., w), 12., c.secondary);
             region(ui, text, "project path", Sense::hover()).on_hover_text(&path);
             let note = p.layout(
-                "To move or back up this project, copy the entire folder.".into(),
+                if self.e.project.assets.iter().any(|a| media::links::external(a)) {
+                    "Choose File → Collect linked videos before you move or back up the project folder."
+                } else {
+                    "To move or back up this project, copy the entire folder."
+                }
+                .into(),
                 font(13.),
                 c.secondary,
                 w,

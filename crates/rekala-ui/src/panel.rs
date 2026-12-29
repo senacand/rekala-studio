@@ -45,6 +45,13 @@ impl ScrollPanel {
         self.width = Some(content_width.clamp(0., max));
         self
     }
+    /// Match the left and right edges of a header or footer. The caller
+    /// provides room for the thumb in the panel's right margin.
+    pub fn outside_gutter(mut self, gap: f32) -> Self {
+        self.width = Some(self.bounds.width());
+        self.bounds.max.x += THUMB + gap.max(0.);
+        self
+    }
     pub fn gap(mut self, row_gap: f32) -> Self {
         self.gap = Some(row_gap.max(0.));
         self
@@ -54,7 +61,7 @@ impl ScrollPanel {
         self.snap_to_header = true;
         self
     }
-    pub fn show<R>(self, ui: &mut Ui, draw: impl FnOnce(&mut Ui) -> R) -> R {
+    fn body(&self, ui: &mut Ui) -> Ui {
         let mut panel = ui.new_child(egui::UiBuilder::new().id_salt(self.key).max_rect(self.bounds));
         panel.set_clip_rect(self.bounds.intersect(ui.clip_rect()));
         if self.width.is_some() {
@@ -63,17 +70,38 @@ impl ScrollPanel {
         if let Some(gap) = self.gap {
             panel.spacing_mut().item_spacing.y = gap;
         }
+        panel
+    }
+    fn content(&self, body: &mut Ui) {
+        if self.snap_to_header {
+            let scale = body.pixels_per_point();
+            let top = self.bounds.top();
+            body.add_space(top - (top * scale).round() / scale);
+        }
+        if let Some(width) = self.width {
+            body.set_width(width);
+        }
+    }
+    pub fn show<R>(self, ui: &mut Ui, draw: impl FnOnce(&mut Ui) -> R) -> R {
         scroll_body("panel body")
-            .show(&mut panel, |body| {
-                if self.snap_to_header {
-                    let scale = body.pixels_per_point();
-                    let top = self.bounds.top();
-                    body.add_space(top - (top * scale).round() / scale);
-                }
-                if let Some(width) = self.width {
-                    body.set_width(width);
-                }
+            .show(&mut self.body(ui), |body| {
+                self.content(body);
                 draw(body)
+            })
+            .inner
+    }
+    /// Lay out only the visible rows, with the same gutter and clipping as show.
+    pub fn show_rows<R>(
+        self,
+        ui: &mut Ui,
+        height: f32,
+        count: usize,
+        draw: impl FnOnce(&mut Ui, std::ops::Range<usize>) -> R,
+    ) -> R {
+        scroll_body("panel body")
+            .show_rows(&mut self.body(ui), height, count, |body, range| {
+                self.content(body);
+                draw(body, range)
             })
             .inner
     }

@@ -90,7 +90,7 @@ impl Tracker {
             "Use source coordinates between 0 and 1 and a box size from 0.03 to 0.32"
         );
         let asset = e.project.asset(&row.asset).context("Missing video")?;
-        let path = resolve(&e.root, s(asset, "path"))?;
+        let path = e.project.asset_file(&e.root, asset)?;
         let dims = fit(
             [
                 int(asset, "width", 0).max(1) as u32,

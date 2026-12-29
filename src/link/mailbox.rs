@@ -2,13 +2,12 @@
 //! Discovery contract with tools/bridge/rekala_mcp.py. The project path is
 //! a routing key, never a place to publish a session. Access follows the
 //! current user's local profile. Other processes under that user are trusted.
-use super::check;
+use crate::profile::private_dir;
 use anyhow::{Context, Result, ensure};
 use sha2::{Digest, Sha256};
-use std::{
-    fs,
-    path::{Path, PathBuf},
-};
+#[cfg(test)]
+use std::fs;
+use std::path::{Path, PathBuf};
 
 pub(super) fn directory(project: &Path) -> Result<PathBuf> {
     let dirs = directories::BaseDirs::new().context("Local profile unavailable for MCP")?;
@@ -59,33 +58,6 @@ fn prepare(base: &Path, project: &Path) -> Result<PathBuf> {
     let folder = base.join(key(project)?);
     private_dir(&folder)?;
     Ok(folder)
-}
-
-fn private_dir(path: &Path) -> Result<()> {
-    #[cfg(unix)]
-    let result = {
-        use std::os::unix::fs::DirBuilderExt;
-        fs::DirBuilder::new().mode(0o700).create(path)
-    };
-    #[cfg(not(unix))]
-    let result = fs::create_dir(path);
-    if let Err(e) = result
-        && e.kind() != std::io::ErrorKind::AlreadyExists
-    {
-        return Err(e).context("Cannot create the private MCP folder");
-    }
-    check(path)?;
-    let md = fs::symlink_metadata(path)?;
-    ensure!(md.is_dir(), "MCP requires a local folder");
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::MetadataExt;
-        ensure!(
-            md.mode() & 0o077 == 0,
-            "The MCP folder must be private to this account"
-        );
-    }
-    Ok(())
 }
 
 // Rust canonicalize keeps Windows device prefixes. Python resolve removes them.

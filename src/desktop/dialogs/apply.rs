@@ -185,6 +185,8 @@ impl App {
                 );
                 self.pose_action("clear")?;
             }
+            Dialog::ReplaceFile(ticket, _) => self.connection.session.imports.confirm(ticket)?,
+            Dialog::CollectVideos => self.collect_videos(None)?,
             Dialog::RemoveFile(id) => {
                 self.e.forget_asset(id)?;
                 self.browser.selected.clear();
@@ -313,6 +315,7 @@ impl App {
             | Dialog::SourceOptions(_)
             | Dialog::Fonts(_)
             | Dialog::About(_)
+            | Dialog::MediaIssues(_)
             | Dialog::ErrorDetails(..)
             | Dialog::Shortcuts(_)
             | Dialog::Mcp(_)

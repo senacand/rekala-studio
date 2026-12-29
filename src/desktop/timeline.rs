@@ -13,6 +13,7 @@ mod marks;
 pub(super) mod navigation;
 mod sections;
 use sections::LaneSection;
+mod media_drop;
 mod sound_drop;
 mod transition_drop;
 mod transport;
@@ -58,9 +59,12 @@ struct DropPoint<'a> {
 const SNAP_DISTANCE: f32 = 6.5;
 
 impl Axis {
+    fn fractional_tick(self, x: f32) -> f64 {
+        f64::from(x - self.r.left()) / f64::from(self.ppf) + f64::from(self.start)
+    }
     fn scrub(self, e: &mut Editor, x: f32, magnet: bool) {
         let scale = f64::from(self.ppf);
-        let at = f64::from(x - self.r.left()) / scale + f64::from(self.start);
+        let at = self.fractional_tick(x);
         let radius = if magnet {
             f64::from(SNAP_DISTANCE) / scale
         } else {

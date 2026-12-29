@@ -30,6 +30,12 @@ impl App {
         }
         add(Icon::CloseFile, "Close project", Close);
         add(Icon::Import, "Import media…", Import);
+        if self.e.project.assets.iter().any(|a| media::recoverable(a)) {
+            add(Icon::Link, "Media issues…", RelinkMissing);
+        }
+        if self.e.project.assets.iter().any(|a| media::links::external(a)) {
+            add(Icon::Copy, "Collect linked videos…", CollectVideos);
+        }
         add(Icon::Import, "Import package…", ImportPackage);
         add(Icon::NewScene, "Import scenes…", ImportComposition);
         add(Icon::Type, "Import subtitles…", ImportCaptions);

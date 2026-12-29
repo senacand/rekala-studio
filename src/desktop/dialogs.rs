@@ -2,6 +2,7 @@
 //! The modal stack holds drafts. Input goes to its last entry only. Use one
 //! Decision per frame and keep parent dialogs intact while a child is active.
 use super::*;
+mod issues;
 mod projects;
 mod sources;
 use rekala_studio::export::{Progress, Replacement};
@@ -60,6 +61,9 @@ pub(super) enum Dialog {
     Palette(Box<palette::PaletteEdit>),
     RemoveLibrary(&'static str, String, String, bool),
     RemoveFile(String),
+    CollectVideos,
+    MediaIssues(issues::Sheet),
+    ReplaceFile(String, Box<rekala_studio::library::Replacement>),
     RemovePins(String),
     RemoveStyle(String),
     SourceCode(PathBuf, sources::Code),
@@ -121,6 +125,9 @@ impl Dialog {
             Palette(_) => "Choose color",
             RemoveLibrary(_, _, _, true) => "Remove folder?",
             RemoveLibrary(_, _, _, false) => "Delete from library?",
+            CollectVideos => "Collect linked videos?",
+            MediaIssues(..) => "Media issues",
+            ReplaceFile(..) => "Use this replacement?",
             RemoveFile(_) => "Remove from library?",
             RemovePins(_) => "Remove all pins?",
             RemoveStyle(_) => "Remove style?",
@@ -205,7 +212,12 @@ impl App {
                 self.dialogs.push(*child);
                 return;
             }
-            Ok(Decision::Close) => Ok(true),
+            Ok(Decision::Close) => {
+                if let Dialog::ReplaceFile(ticket, _) = &draft {
+                    let _ = self.connection.session.imports.cancel(ticket);
+                }
+                Ok(true)
+            }
             Ok(Decision::Stay) => self.poll_dialog(&mut draft, ctx),
             Ok(Decision::Apply) => self.submit_dialog(&mut draft, ctx),
             Err(e) => Err(e),

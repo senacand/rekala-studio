@@ -10,6 +10,7 @@ pub(in crate::desktop) struct Settings {
     wrap: bool,
     light: bool,
     indicator: bool,
+    link_video: bool,
 }
 impl Settings {
     pub(in crate::desktop) fn new(app: &App) -> Self {
@@ -19,6 +20,7 @@ impl Settings {
             wrap: app.prefs.wrap_values,
             light: app.e.theme_light,
             indicator: app.e.mcp_visible,
+            link_video: app.e.video_import == media::VideoImport::Link,
         }
     }
 }
@@ -27,6 +29,7 @@ impl Settings {
 /// modal's measured height, without changing the IDs of other controls.
 #[derive(Clone, Copy, Debug, Hash)]
 enum Preference {
+    Import,
     Decode,
     Encode,
     Wrap,
@@ -34,11 +37,13 @@ enum Preference {
     Indicator,
 }
 
-const PREFERENCES: SettingsPage<'static, Preference, 7> = SettingsPage::new(
+const PREFERENCES: SettingsPage<'static, Preference, 8> = SettingsPage::new(
     "Preferences",
     Icon::Sliders,
     [
-        Setting::section("VIDEO ACCELERATION"),
+        Setting::section("VIDEO"),
+        Setting::new(Preference::Import, "New video imports")
+            .note("Link keeps footage in place. Copy stores a separate file in the project folder."),
         Setting::new(Preference::Decode, "Preview decoding")
             .note("Automatic uses supported hardware for video previews and falls back to the CPU."),
         Setting::new(Preference::Encode, "H.264 export")
@@ -60,6 +65,7 @@ impl Settings {
     pub(super) fn panel(&mut self, ui: &mut Ui, kit: &Kit, close: &mut bool) -> bool {
         let form = PREFERENCES.show(ui, kit, close, |ui, r, option| {
             let (value, on, off) = match option {
+                Preference::Import => (&mut self.link_video, "Link original", "Copy to project"),
                 Preference::Decode => (&mut self.decode, "Automatic", "CPU"),
                 Preference::Encode => (&mut self.encode, "Automatic", "CPU"),
                 Preference::Wrap => (&mut self.wrap, "Wrap cursor", "Stop at edge"),
@@ -70,7 +76,7 @@ impl Settings {
         });
         form.footer(
             ui,
-            "The GPU draws the scene in either mode.",
+            "Applies to this computer. Existing media stays in place.",
             form.c.secondary,
             "Apply",
             close,
@@ -86,6 +92,12 @@ impl Settings {
         app.prefs.wrap_values = self.wrap;
         app.e.theme_light = self.light;
         app.e.mcp_visible = self.indicator;
+        app.prefs.copy_videos = !self.link_video;
+        app.e.video_import = if self.link_video {
+            media::VideoImport::Link
+        } else {
+            media::VideoImport::Copy
+        };
         app.notify("Preferences saved on this computer", false);
     }
 }

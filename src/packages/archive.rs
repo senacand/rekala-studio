@@ -53,7 +53,11 @@ fn extension(a: &Value) -> String {
         .unwrap_or_default()
         .to_ascii_lowercase()
 }
-pub(super) fn check_asset(a: &Value, length: u64) -> Result<()> {
+pub(super) fn check_shape(a: &Value, length: u64) -> Result<()> {
+    ensure!(
+        a.get("videoLink").is_none(),
+        "A package cannot contain external media links"
+    );
     let ext = extension(a);
     let kind = s(a, "kind");
     use crate::media::formats;
@@ -84,6 +88,11 @@ pub(super) fn check_asset(a: &Value, length: u64) -> Result<()> {
         "Unsupported or oversized asset {}",
         s(a, "name")
     );
+    Ok(())
+}
+
+pub(super) fn check_asset(a: &Value, length: u64) -> Result<()> {
+    check_shape(a, length)?;
     let hash = s(a, "hash");
     ensure!(
         hash.len() == 64 && hash.bytes().all(|v| v.is_ascii_hexdigit()),
@@ -280,13 +289,16 @@ impl<'a> Copy<'a> {
             buffer: vec![0; 262144],
         }
     }
-    fn verify(
-        &mut self,
-        mut from: impl Read,
-        mut to: impl Write,
-        asset: &Value,
-        mut remain: u64,
-    ) -> Result<()> {
+    fn verify(&mut self, from: impl Read, to: impl Write, asset: &Value, length: u64) -> Result<()> {
+        let digest = self.transfer(from, to, length)?;
+        ensure!(
+            digest.eq_ignore_ascii_case(s(asset, "hash")),
+            "Media check failed. File contents changed for {}. Reload the asset before trying again.",
+            s(asset, "name")
+        );
+        Ok(())
+    }
+    fn transfer(&mut self, mut from: impl Read, mut to: impl Write, mut remain: u64) -> Result<String> {
         let mut hash = Sha256::new();
         while remain > 0 {
             self.control.check()?;
@@ -301,17 +313,12 @@ impl<'a> Copy<'a> {
                 .pct
                 .store(((self.done * 98) / self.total) as usize, Ordering::Release);
         }
-        ensure!(
-            from.read(&mut [0])? == 0
-                && format!("{:x}", hash.finalize()).eq_ignore_ascii_case(s(asset, "hash")),
-            "Media check failed. File contents changed for {}. Reload the asset before trying again.",
-            s(asset, "name")
-        );
-        Ok(())
+        ensure!(from.read(&mut [0])? == 0, "File length changed during transfer");
+        Ok(format!("{:x}", hash.finalize()))
     }
 }
 pub(super) fn write_archive(
-    item: Bundle,
+    mut item: Bundle,
     root: &Path,
     target: &Path,
     control: &Progress,
@@ -322,11 +329,7 @@ pub(super) fn write_archive(
     let mut out = ZipWriter::new(&mut staged);
     let mut copy = Copy::new(control, item.bytes());
     control.check()?;
-    out.start_file(
-        MANIFEST,
-        SimpleFileOptions::default().compression_method(CompressionMethod::Deflated),
-    )?;
-    out.write_all(&item.manifest()?)?;
+    let mut digests = vec![];
     for (i, a) in item.doc.assets.iter().enumerate() {
         let len = *item.sizes.get(s(a, "id")).context("Missing library size")?;
         out.start_file(
@@ -335,7 +338,16 @@ pub(super) fn write_archive(
                 .compression_method(CompressionMethod::Stored)
                 .large_file(len >= u64::from(u32::MAX)),
         )?;
-        if s(a, "kind") == "material" {
+        if let Some(path) = item.originals.get(s(a, "id")) {
+            let mut input = media::ingest::Input::open(path)?;
+            ensure!(
+                path.canonicalize()? == *path && media::links::still_current(a, path)?,
+                "Linked video changed. Review it before packaging."
+            );
+            let hash = copy.transfer(input.reader(), &mut out, len)?;
+            input.verify()?;
+            digests.push((i, hash, len));
+        } else if s(a, "kind") == "material" {
             let data = item.doc.material_file(a)?;
             copy.verify(&data[..], &mut out, a, len)?;
         } else {
@@ -343,6 +355,17 @@ pub(super) fn write_archive(
             copy.verify(File::open(&path)?, &mut out, a, len)?;
         }
     }
+    for (i, hash, len) in digests {
+        let asset = std::sync::Arc::make_mut(item.doc.assets.get_mut(i).context("Missing linked video")?);
+        asset["hash"] = json!(hash);
+        check_asset(asset, len)?;
+    }
+    control.check()?;
+    out.start_file(
+        MANIFEST,
+        SimpleFileOptions::default().compression_method(CompressionMethod::Deflated),
+    )?;
+    out.write_all(&item.manifest()?)?;
     out.finish()?.as_file().sync_all()?;
     control.check()?;
     Ok(staged)
@@ -417,6 +440,9 @@ pub(super) fn read_archive(
         copy.verify(entry, &mut stage, a, len)?;
         stage.as_file().sync_all()?;
         let mut info = media::analyze(stage.path())?;
+        if kind == "video" {
+            media::links::fingerprint(&mut info, stage.path())?;
+        }
         ensure!(s(&info, "kind") == kind, "File type does not match the package");
         if kind == "script" {
             let fields = |x: &Value| {

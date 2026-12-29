@@ -233,6 +233,58 @@ impl Project {
 }
 
 impl Source {
+    /// Resolve both edges before insertion, while the playhead still points to
+    /// its original tick. A drop can extend the scene past its exclusive end.
+    /// The second value identifies the guide to paint on the snapped edge.
+    pub fn drop_target(
+        &self,
+        at: f64,
+        length: i32,
+        magnet: Option<Snap>,
+        markers: impl Iterator<Item = i32>,
+    ) -> (i32, Option<i32>) {
+        let at = at.clamp(0., f64::from(MAX_TICKS));
+        let mut target = (at.round() as i32, None);
+        let Some(snap) = magnet.filter(|s| s.threshold.is_finite() && s.threshold > 0.) else {
+            return target;
+        };
+        let radius = f64::from(snap.threshold);
+        let mut best = radius;
+        let mut consider = |stop: i32, offset: i32| {
+            let candidate = stop.saturating_sub(offset);
+            let distance = (f64::from(candidate) - at).abs();
+            if (0..=MAX_TICKS).contains(&candidate) && distance < best {
+                best = distance;
+                target = (candidate, Some(stop));
+            }
+        };
+        let edges = self
+            .layers
+            .iter()
+            .filter(|l| !l.effect() && l.kind != "output")
+            .flat_map(|l| [l.start, l.end()]);
+        for stop in [snap.playhead, 0, self.ticks]
+            .into_iter()
+            .chain(markers)
+            .chain(edges)
+        {
+            consider(stop, 0);
+            if length > 0 {
+                consider(stop, length);
+            }
+        }
+        for offset in [0, length] {
+            let edge = at + f64::from(offset);
+            for beat in self
+                .beats_from((edge - radius).floor() as i32)
+                .take_while(|&t| f64::from(t) <= edge + radius)
+            {
+                consider(beat, offset);
+            }
+        }
+        target
+    }
+
     /// A scrub uses the fractional pointer position. Rounding it before the
     /// distance comparison changes the magnetic radius with zoom. Exclude the
     /// playhead itself, and keep clip ends exclusive even at a shared cut.
@@ -353,6 +405,31 @@ mod tests {
         assert_eq!(target(51.), 51);
         assert_eq!(target(0.2), 0);
         assert_eq!(target(999.), 159);
+        Ok(())
+    }
+
+    #[test]
+    fn asset_drop_snaps_either_end_or_keeps_the_exact_pointer_frame() -> Result<()> {
+        let (mut doc, id, _) = linked()?;
+        let sc = doc.source_mut(&id)?;
+        let mut beats = sc.beats();
+        beats.ticks = vec![36];
+        sc.put_beats(beats)?;
+        let snap = Some(Snap {
+            playhead: 88,
+            threshold: 3.5,
+        });
+        let drop = |at, len| sc.drop_target(at, len, snap, [50].into_iter());
+        assert_eq!(drop(91.4, 60), (88, Some(88)));
+        assert_eq!(drop(91.6, 60), (92, None));
+        assert_eq!(drop(69., 60), (70, Some(70)));
+        assert_eq!(drop(26., 60), (28, Some(88)));
+        assert_eq!(drop(18., 50), (20, Some(70)));
+        assert_eq!(drop(34., 80), (36, Some(36)));
+        assert_eq!(drop(51., 80), (50, Some(50)));
+        assert_eq!(drop(159.7, 60), (160, Some(160)));
+        assert_eq!(drop(173., 60), (173, None));
+        assert_eq!(sc.drop_target(90.6, 60, None, [91].into_iter()), (91, None));
         Ok(())
     }
 

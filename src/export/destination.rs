@@ -62,17 +62,15 @@ pub(super) fn check(doc: &Project, root: &Path, spec: &Spec) -> Result<()> {
             "Choose a location outside the project cache"
         );
     }
-    if let Some(grant) = &spec.replacement {
-        for asset in &doc.assets {
-            let name = s(asset, "path");
-            if !name.is_empty()
-                && root
-                    .join(name)
-                    .canonicalize()
+    let target = parent.join(file.file_name().context("Name the export file")?);
+    for asset in &doc.assets {
+        if doc.expected_file(root, asset).is_ok_and(|path| path == target)
+            || spec.replacement.as_ref().is_some_and(|grant| {
+                doc.asset_location(root, asset)
                     .is_ok_and(|path| path == grant.file)
-            {
-                bail!("Choose a different file. This media is in the project library.");
-            }
+            })
+        {
+            bail!("Choose a different file. This media is in the project library.");
         }
     }
     Replacement::verify(file, spec.replacement.as_ref())

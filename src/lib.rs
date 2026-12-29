@@ -9,6 +9,7 @@ pub mod geometry;
 pub mod gpu;
 pub mod media;
 pub mod model;
+mod profile;
 pub mod project_io;
 pub mod render;
 pub mod timeline;

@@ -122,6 +122,10 @@ impl Session {
                 return Ok(r);
             }
             ListAssets | ImportAsset | CreateScript | EditAsset | CancelImport => {
+                ensure!(
+                    !self.packages.active() || matches!(operation, ListAssets | CancelImport),
+                    "Wait for the package transfer to finish"
+                );
                 return library::handle(&mut self.imports, e, args);
             }
             ListTransitions | SetTransition | SetLayerTransition | ListFonts | ListTextStyles

@@ -203,7 +203,38 @@ impl App {
         // Unity reserves an 89 px history group from the end of the menus
         // plus an 8 px separator. Snap its icons and title independently.
         x = heading_x(r, None) + 8. + 89.;
-        let xp = actions.search.left() - 5.;
+        let mut xp = actions.search.left() - 5.;
+        let count = self.watcher.count();
+        if count > 0 && self.e.is_open() && xp - x >= 74. {
+            let title = format!("Media issues  {count}");
+            let normal = measure(p, &title, 12.) + 42.;
+            let label = if xp - x >= normal + 96. {
+                title
+            } else if xp - x > 117. {
+                count.to_string()
+            } else {
+                String::new()
+            };
+            let width = if label.is_empty() {
+                34.
+            } else {
+                measure(p, &label, 12.) + 42.
+            };
+            let hint = format!("Review {count} missing or changed media files");
+            let button = Button::new("media-issues", &label)
+                .compact()
+                .warning()
+                .icon(Icon::Warn)
+                .hint(&hint);
+            if self
+                .kit
+                .button(ui, rect(xp - width, y, width, 32.), button)
+                .clicked()
+            {
+                self.action(Action::RelinkMissing);
+            }
+            xp -= width + 6.;
+        }
         let project = self.e.is_open();
         if project {
             let width = (xp - x)

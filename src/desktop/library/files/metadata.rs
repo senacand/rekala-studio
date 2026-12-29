@@ -6,11 +6,18 @@ impl App {
         let doc = &self.e.project;
         let kind = s(x, "kind");
         let id = s(x, "id");
-        let ext = Path::new(s(x, "path"))
+        let ext = Path::new(media::links::file_label(x))
             .extension()
             .and_then(|p| p.to_str())
             .unwrap_or(kind)
             .to_uppercase();
+        let state = self.watcher.state(id);
+        if state != media::MediaState::Ready && kind != "video" {
+            return (
+                Thumbnail::Symbol(Icon::Warn),
+                format!("{ext}   ·   {}", state.label()),
+            );
+        }
         let (thumbnail, info) = match kind {
             "model" => (
                 Thumbnail::Symbol(Icon::World),
@@ -20,7 +27,23 @@ impl App {
                     arr(x, "morphs").len().max(int(x, "shapes", 0) as usize)
                 ),
             ),
-            "video" => (Thumbnail::Symbol(Icon::Clips), timecode(int(x, "frames", 0))),
+            "video" => {
+                let state = self.watcher.state(id);
+                let suffix = match state {
+                    media::MediaState::Ready if media::links::external(x) => "   Linked",
+                    media::MediaState::Ready => "",
+                    _ => {
+                        return (
+                            Thumbnail::Symbol(Icon::Link),
+                            format!("{}   ·   {}", state.label(), timecode(int(x, "frames", 0))),
+                        );
+                    }
+                };
+                (
+                    Thumbnail::Symbol(Icon::Clips),
+                    format!("{}{suffix}", timecode(int(x, "frames", 0))),
+                )
+            }
             "audio" => (
                 Thumbnail::Audio,
                 format!(

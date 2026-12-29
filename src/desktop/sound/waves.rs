@@ -163,7 +163,7 @@ impl Waves {
                     let a = e.project.asset(id)?;
                     (
                         &self.file,
-                        Work::File(resolve(&e.root, s(a, "path")).ok()?, *index),
+                        Work::File(e.project.asset_file(&e.root, a).ok()?, *index),
                     )
                 }
                 Key::Scene(id, serial) => {

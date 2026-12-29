@@ -121,6 +121,8 @@ impl App {
             ),
             Close => ("File", "Return to Start and keep Rekala Studio open", true),
             Import => ("Media", "Images, video, audio, fonts and models", true),
+            CollectVideos => ("Media", "Copy linked videos into the project folder", true),
+            RelinkMissing => ("Media", "Relink missing files and review replacements", true),
             ImportPackage => ("Media", "Bring Scenes, Sets and assets into this project", true),
             ImportComposition => ("Media", "Append an editable .rekalascene file", true),
             ImportCaptions => ("Media", "SRT, WebVTT or timed LRC as text layers", !set),

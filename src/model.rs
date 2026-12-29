@@ -517,6 +517,7 @@ impl Source {
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Project {
     pub grants: crate::extensions::Grants,
+    pub(crate) media_files: crate::media::links::MediaFiles,
     pub id: String,
     pub title: String,
     pub width: u32,
@@ -531,6 +532,7 @@ impl Project {
     pub fn blank(title: &str) -> Self {
         Self {
             grants: Default::default(),
+            media_files: Default::default(),
             id: uuid::Uuid::new_v4().simple().to_string(),
             title: title.to_string(),
             width: 3840,
@@ -619,6 +621,7 @@ impl Project {
     pub(crate) fn same_snapshot(&self, other: &Self) -> bool {
         let Self {
             grants,
+            media_files: _,
             id,
             title,
             width,
@@ -686,7 +689,7 @@ impl Project {
         );
         let mut ids = HashSet::new();
         for a in &self.assets {
-            relative(s(a, "path"))?;
+            crate::media::links::validate(a)?;
             ensure!(
                 !s(a, "id").is_empty() && ids.insert(s(a, "id")),
                 "Duplicate asset"

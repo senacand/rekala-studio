@@ -11,6 +11,9 @@ impl App {
         let mut child = None;
         let enter = was_open && ctx.input(|i| i.key_pressed(Key::Enter));
         match d {
+            Dialog::MediaIssues(sheet) => {
+                self.draw_media_issues(sheet, ui, &mut close);
+            }
             Dialog::SoundPicker(list) => {
                 if let Some(value) = list.panel(ui, &self.kit, &mut close)
                     && !close
@@ -150,6 +153,8 @@ impl App {
             | Dialog::ResetProperty(..)
             | Dialog::Music(..)
             | Dialog::RemoveLibrary(..)
+            | Dialog::ReplaceFile(..)
+            | Dialog::CollectVideos
             | Dialog::RemoveFile(_)
             | Dialog::RemovePins(_)
             | Dialog::RemoveStyle(_)

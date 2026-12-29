@@ -5,6 +5,7 @@ use rekala_studio::media::formats;
 
 impl App {
     pub(in crate::desktop) fn opened_document(&mut self) {
+        self.watcher.opened();
         self.shaders = Default::default();
         let res = self.prepare_looks(false);
         self.finish(res);
@@ -169,7 +170,7 @@ impl App {
         Ok(())
     }
 
-    pub(super) fn import_files(&mut self, paths: Vec<PathBuf>) -> Result<()> {
+    pub(in crate::desktop) fn import_files(&mut self, paths: Vec<PathBuf>) -> Result<()> {
         if let [path] = paths.as_slice()
             && let Some(ext) = path.extension().and_then(|ext| ext.to_str())
         {
@@ -215,7 +216,7 @@ impl App {
     pub(super) fn reveal_asset(&mut self) -> Result<()> {
         let row = self.e.current().context("Select a file")?;
         let asset = self.e.project.asset(&row.asset).context("Choose a media layer")?;
-        let file = resolve(&self.e.root, s(asset, "path"))?;
+        let file = self.e.project.asset_location(&self.e.root, asset)?;
         open_folder(file.parent().context("Invalid media folder")?, Some(&file))?;
         Ok(())
     }

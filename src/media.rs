@@ -1,7 +1,14 @@
 // SPDX-License-Identifier: MPL-2.0
 //! Project media. One FFmpeg decoder per active video reader, retained across sequential samples.
 pub mod formats;
-mod ingest;
+pub(crate) mod ingest;
+pub mod links;
+mod locations;
+pub use links::{MediaState, VideoImport};
+pub(crate) mod changes;
+mod recovery;
+pub use changes::recoverable;
+pub use recovery::extensions as replacement_extensions;
 pub(crate) mod process;
 mod tools;
 pub use self::process::DecoderPipe;
@@ -228,6 +235,56 @@ pub fn import(file: &Path, root: &Path) -> Result<Value> {
     import_with(file, root, &|_| Ok(()))
 }
 pub fn import_with(file: &Path, root: &Path, report: &dyn Fn(usize) -> Result<()>) -> Result<Value> {
+    Ok(prepare(file, root, VideoImport::Copy, report)?.data)
+}
+
+/// A picker result travels from the worker to one editor transaction. Only
+/// the local picker may supply an external path, never a serialized project.
+pub(crate) struct Prepared {
+    pub data: Value,
+    pub original: Option<PathBuf>,
+}
+
+impl Prepared {
+    pub fn bind(&self, doc: &Project, root: &Path) -> Result<()> {
+        if let Some(path) = &self.original {
+            let record = locations::record(root, &doc.id, &self.data, true)?;
+            locations::remember(&record, path)?;
+        }
+        Ok(())
+    }
+
+    pub fn register(self, doc: &mut Project, root: &Path) -> Result<String> {
+        if s(&self.data, "kind") == "video" {
+            let original = self.original.as_ref();
+            for a in doc.assets.iter().filter(|a| s(a, "kind") == "video") {
+                let same = if let Some(path) = original {
+                    links::external(a)
+                        && links::file_label(a) == links::file_label(&self.data)
+                        && doc.asset_location(root, a).is_ok_and(|old| old == *path)
+                } else {
+                    !links::external(a) && s(a, "path") == s(&self.data, "path")
+                };
+                if same {
+                    ensure!(
+                        doc.media_state(root, a) == MediaState::Ready,
+                        "This file has changed. Review the replacement in Assets."
+                    );
+                    return Ok(s(a, "id").into());
+                }
+            }
+        }
+        self.bind(doc, root)?;
+        doc.register(self.data, root)
+    }
+}
+
+pub(crate) fn prepare(
+    file: &Path,
+    root: &Path,
+    mode: VideoImport,
+    report: &dyn Fn(usize) -> Result<()>,
+) -> Result<Prepared> {
     report(1)?;
     let _converted;
     let stem_name = file.file_stem().and_then(|v| v.to_str()).unwrap_or("Media");
@@ -241,9 +298,18 @@ pub fn import_with(file: &Path, root: &Path, report: &dyn Fn(usize) -> Result<()
     let mut info = analyze_with(file, || report(1))?;
     if s(&info, "kind") == "material" {
         report(100)?;
-        return Ok(info);
+        return Ok(Prepared {
+            data: info,
+            original: None,
+        });
     }
     report(10)?;
+    if mode == VideoImport::Link && s(&info, "kind") == "video" {
+        let original = links::point_to(&mut info, root, file)?;
+        input.verify()?;
+        report(100)?;
+        return Ok(Prepared { data: info, original });
+    }
     // Keep WAVs byte-for-byte. A single compressed track becomes a portable,
     // seekable master while multi-stream containers keep their selectable streams.
     let decoded;
@@ -314,11 +380,21 @@ pub fn import_with(file: &Path, root: &Path, report: &dyn Fn(usize) -> Result<()
     );
     let stem = slug(s(&info, "name"));
     let (file_name, hash) = input.store(&bucket, &stem, report)?;
+    if kind == "video" {
+        links::fingerprint(&mut info, &bucket.join(&file_name))?;
+    }
     info["hash"] = json!(hash);
     info["path"] = json!(format!("Assets/{dir}/{file_name}"));
-    Ok(info)
+    Ok(Prepared {
+        data: info,
+        original: None,
+    })
 }
 impl Project {
+    pub fn import_media(&mut self, file: &Path, root: &Path, mode: VideoImport) -> Result<String> {
+        prepare(file, root, mode, &|_| Ok(()))?.register(self, root)
+    }
+    /// Explicitly ingest a managed copy (also used by the SDK fixtures).
     pub fn import_asset(&mut self, file: &Path, root: &Path) -> Result<String> {
         let info = import(file, root)?;
         self.register(info, root)
@@ -328,7 +404,8 @@ impl Project {
             return self.register_material(info);
         }
         if let Some(old) = self.assets.iter().find(|a| {
-            s(a, "hash") == s(&info, "hash")
+            !s(&info, "hash").is_empty()
+                && s(a, "hash") == s(&info, "hash")
                 && (s(a, "kind") != "audio" || s(a, "path") == s(&info, "path"))
                 && resolve(root, s(a, "path")).is_ok()
         }) {

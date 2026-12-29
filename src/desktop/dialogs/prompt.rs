@@ -32,14 +32,15 @@ impl Dialog {
             | Self::RemovePins(_)
             | Self::RemoveStyle(_)
             | Self::ReplacePack(..) => Some(228.),
-            Self::Confirm(_) => Some(228.),
+            Self::ReplaceFile(..) => Some(362.),
+            Self::CollectVideos | Self::Confirm(_) => Some(228.),
             _ => None,
         }
     }
 }
 mod labels;
 use labels::{Labels, labels};
-pub(super) fn draw(ui: &mut Ui, d: &mut Dialog, app: &App, h: f32, was_open: bool) -> Choice {
+pub(super) fn draw(ui: &mut Ui, d: &mut Dialog, app: &mut App, h: f32, was_open: bool) -> Choice {
     let Some(Labels {
         title,
         detail,
@@ -211,6 +212,79 @@ pub(super) fn draw(ui: &mut Ui, d: &mut Dialog, app: &App, h: f32, was_open: boo
             }
         }
         Dialog::Jump(value, first) => input(ui, "value", 121., caption, value, first),
+        Dialog::ReplaceFile(ticket, review) => {
+            allow_enter = false;
+            let visual = matches!(review.kind.as_str(), "image" | "video");
+            let room = if visual { 268. } else { 398. };
+            for (row, title, info) in [(105., "Original", &review.old), (166., "New file", &review.new)] {
+                label(p, at(24., row, 86., 26.), title, 13., c.secondary);
+                let area = at(109., row, room, 26.);
+                label(p, area, &ellipsis(p, &info.file, 14., area.width()), 14., c.ink);
+                let audio = match info.streams {
+                    0 => "No audio".into(),
+                    1 => "1 track".into(),
+                    n => format!("{n} tracks"),
+                };
+                let specs = match review.kind.as_str() {
+                    "video" => format!(
+                        "{} × {}  ·  {:.2} fps  ·  {}  ·  {audio}",
+                        info.width,
+                        info.height,
+                        info.fps,
+                        timecode(info.frames)
+                    ),
+                    "audio" => format!("{}  ·  {audio}", timecode(info.frames)),
+                    "image" => format!("{} × {}", info.width, info.height),
+                    _ => info.file.rsplit('.').next().unwrap_or("File").to_uppercase(),
+                };
+                label(
+                    p,
+                    at(109., row + 23., room, 23.),
+                    &ellipsis(p, &specs, 12., room),
+                    12.,
+                    c.secondary,
+                );
+                region(ui, at(109., row, room, 46.), title, Sense::hover())
+                    .on_hover_text(format!("{}\n{specs}", info.file));
+            }
+            if visual {
+                let preview = at(389., 137., 119., 76.);
+                center(p, at(389., 107., 119., 26.), "New file", 12., c.secondary);
+                fill(p, preview, c.base);
+                if let Some(texture) = app.tiles.replacement(ticket, review) {
+                    picture(p, fit_inside(preview, texture.aspect_ratio()), texture.id());
+                } else {
+                    kit.icon(p, preview.center(), Icon::Clips, 20., c.weak);
+                }
+            }
+            let warning = match review.kind.as_str() {
+                "video" if review.new.frames < review.old.frames => {
+                    "Shorter video. The last frame holds if a clip runs past the end."
+                }
+                "audio" if review.new.frames < review.old.frames => {
+                    "Shorter audio. Clips will be silent past the end of this file."
+                }
+                "script" if review.new.file.to_ascii_lowercase().ends_with(".py") => {
+                    "Python stays off until you review and approve the new code in Scripts."
+                }
+                "model" => "The replacement must support the existing rig and animation.",
+                _ => "",
+            };
+            if !warning.is_empty() {
+                label(p, at(24., 231., 484., 24.), warning, 13., c.amber);
+            }
+            if review.missing_streams > 0 {
+                let warning = if review.missing_streams == 1 {
+                    "One clip will be silent because its audio track is missing.".into()
+                } else {
+                    format!(
+                        "{} clips will be silent because their audio tracks are missing.",
+                        review.missing_streams
+                    )
+                };
+                label(p, at(24., 256., 484., 24.), &warning, 13., c.amber);
+            }
+        }
         Dialog::Confirm(next) => {
             allow_enter = false;
             if kit

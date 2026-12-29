@@ -104,7 +104,20 @@ pub struct Rendered {
     pub picks: Vec<Pick>,
     pub items: Vec<CanvasItem>,
 }
+/// An unavailable video should only prevent delivery if a rendered frame actually
+/// needs it. Editing and reviewing still show the other layers with warnings.
+#[derive(Debug)]
+pub(crate) struct MissingFootage(String);
+impl std::fmt::Display for MissingFootage {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(&self.0)
+    }
+}
+impl std::error::Error for MissingFootage {}
+
 struct Frame {
+    require_footage: bool,
+    footage_error: Option<MissingFootage>,
     sheet: Option<(CanvasPlane, Texture)>,
     subject: Option<Texture>,
     reference: Option<String>,
@@ -120,6 +133,8 @@ impl Frame {
     fn new(gpu: &Gpu) -> Self {
         Self {
             sheet: None,
+            require_footage: false,
+            footage_error: None,
             subject: None,
             reference: None,
             cmd: gpu.device.create_command_encoder(&Default::default()),
@@ -130,6 +145,28 @@ impl Frame {
             stack: vec![],
             total: 0,
         }
+    }
+    /// Preview can skip an unavailable layer and show a warning. A final
+    /// export must stop when an active source is unavailable, even in a
+    /// nested scene where a local drawing error would otherwise be handled.
+    fn load_media<T>(&mut self, view: &View<'_>, row: &Layer, load: impl FnOnce() -> Result<T>) -> Result<T> {
+        if !self.require_footage {
+            return load();
+        }
+        let check = || {
+            if let Some(asset) = view.project.asset(&row.asset) {
+                view.project.verify_managed(view.root, asset)?;
+            }
+            load()
+        };
+        check().inspect_err(|err| {
+            self.footage_error.get_or_insert_with(|| {
+                MissingFootage(format!(
+                    "Cannot render {} {} at frame {}. {err:#}",
+                    row.kind, row.name, view.tick
+                ))
+            });
+        })
     }
     fn warn(&mut self, row: &Layer, err: &anyhow::Error) {
         if self.warnings.len() < 32 {
@@ -369,6 +406,10 @@ impl Renderer {
         self.decoders
             .configure_hardware(enabled.then_some(&self.gpu.name));
     }
+    /// Drop FFmpeg handles when idle, retaining seek proxies and GPU textures.
+    pub fn release_video_readers(&mut self) {
+        self.decoders.release_readers();
+    }
     pub fn optimize_seeks(&mut self) {
         self.decoders.seekable();
     }
@@ -414,7 +455,11 @@ impl Renderer {
         self.decoders.clear();
     }
     pub fn render(&mut self, view: &View<'_>) -> Result<Rendered> {
-        self.render_view(view, None)
+        self.render_view(view, None, false)
+    }
+
+    pub(crate) fn render_export(&mut self, view: &View<'_>) -> Result<Rendered> {
+        self.render_view(view, None, true)
     }
 
     /// The editable face of a 3D plane, in plane coordinates. The same artwork,
@@ -429,10 +474,15 @@ impl Renderer {
                 },
             "Choose artwork placed in 3D"
         );
-        self.render_view(view, Some((layer, tool)))
+        self.render_view(view, Some((layer, tool)), false)
     }
 
-    fn render_view(&mut self, view: &View<'_>, surface: Option<(&Layer, SurfaceTool)>) -> Result<Rendered> {
+    fn render_view(
+        &mut self,
+        view: &View<'_>,
+        surface: Option<(&Layer, SurfaceTool)>,
+        require_footage: bool,
+    ) -> Result<Rendered> {
         let limit = self.gpu.device.limits().max_texture_dimension_2d.min(8192);
         ensure!(
             view.size.iter().all(|d| (1..=limit).contains(d)),
@@ -466,6 +516,7 @@ impl Renderer {
         self.draws.begin();
         self.atlas.begin();
         let mut f = Frame::new(&self.gpu);
+        f.require_footage = require_footage;
         let texture = if let Some((art, tool)) = surface {
             self.artwork_preview(&mut f, view, art, tool)?
         } else if let Some(lens) = view.lens {
@@ -494,6 +545,9 @@ impl Renderer {
         self.draws.upload(&self.gpu.queue, true);
         self.gpu.submit(f.cmd.finish());
         self.atlas.submitted();
+        if require_footage && let Some(error) = f.footage_error {
+            return Err(error.into());
+        }
         Ok(Rendered {
             sheet: f.sheet.map(|s| s.0),
             texture,
@@ -505,7 +559,7 @@ impl Renderer {
     }
     fn media_path(&self, v: &View<'_>, r: &Layer) -> Result<PathBuf> {
         if let Some(a) = v.project.asset(&r.asset) {
-            resolve(v.root, s(a, "path"))
+            v.project.asset_file(v.root, a)
         } else {
             resolve(v.root, &r.source)
         }

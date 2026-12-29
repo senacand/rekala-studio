@@ -449,6 +449,24 @@ impl Renderer {
             .insert(lookup, out.clone(), super::resident::texture_bytes(&out.texture));
         Ok(out)
     }
+    fn video_texture(&mut self, view: &View<'_>, r: &Layer) -> Result<Texture> {
+        let t = view.tick;
+        let file = self.media_path(view, r)?;
+        let asset = view.project.asset(&r.asset).context("Missing video details")?;
+        let max = view.size[0].max(view.size[1]);
+        let dims = crate::media::fit(
+            [
+                int(asset, "width", 1920).max(1) as u32,
+                int(asset, "height", 1080).max(1) as u32,
+            ],
+            max,
+        );
+        let duration = int(asset, "frames", r.length).max(1);
+        let frame = r.video_tick(t, duration);
+        let dims = self.decoders.proxy_size(&file, frame, dims);
+        let data = self.decoders.clip(asset, &file, frame, dims)?;
+        upload(&self.gpu, dims[0], dims[1], data)
+    }
     pub(super) fn content(&mut self, f: &mut Frame, view: &View<'_>, r: &Layer) -> Result<(Texture, Quad)> {
         let t = view.tick;
         let a = view.aspect();
@@ -480,8 +498,11 @@ impl Renderer {
                 if let Some(texture) = self.stills.get(&key) {
                     texture.clone()
                 } else {
-                    let file = self.media_path(view, r)?;
-                    let img = crate::media::decode_image(&file, 8192)?;
+                    let (file, img) = f.load_media(view, r, || {
+                        let file = self.media_path(view, r)?;
+                        let img = crate::media::decode_image(&file, 8192)?;
+                        Ok((file, img))
+                    })?;
                     let tex = self.upload_filtered(&img)?;
                     self.loads.images += 1;
                     self.loads.asset_bytes = self
@@ -492,23 +513,7 @@ impl Renderer {
                     tex
                 }
             }
-            "video" => {
-                let file = self.media_path(view, r)?;
-                let asset = view.project.asset(&r.asset).context("Missing video details")?;
-                let max = view.size[0].max(view.size[1]);
-                let dims = crate::media::fit(
-                    [
-                        int(asset, "width", 1920).max(1) as u32,
-                        int(asset, "height", 1080).max(1) as u32,
-                    ],
-                    max,
-                );
-                let duration = int(asset, "frames", r.length).max(1);
-                let frame = r.video_tick(t, duration);
-                let dims = self.decoders.proxy_size(&file, frame, dims);
-                let data = self.decoders.clip(asset, &file, frame, dims)?;
-                upload(&self.gpu, dims[0], dims[1], data)?
-            }
+            "video" => f.load_media(view, r, || self.video_texture(view, r))?,
             "scene" => {
                 let src = view.project.source(&r.source).context("Scene source not found")?;
                 let size = crate::media::fit(src.dimensions(view.project), view.size[0].max(view.size[1]));

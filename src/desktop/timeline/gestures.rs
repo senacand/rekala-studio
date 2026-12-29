@@ -88,15 +88,14 @@ impl App {
         if self.preview_cut_drop(ui, cuts, item, target) {
             return;
         }
-        let time = if matches!(
-            item.action,
-            Action::Asset(_, AssetAction::Place) | Action::PlaceSource(_) | Action::SetMotion(_)
-        ) {
-            Some(a.time(point.x))
-        } else {
-            None
+        let time = match &item.action {
+            Action::Asset(id, AssetAction::Place) => Some(self.preview_media_drop(ui, target, id)),
+            Action::PlaceSource(_) | Action::SetMotion(_) => Some(a.time(point.x)),
+            _ => None,
         };
-        vline(ui.painter(), a.r, point.x, self.kit.colors.teal);
+        if !matches!(item.action, Action::Asset(_, AssetAction::Place)) {
+            vline(ui.painter(), a.r, point.x, self.kit.colors.teal);
+        }
         if release {
             self.accept_drop(ui.ctx(), id, time)
         }

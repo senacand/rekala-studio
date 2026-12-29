@@ -86,3 +86,27 @@ pub(super) fn fit_caption<'a>(p: &Painter, txt: &'a str, size: f32, width: f32) 
 pub fn ellipsis(p: &Painter, txt: &str, size: f32, width: f32) -> String {
     fit_caption(p, txt, size, width).into_owned()
 }
+/// Keep the file name and its nearest folders visible, including the extension
+/// when a single name is too wide. Callers should show the full path on hover.
+pub fn path_ellipsis(p: &Painter, path: &str, size: f32, width: f32) -> String {
+    use unicode_segmentation::UnicodeSegmentation as _;
+    if measure(p, path, size) <= width {
+        return path.to_owned();
+    }
+    if measure(p, "…", size) > width {
+        return String::new();
+    }
+    let starts = path
+        .grapheme_indices(true)
+        .rev()
+        .take(256)
+        .map(|(start, _)| start)
+        .collect::<Vec<_>>();
+    let count = starts.partition_point(|&start| measure(p, &format!("…{}", &path[start..]), size) <= width);
+    let Some(&start) = starts.get(..count).and_then(|s| s.last()) else {
+        return "…".to_owned();
+    };
+    let suffix = &path[start..];
+    let cut = suffix.find(['/', '\\']).unwrap_or(0);
+    format!("…{}", &suffix[cut..])
+}

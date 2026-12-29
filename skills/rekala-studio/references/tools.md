@@ -75,7 +75,7 @@ Each scene has a 3D world. [Sets](sets.md) contribute shared objects and lights 
 
 Use `create_object` for cameras, lights and primitives. `edit_object` renames or duplicates an instance. Add text via `add_artwork(kind="text",content="First|Second")`, PNG via `image`, solid or ellipse via an empty string. Inspect the created group. `remove_artwork` targets user-added artwork. Use `set_font` and [lettering](lettering.md) for font assets. `arrange_layer` covers fit, crop reset, centering, flip and editable type styles. `edit_layer_range` trims, splits, moves and resets timing. `apply_motion` writes ordinary animation keys. For an original move propose the keys directly.
 
-`list_assets` and `import_asset` handle media, meshes and project source files. `edit_asset` places in canvas or 3D, reloads or forgets. `create_script` creates editable source. `set_material` assigns a [look](materials.md). `import_composition` brings in a [native composition](compositions.md). `import_timeline` is a separate timeline package operation. `list_layers` and `set_layer` are for exact published layer IDs. Use owner switches for workspace objects.
+`list_assets` and `import_asset` handle media, meshes and project source files. `edit_asset` places assets in 2D or 3D, reloads or forgets entries, [relinks files and collects videos](video.md#resolve-media-issues). `create_script` creates editable source. `set_material` assigns a [look](materials.md). `import_composition` brings in a [native composition](compositions.md). `import_timeline` is a separate timeline package operation. `list_layers` and `set_layer` are for exact published layer IDs. Use owner switches for workspace objects.
 
 ## Camera outputs, feeds and effects
 

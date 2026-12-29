@@ -15,6 +15,7 @@ pub(super) struct Prefs {
     pub light: bool,
     pub volume: f32,
     pub show_mcp: bool,
+    pub copy_videos: bool,
     pub quality: MonitorQuality,
     pub guide: String,
     pub show_guides: bool,
@@ -44,6 +45,7 @@ impl Default for Prefs {
             light: false,
             volume: 0.25,
             show_mcp: true,
+            copy_videos: false,
             quality: MonitorQuality::Auto,
             guide: "Safe margins".into(),
             show_guides: false,
@@ -65,6 +67,11 @@ impl Prefs {
     ) {
         e.quality = self.quality;
         e.mcp_visible = self.show_mcp;
+        e.video_import = if self.copy_videos {
+            media::VideoImport::Copy
+        } else {
+            media::VideoImport::Link
+        };
         e.set_volume(self.volume);
         e.last_guide = viewport::guide_label(&self.guide).into();
         if self.show_guides {
@@ -93,6 +100,7 @@ impl Prefs {
         self.light = e.theme_light;
         self.volume = e.volume;
         self.show_mcp = e.mcp_visible;
+        self.copy_videos = e.video_import == media::VideoImport::Copy;
         self.quality = e.quality;
 
         self.store()
@@ -145,6 +153,15 @@ mod tests {
         std::fs::write(&current, br#"{"light":false}"#)?;
         assert!(!Prefs::read(&current, Some(&old)).light);
         assert_eq!(std::fs::read(old)?, before);
+        Ok(())
+    }
+    #[test]
+    fn video_import_defaults_and_roundtrip() -> Result<()> {
+        let mut prefs: Prefs = serde_json::from_str(r#"{"light":true}"#)?;
+        assert!(!prefs.copy_videos);
+        prefs.copy_videos = true;
+        let back: Prefs = serde_json::from_slice(&serde_json::to_vec(&prefs)?)?;
+        assert!(back.copy_videos);
         Ok(())
     }
     #[test]

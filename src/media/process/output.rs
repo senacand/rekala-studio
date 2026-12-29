@@ -99,6 +99,11 @@ pub(crate) fn encode(
     let diagnostics = report
         .join()
         .map_err(|_| anyhow::anyhow!("Lost encoder diagnostics"))??;
+    // An input error can close the pipe before the encoder has seen a frame.
+    // Preserve the actionable file and frame, ahead of any resulting stderr.
+    if written.as_ref().is_err_and(|e| !e.is::<io::Error>()) {
+        return written;
+    }
     if !diagnostics.is_empty() && !status.is_some_and(|s| s.success()) {
         bail!(
             "Encoder error. {}",

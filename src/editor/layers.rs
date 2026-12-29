@@ -60,7 +60,7 @@ impl Editor {
             if at.is_none() {
                 "Append video"
             } else {
-                "Add video at playhead"
+                "Insert video"
             },
             |p, f, c| {
                 let sc = p.source(&f.source).context("Open a Scene")?;

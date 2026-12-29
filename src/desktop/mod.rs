@@ -65,6 +65,7 @@ use rekala_studio::{
     construct::*,
     editor::*,
     geometry::Lens,
+    media,
     model::*,
     project_io::atomic_write,
     timeline::{Cut, Edge, KeyRef, TimingEdit},

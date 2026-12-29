@@ -246,6 +246,32 @@ pub(super) fn labels(p: &Painter, d: &Dialog, app: &App) -> Option<Labels> {
             detail = format!("Removes the pins and their keyframes from {name}.");
             ("Remove all pins?", "", "", "Remove pins")
         }
+        Dialog::CollectVideos => {
+            let n = app
+                .e
+                .project
+                .assets
+                .iter()
+                .filter(|a| media::links::external(a))
+                .count();
+            let noun = if n == 1 { "video" } else { "videos" };
+            detail = format!(
+                "Copy {n} linked {noun} into this project and use the copies for every clip. The originals stay in place. Save the project before moving it."
+            );
+            ("Collect linked videos?", "", "", "Collect")
+        }
+        Dialog::ReplaceFile(_, review) => {
+            let uses = review.uses;
+            let noun = if uses == 1 { "clip" } else { "clips" };
+            detail = if uses == 0 {
+                "The selected file differs from the original. No clips use this asset yet.".into()
+            } else {
+                format!(
+                    "This file differs from the original. Replacing it updates {uses} {noun} and keeps the timing, effects and keyframes."
+                )
+            };
+            ("Use this replacement?", "", "", "Use replacement")
+        }
         Dialog::RemoveFile(id) => {
             let name = app.e.project.asset(id).map_or("this asset", |v| s(v, "name"));
             detail = format!("Remove {name} from the library? The file stays on disk.");

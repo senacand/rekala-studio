@@ -146,6 +146,30 @@ impl Card<'_> {
             ));
         }
 
+        if media::recoverable(asset) {
+            rows.push(
+                Entry::new(
+                    Icon::Link,
+                    if kind == "video" {
+                        "Relink or replace video…"
+                    } else {
+                        "Relink or replace file…"
+                    },
+                    Action::Asset(id.into(), AssetAction::Relink),
+                )
+                .info("Media", "Locate the original or review a replacement"),
+            );
+            if media::links::external(asset) {
+                rows.push(
+                    Entry::new(
+                        Icon::Copy,
+                        "Collect into project",
+                        Action::Asset(id.into(), AssetAction::Collect),
+                    )
+                    .info("Media", "Copy this video into the project folder"),
+                );
+            }
+        }
         if kind == "video" && scene {
             video_entries(rows, id, asset);
         }

@@ -87,13 +87,8 @@ impl Grants {
                 continue;
             }
             // Revoking a grant must also work when the file is missing.
-            if let Some(hash) = &version {
-                let file = resolve(root, s(asset, "path"))?;
-                ensure!(file.metadata()?.len() <= 2 * 1024 * 1024, "Script exceeds 2 MiB");
-                ensure!(
-                    media::digest(&file)? == *hash,
-                    "The script changed. Reload and review the updated file."
-                );
+            if version.is_some() {
+                verify_script(root, asset)?;
             }
             checked.insert(key, version);
         }
@@ -101,6 +96,16 @@ impl Grants {
         state.retain(|(path, _)| !checked.contains_key(path));
         state.extend(checked.into_iter().filter_map(|(p, h)| h.map(|v| (p, v))));
         Ok(())
+    }
+    /// A stale watcher snapshot must never revoke a newer review at the same path.
+    /// This updates the UI promptly. Execution still verifies the bytes independently.
+    pub fn withdraw_changed(&self, root: &Path, asset: &Value) -> bool {
+        if !self.allowed(root, asset) || verify_script(root, asset).is_ok() {
+            return false;
+        }
+        self.0
+            .write()
+            .remove(&(root.join(s(asset, "path")), s(asset, "hash").to_owned()))
     }
     pub fn revoke(&self, root: &Path, asset: &Value) {
         self.0.write().retain(|(p, _)| *p != root.join(s(asset, "path")));
@@ -373,6 +378,9 @@ pub fn check(project: &Project, root: &Path, a: &Value) -> Result<()> {
         project.grants.allowed(root, a),
         "Python is off. Review this file in Scripts to run it."
     );
+    verify_script(root, a)
+}
+fn verify_script(root: &Path, a: &Value) -> Result<()> {
     let path = resolve(root, s(a, "path"))?;
     ensure!(
         path.metadata()?.len() <= 2 * 1024 * 1024 && media::digest(&path)? == s(a, "hash"),

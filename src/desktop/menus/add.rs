@@ -271,7 +271,7 @@ impl App {
                 } else {
                     Action::Asset(id, AssetAction::Place)
                 };
-                rows.push(Entry::new(icon, s(a, "name"), action).info("Asset", s(a, "path")));
+                rows.push(Entry::new(icon, s(a, "name"), action).info("Asset", media::links::file_label(a)));
             }
             rows.push(
                 Entry::new(Icon::Import, "Import media…", Action::Import)
