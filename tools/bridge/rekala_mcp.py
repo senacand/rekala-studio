@@ -1043,7 +1043,7 @@ _NAMESPACE = "io.modelcontextprotocol/"
 _CURRENT = "2026-07-28"
 _INITIALIZE = ("2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05")
 _VERSIONS = [_CURRENT, *_INITIALIZE]
-_INFO = {"name": "rekala", "version": "0.10.1"}
+_INFO = {"name": "rekala", "version": "0.10.2"}
 _HELP = ("Local Rekala Studio project. Read get_context on this connection immediately before each "
          "write and check the live project, playhead, locks, pending edits and revision. Use the "
          "current revision when required. Only one client may write at a time. "

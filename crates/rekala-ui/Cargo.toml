@@ -1,6 +1,6 @@
 [package]
 name = "rekala-ui"
-version = "0.10.1"
+version = "0.10.2"
 edition = "2024"
 license = "MPL-2.0"
 authors = ["Sena Cahya <senacandrampc@gmail.com>"]
