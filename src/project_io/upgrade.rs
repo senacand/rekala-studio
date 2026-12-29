@@ -124,6 +124,21 @@ impl Fields {
     }
 }
 
+/// Older files serialized Smooth even on untouched properties. Only upgrade
+/// the implicit default. Preserve existing motion and any control-defined curve.
+pub(super) fn unanimated_tracks(layer: &mut Layer) {
+    for p in layer.props.values_mut() {
+        let t = &mut p.track;
+        if t.keys.is_empty()
+            && !t.hold
+            && matches!(t.curve.as_str(), "" | "smooth")
+            && s(&p.meta, "curve").is_empty()
+        {
+            t.curve = Property::default_curve(&p.meta, t.hold).into();
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -168,6 +183,68 @@ mod tests {
         assert_eq!(l.f("sizeX", 0, 0.), 2.);
         assert_eq!(l.f("sizeY", 0, 0.), 1.);
         assert_eq!(l.f("sizeZ", 0, 0.), 1.);
+        Ok(())
+    }
+
+    #[test]
+    fn manual_keys_are_linear_before_and_after_reset() -> Result<()> {
+        let catalog = Catalog::load()?;
+        for kind in ["text", "cube", "camera"] {
+            let mut layer = catalog.create(kind, "Motion", 100)?;
+            for _ in 0..2 {
+                let x = layer.prop_mut("x")?;
+                x.track.toggle(0)?;
+                x.set(0, 0., false)?;
+                x.set(40, 1., false)?;
+                assert_eq!(x.track.curve, "linear");
+                assert_eq!(x.at(10), 0.25);
+                assert_eq!(x.at(30), 0.75);
+                x.track.curve = "smooth".into();
+                assert_eq!(x.at(10), 0.15625);
+                layer.reset_property("x")?;
+            }
+        }
+        let mut toggle = Property::from_control(&json!({"kind":"toggle"}), "title.visible", None);
+        toggle.set(0, 0., true)?;
+        toggle.set(40, 1., true)?;
+        assert_eq!(toggle.at(39), 0.);
+        assert_eq!(toggle.at(40), 1.);
+        Ok(())
+    }
+
+    #[test]
+    fn only_untouched_legacy_curves_change() -> Result<()> {
+        let cat = Catalog::load()?;
+        let mut doc = Project::blank("Original");
+        let source = doc.add_source(&cat, "Main", false, 100)?;
+        let mut layer = cat.create("cube", "Model", 100)?;
+        for key in ["x", "y", "z"] {
+            layer.prop_mut(key)?.track.curve = "smooth".into();
+        }
+        let x = layer.prop_mut("x")?;
+        x.set(0, 0., true)?;
+        x.set(40, 1., true)?;
+        let id = layer.id.clone();
+        doc.source_mut(&source)?.insert(layer);
+        let mut saved = doc.encode(1)?;
+        let (authored, _) = Project::decode(saved.clone())?;
+        let untouched = authored
+            .source(&source)
+            .and_then(|s| s.layer(&id))
+            .context("Model")?;
+        assert_eq!(untouched.prop("y").context("Y")?.track.curve, "smooth");
+        saved
+            .as_object_mut()
+            .context("Document")?
+            .remove("linearKeyDefaults");
+        let (mut legacy, _) = Project::decode(saved)?;
+        let old = legacy.source_mut(&source)?.layer_mut(&id)?;
+        assert_eq!(old.prop_mut("x")?.at(10), 0.15625);
+        assert_eq!(old.prop_mut("y")?.track.curve, "linear");
+        let z = old.prop_mut("z")?;
+        z.set(0, 0., true)?;
+        z.set(40, 1., true)?;
+        assert_eq!(z.at(10), 0.25);
         Ok(())
     }
 }

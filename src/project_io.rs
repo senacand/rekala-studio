@@ -306,6 +306,9 @@ impl Project {
                     .remove(name)
                     .with_context(|| format!("Missing layer {name}"))?;
                 let mut layer = read_layer(r, &source, &mut tracks)?;
+                if !b(&root, "linearKeyDefaults") {
+                    upgrade::unanimated_tracks(&mut layer);
+                }
                 fields.fill(&mut layer, &d, source.is_set);
                 source.layers.push(Arc::new(layer));
             }
@@ -329,6 +332,7 @@ impl Project {
         self.validate()?;
         let mut root = object(&self.meta);
         root["format"] = json!(2);
+        root["linearKeyDefaults"] = json!(true);
         root["fps"] = json!(60);
         root["title"] = json!(self.title);
         root["projectId"] = json!(self.id);

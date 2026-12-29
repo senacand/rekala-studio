@@ -148,6 +148,19 @@ impl Property {
             options
         }
     }
+    /// A control may declare its own easing. Manual keys on continuous
+    /// properties move at constant speed unless the user chooses a curve.
+    pub(crate) fn default_curve(v: &Value, hold: bool) -> &str {
+        let curve = s(v, "curve");
+        if hold {
+            "hold"
+        } else if curve.is_empty() || !valid_ease(curve) {
+            "linear"
+        } else {
+            curve
+        }
+    }
+
     pub fn from_control(v: &Value, id: &str, track: Option<Track>) -> Self {
         let mut kind = s(v, "kind").to_owned();
         if kind.is_empty() {
@@ -159,18 +172,7 @@ impl Property {
             id: id.into(),
             initial: start,
             text: s(v, "text").into(),
-            curve: if s(v, "curve").is_empty() {
-                if flat {
-                    "hold"
-                } else if id.ends_with(".gainDb") || id.ends_with(".duckDb") || id.ends_with(".pan") {
-                    "linear"
-                } else {
-                    "smooth"
-                }
-            } else {
-                s(v, "curve")
-            }
-            .into(),
+            curve: Self::default_curve(v, flat).into(),
             hold: flat,
             ..Default::default()
         });

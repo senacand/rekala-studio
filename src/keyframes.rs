@@ -173,10 +173,7 @@ impl Layer {
         c.track.initial = n(&c.meta, "start", n(&c.meta, "value", 0.));
         c.track.text = s(&c.meta, "text").into();
         c.track.keys.clear();
-        let curve = s(&c.meta, "curve");
-        if valid_ease(curve) {
-            c.track.curve = curve.into();
-        }
+        c.track.curve = Property::default_curve(&c.meta, c.track.hold).into();
         ensure!(c.track.initial.is_finite(), "Invalid default value");
         Ok(())
     }

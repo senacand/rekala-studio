@@ -420,7 +420,7 @@ impl Curve {
         let caption = if self.mixed {
             "Mixed curves".to_owned()
         } else if self.ease.is_empty() {
-            format!("Track default · {}", self.track)
+            format!("Track default · {}", name(&self.track))
         } else {
             name(&self.ease).into()
         };

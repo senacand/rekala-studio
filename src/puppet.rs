@@ -198,7 +198,7 @@ impl Layer {
                         }
                     }
                 } else {
-                    self.add_control(&id,&json!({"label":label,"kind":if key=="angle"{"angle"}else{"number"},"min":min,"max":max,"start":value,"step":step,"curve":"smooth"}),None);
+                    self.add_control(&id,&json!({"label":label,"kind":if key=="angle"{"angle"}else{"number"},"min":min,"max":max,"start":value,"step":step}),None);
                 }
                 fields.insert(id);
             }
