@@ -19,7 +19,6 @@ pub(in crate::desktop) fn name([w, h]: [u32; 2]) -> &'static str {
         .find(|(x, y, _)| (w * y).abs_diff(h * x) <= (*x).max(*y))
         .map_or("Custom", |shape| shape.2)
 }
-const WIDTHS: [u32; 5] = [960, 1280, 1920, 2560, 3840];
 const MAX: u32 = 8192;
 
 pub(in crate::desktop) struct Format {
@@ -49,13 +48,13 @@ impl Format {
         }
     }
     pub(super) fn height(&self) -> f32 {
-        if self.local { 403. } else { 528. }
+        403.
     }
     pub(super) fn heading(&self) -> &'static str {
         if self.local {
             "Scene format"
         } else {
-            "Project format"
+            "Project settings"
         }
     }
     fn size(&self) -> Option<[u32; 2]> {
@@ -71,7 +70,7 @@ impl Format {
         self.height = h.to_string();
         self.invalid = false;
     }
-    pub(super) fn panel(&mut self, ui: &mut Ui, kit: &Kit, close: &mut bool) -> bool {
+    pub(super) fn panel(&mut self, ui: &mut Ui, kit: &Kit, close: &mut bool, enter: bool) -> bool {
         let height = self.height();
         let c = kit.colors;
         let r = ui.allocate_exact_size(vec2(664., height), Sense::hover()).0;
@@ -86,7 +85,7 @@ impl Format {
         if kit
             .button(
                 ui,
-                f.at(558., 15., 36., 27.),
+                f.at(580., 15., 36., 27.),
                 Button::icon_only("close", Icon::Close, "Close · Esc"),
             )
             .clicked()
@@ -98,9 +97,9 @@ impl Format {
             50.,
             616.,
             if self.local {
-                "Choose a size for this Scene or select Project to follow the project size."
+                "Choose Match project to keep this scene in sync with the project size."
             } else {
-                "Canvas size and default export rate. Your cuts and keyframes keep their timing."
+                "Set the default canvas size and export frame rate. Your edits keep their timing."
             },
             13.,
             c.secondary,
@@ -136,44 +135,52 @@ impl Format {
                 self.set(scaled([x, y], w.min(h)));
             }
         }
-        f.text(0., 206., 200., "RESOLUTION", 11., c.secondary);
-        right(
-            p,
-            f.at(220., 206., 396., 28.),
-            &current.map_or_else(
-                || "2 to 8192 px, even values".into(),
-                |[w, h]| format!("{w} × {h} px"),
-            ),
-            13.,
-            if current.is_some() { c.teal } else { c.amber },
-        );
-        let mut selected = false;
-        for (i, base) in WIDTHS.into_iter().enumerate() {
-            if let Ok(target) = rekala_studio::export::dimensions([w, h], base) {
-                let active = current == Some(target) && !selected;
-                selected |= active;
-                let txt = format!("{}p", base * 9 / 16);
-                if f.kit
-                    .button(
-                        ui,
-                        f.at((i + 1) as f32 * 104., 237., 96., 31.),
-                        Button::new(("aspect", i), &txt).choice(active),
-                    )
-                    .clicked()
-                {
-                    self.set(target);
-                }
+        let base_label = if self.local {
+            "Match project"
+        } else {
+            "Original size"
+        };
+        let options = sheet::resolutions([w, h], self.project, base_label);
+        let mut rows = Vec::new();
+        // "Match project" is a live link for a Scene. A project simply restores
+        // its initial dimensions and should keep standard presets in size order.
+        for (id, size, name) in options {
+            if (!self.local && id == 0) || rows.iter().any(|(_, dims, _)| *dims == size) {
+                continue;
             }
+            rows.push((id, size, name));
         }
-        if f.kit
-            .button(
-                ui,
-                f.at(0., 237., 96., 31.),
-                Button::new("project", "Project").choice(!selected && current == Some(self.project)),
-            )
-            .clicked()
+        if !self.local && !rows.iter().any(|row| row.1 == self.project) {
+            rows.insert(0, (0, self.project, base_label.into()));
+        }
+        let selected = rows.iter().find(|row| Some(row.1) == current);
+        let title = selected.map_or("Custom", |row| row.2.as_str());
+        let selected = selected.map(|row| row.0);
+        let span = if self.local { 616. } else { 298. };
+        f.text(0., 192., span, "Resolution", 14., c.ink);
+        let hit = kit.dropdown(
+            ui,
+            f.at(0., 222., span, 34.),
+            Dropdown::new("frame-size", title).field(Icon::Fit),
+        );
+        let entries = rows
+            .iter()
+            .map(|(id, [width, height], name)| (Some(*id), name, format!("{width} × {height}")));
+        if let Some(Some(id)) = kit.select_details(ui, &hit, span, selected, entries)
+            && let Some((_, size, _)) = rows.iter().find(|row| row.0 == id)
         {
-            self.set(self.project);
+            self.set(*size);
+        }
+        if !self.local {
+            f.text(318., 192., 298., "Frame rate", 14., c.ink);
+            let rate = kit.dropdown(
+                ui,
+                f.at(318., 222., 298., 34.),
+                Dropdown::new("frame-rate", &format!("{} fps", display_rate(self.rate))).field(Icon::Clock),
+            );
+            if let Some(code) = kit.select_details(ui, &rate, 298., self.rate, sheet::rates(None)) {
+                self.rate = code;
+            }
         }
         f.text(0., 281., 62., "Width", 13., c.secondary);
         f.text(182., 281., 62., "Height", 13., c.secondary);
@@ -181,13 +188,15 @@ impl Format {
             ui,
             f.at(62., 280., 103., 30.),
             &mut self.width,
-            TextField::new("width").focus(std::mem::take(&mut self.focus)),
+            TextField::new("width")
+                .replace_on_focus(true)
+                .focus(std::mem::take(&mut self.focus)),
         );
         kit.input(
             ui,
             f.at(244., 280., 103., 30.),
             &mut self.height,
-            TextField::new("height").focus(std::mem::take(&mut self.focus)),
+            TextField::new("height").replace_on_focus(true),
         );
         if kit
             .button(
@@ -205,45 +214,6 @@ impl Format {
                 f.at(503., 280., 112., 30.),
                 &sheet::ratio(size),
                 14.,
-                c.secondary,
-            );
-        }
-        if !self.local {
-            f.text(0., 331., 200., "FRAMES PER SECOND", 11., c.secondary);
-            if let Ok(rate) = animation::Rate::from_code(self.rate) {
-                let ratio = if rate.den == 1 {
-                    rate.num.to_string()
-                } else {
-                    format!("{}/{}", rate.num, rate.den)
-                };
-                right(
-                    p,
-                    f.at(240., 331., 376., 28.),
-                    &format!("{ratio} fps"),
-                    13.,
-                    c.teal,
-                );
-            }
-            for (i, rate) in animation::RATES.into_iter().enumerate() {
-                if kit
-                    .button(
-                        ui,
-                        f.at((i as f32 * 56.5).round_ties_even(), 362., 51., 30.),
-                        Button::new(("rate", rate), &display_rate(rate))
-                            .choice(rate == self.rate)
-                            .compact(),
-                    )
-                    .clicked()
-                {
-                    self.rate = rate
-                }
-            }
-            f.text(
-                0.,
-                403.,
-                613.,
-                "Edit on the 60 Hz timeline. Rekala Studio samples it at the selected output rate.",
-                13.,
                 c.secondary,
             );
         }
@@ -275,7 +245,7 @@ impl Format {
                 Button::new("apply", "Apply format").primary().large(),
             )
             .clicked()
-            || ui.input(|i| i.key_pressed(Key::Enter));
+            || enter;
         if go {
             self.invalid = self.size().is_none();
         }

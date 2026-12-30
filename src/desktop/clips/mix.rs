@@ -218,37 +218,32 @@ impl App {
             12.,
             self.kit.colors.ink,
         );
-        let hint = if join.is_some() {
-            "Edit crossfade"
-        } else {
-            "Choose a fade curve"
-        };
-        if self
-            .kit
-            .dropdown(ui, choice, Dropdown::new(("mix-curve", front), pick).hint(hint))
-            .clicked()
-        {
-            if let Some((_, op)) = &join {
+        let field = Dropdown::new(("mix-curve", front), pick);
+        if let Some((_, op)) = &join {
+            if self
+                .kit
+                .dropdown(ui, choice, field.hint("Edit crossfade"))
+                .clicked()
+            {
                 self.action(Action::Clip(op.clone()));
                 return;
             }
-            let mut rows = vec![Entry::new(
-                if n == 0 { Icon::Check } else { Icon::Close },
-                "None",
-                Action::Clip(ApplyFade(front, "cut", 0)),
-            )];
-            for &(id, title) in audio::CURVES {
-                rows.push(Entry::new(
-                    if pick == title {
-                        Icon::Check
-                    } else {
-                        Icon::Transition
-                    },
-                    title,
-                    Action::Clip(ApplyFade(front, id, if n > 0 { n } else { l.length.min(30) })),
-                ));
+        } else {
+            let curves = std::iter::once(("cut", "None")).chain(audio::CURVES.iter().copied());
+            let selected = curves.clone().find(|c| c.1 == pick).map_or("cut", |c| c.0);
+            if let Some(id) =
+                self.kit
+                    .select_at(ui, choice, field.hint("Choose a fade curve"), selected, curves)
+            {
+                let duration = if id == "cut" {
+                    0
+                } else if n > 0 {
+                    n
+                } else {
+                    l.length.min(30)
+                };
+                self.action(Action::Clip(ApplyFade(front, id, duration)));
             }
-            self.show_menu(name, choice.left_bottom(), rows);
         }
         let caption = format!("{} s", value_str((n as f64 / 60. * 100.).round() / 100.));
         if self

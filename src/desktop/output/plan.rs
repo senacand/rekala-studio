@@ -7,8 +7,6 @@ use rekala_studio::{audio, export, scope::Scope};
 #[derive(Clone)]
 pub(super) enum Field {
     Scene(String),
-    Size(u32),
-    Rate(i32),
     Quality(u8),
     Encoder(&'static str),
 }
@@ -82,7 +80,11 @@ impl Options {
         }
         [self.scope.first, self.scope.last]
     }
-    pub(super) fn plan(&self, e: &Editor, replacement: Option<export::Replacement>) -> Result<Spec> {
+    pub(in crate::desktop) fn plan(
+        &self,
+        e: &Editor,
+        replacement: Option<export::Replacement>,
+    ) -> Result<Spec> {
         let target = Scope::resolve(&e.project, &self.scope.path)?;
         ensure!(
             target.source == self.scope.source
@@ -125,8 +127,6 @@ impl Options {
     }
     pub(super) fn change(&mut self, e: &Editor, field: Field) -> Result<()> {
         match field {
-            Field::Size(edge) => self.edge = edge,
-            Field::Rate(rate) => self.rate = rate,
             Field::Encoder(s) => self.encoder = s.into(),
             Field::Quality(v) => self.quality = v,
             Field::Scene(path) => {
@@ -174,49 +174,6 @@ impl Options {
             ));
         }
         self.select = Some(List::new("Choose scene", rows));
-    }
-    pub(super) fn sizes(&mut self, e: &Editor, sc: &Source) -> Result<()> {
-        let mut rows = vec![];
-        for edge in [0, 960, 1280, 1920, 2560, 3840] {
-            let size = export::dimensions(sc.dimensions(&e.project), edge)?;
-            let [w, h] = size;
-            let title = if edge == 0 {
-                "Match project".into()
-            } else {
-                format!("{}p", w.min(h))
-            };
-            rows.push(Choice::new(
-                title,
-                format!("{w} × {h}   ·   {}", ratio(size)),
-                Icon::Fit,
-                self.edge == edge,
-                Field::Size(edge),
-            ));
-        }
-        self.select = Some(List::new("Resolution", rows));
-        Ok(())
-    }
-    pub(super) fn rates(&mut self, e: &Editor) {
-        let rows = animation::RATES
-            .into_iter()
-            .map(|n| {
-                let detail = if n == e.project.rate {
-                    "Project rate".into()
-                } else {
-                    Rate::from_code(n)
-                        .map(|q| format!("{}/{}", q.num, q.den))
-                        .unwrap_or_default()
-                };
-                Choice::new(
-                    format!("{} fps", display_rate(n)),
-                    detail,
-                    Icon::Clock,
-                    self.rate == n,
-                    Field::Rate(n),
-                )
-            })
-            .collect();
-        self.select = Some(List::new("Frame rate", rows));
     }
     pub(super) fn advanced(&mut self) {
         let mut rows = vec![];

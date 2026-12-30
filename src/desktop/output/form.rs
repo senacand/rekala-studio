@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 use super::*;
-use crate::desktop::sheet::{Form, ratio};
+use crate::desktop::sheet::{self, Form, ratio};
 
 fn folder_label(p: &Painter, dir: &Path) -> String {
     let txt = pretty_path(dir);
@@ -131,6 +131,23 @@ impl Options {
             if self.solo { c.amber } else { c.secondary },
         );
     }
+    fn resolution(&mut self, ui: &mut Ui, kit: &Kit, rect: Rect, original: [u32; 2], [w, h]: [u32; 2]) {
+        let hit = kit.dropdown(
+            ui,
+            rect,
+            Dropdown::new("resolution", &format!("{w} × {h}")).field(Icon::Fit),
+        );
+        if let Some(edge) = kit.select_details(
+            ui,
+            &hit,
+            232.,
+            self.edge,
+            sheet::resolutions(original, original, "Match scene")
+                .map(|(id, [w, h], name)| (id, name, format!("{w} × {h}"))),
+        ) {
+            self.edge = edge;
+        }
+    }
     pub(in crate::desktop) fn panel(
         &mut self,
         ui: &mut Ui,
@@ -178,7 +195,6 @@ impl Options {
             return Ok(());
         };
         let size = self.size(e)?;
-        let [w, h] = size;
         let placed = !self.scope.layers.is_empty();
         let caption = format!(
             "{}    /    {}{}",
@@ -233,16 +249,13 @@ impl Options {
             .on_hover_text(pretty_path(dir));
         if self.image {
             f.tag(214., "Resolution");
-            if f.kit
-                .dropdown(
-                    ui,
-                    f.at(125., 211., 203., 33.),
-                    Dropdown::new("format", &format!("{w} × {h}")).field(Icon::Fit),
-                )
-                .clicked()
-            {
-                self.sizes(e, scene)?
-            }
+            self.resolution(
+                ui,
+                kit,
+                f.at(125., 211., 203., 33.),
+                scene.dimensions(&e.project),
+                size,
+            );
             *commit = f.footer(
                 ui,
                 &format!("Frame    /    {}", timecode(self.limits(e)[0])),
@@ -293,26 +306,22 @@ impl Options {
         f.rule(260.);
         f.text(0., 276., 594., "VIDEO    /    MP4   ·   H.264", 11., c.secondary);
         f.tag(312., "Resolution");
-        if f.kit
-            .dropdown(
-                ui,
-                f.at(125., 309., 203., 33.),
-                Dropdown::new("resolution", &format!("{w} × {h}")).field(Icon::Fit),
-            )
-            .clicked()
-        {
-            self.sizes(e, scene)?
-        }
+        self.resolution(
+            ui,
+            kit,
+            f.at(125., 309., 203., 33.),
+            scene.dimensions(&e.project),
+            size,
+        );
         f.text(349., 312., 96., "Frame rate", 14., c.ink);
-        if f.kit
-            .dropdown(
-                ui,
-                f.at(446., 309., 148., 33.),
-                Dropdown::new("fps", &format!("{} fps", display_rate(self.rate))).field(Icon::Clock),
-            )
-            .clicked()
+        let rate = kit.dropdown(
+            ui,
+            f.at(446., 309., 148., 33.),
+            Dropdown::new("fps", &format!("{} fps", display_rate(self.rate))).field(Icon::Clock),
+        );
+        if let Some(code) = kit.select_details(ui, &rate, 209., self.rate, sheet::rates(Some(e.project.rate)))
         {
-            self.rates(e);
+            self.rate = code;
         }
         f.tag(358., "Encoding");
         let cpu = self.encoder == "CPU";

@@ -288,6 +288,9 @@ impl App {
                 self.notify(&format!("Copied {id}"), false);
             }
         } else {
+            // The key that chose this command belongs to the menu. A newly
+            // opened dialog or picker must wait for a fresh confirmation.
+            ctx.input_mut(|i| i.consume_key(egui::Modifiers::NONE, Key::Enter));
             self.action(action)
         }
     }

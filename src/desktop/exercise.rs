@@ -13,6 +13,7 @@ mod interaction;
 mod joins;
 mod linked;
 mod mix;
+mod motion;
 mod pins;
 mod project;
 mod recovery;
@@ -195,6 +196,8 @@ impl Exercise {
                 settings::dialogs(&mut queue);
                 linked::exercise(&mut queue);
             }
+        } else if std::env::var_os("REKALA_STUDIO_TEST_MOTION").is_some() {
+            motion::input(&mut queue);
         } else if std::env::var_os("REKALA_STUDIO_TEST_INTERACTION").is_some() {
             queue.extend(interaction::input());
         } else if std::env::var_os("REKALA_STUDIO_TEST_SURFACES").is_some() {

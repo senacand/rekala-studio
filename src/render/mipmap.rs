@@ -43,7 +43,6 @@ impl Renderer {
         image
     }
     fn downsample(&self, cmd: &mut CommandEncoder, image: &Texture) {
-        let device = &self.gpu.device;
         let levels = image.mip_level_count();
         let level = |base_mip_level| {
             image.create_view(&TextureViewDescriptor {
@@ -52,34 +51,51 @@ impl Renderer {
                 ..Default::default()
             })
         };
-        let layout = self.mipmap.get_bind_group_layout(0);
         let mut prev = level(0);
         for i in 1..levels {
             let next = level(i);
-            let group = device.create_bind_group(&BindGroupDescriptor {
-                label: Some("Downsample"),
-                layout: &layout,
-                entries: &[
-                    BindGroupEntry {
-                        binding: 0,
-                        resource: BindingResource::TextureView(&prev),
-                    },
-                    BindGroupEntry {
-                        binding: 1,
-                        resource: BindingResource::Sampler(&self.sampler),
-                    },
-                ],
-            });
-            let mut pass = cmd.begin_render_pass(&RenderPassDescriptor {
-                label: Some("Lens mip"),
-                color_attachments: &[attachment(&next, Some(Color::TRANSPARENT))],
-                ..Default::default()
-            });
-            pass.set_pipeline(&self.mipmap);
-            pass.set_bind_group(0, &group, &[]);
-            pass.draw(0..3, 0..1);
-            drop(pass);
+            self.reduce(cmd, &prev, &next);
             prev = next;
         }
+    }
+
+    /// Downsample one level without allocating a full-size duplicate. Motion
+    /// analysis discards the largest levels before searching for matches.
+    pub(super) fn half_image(&self, f: &mut Frame, source: &Texture) -> Texture {
+        let target = self
+            .gpu
+            .target((source.width() / 2).max(1), (source.height() / 2).max(1));
+        self.reduce(
+            &mut f.cmd,
+            &source.create_view(&Default::default()),
+            &target.create_view(&Default::default()),
+        );
+        target
+    }
+
+    fn reduce(&self, cmd: &mut CommandEncoder, prev: &TextureView, next: &TextureView) {
+        let group = self.gpu.device.create_bind_group(&BindGroupDescriptor {
+            label: Some("Downsample"),
+            layout: &self.mipmap.get_bind_group_layout(0),
+            entries: &[
+                BindGroupEntry {
+                    binding: 0,
+                    resource: BindingResource::TextureView(prev),
+                },
+                BindGroupEntry {
+                    binding: 1,
+                    resource: BindingResource::Sampler(&self.sampler),
+                },
+            ],
+        });
+        let mut pass = cmd.begin_render_pass(&RenderPassDescriptor {
+            label: Some("Lens mip"),
+            color_attachments: &[attachment(next, Some(Color::TRANSPARENT))],
+            ..Default::default()
+        });
+        pass.set_pipeline(&self.mipmap);
+        pass.set_bind_group(0, &group, &[]);
+        pass.draw(0..3, 0..1);
+        drop(pass);
     }
 }

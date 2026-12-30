@@ -31,6 +31,8 @@ use std::{
     time::Instant,
 };
 use tempfile::Builder;
+pub const RESOLUTION_PRESETS: [u32; 5] = [960, 1280, 1920, 2560, 3840];
+
 /// Preset codes use their landscape width. Portrait and square formats use
 /// the same short side at each quality level in the desktop and MCP.
 pub fn dimensions(size: [u32; 2], preset: u32) -> Result<[u32; 2]> {
@@ -38,7 +40,7 @@ pub fn dimensions(size: [u32; 2], preset: u32) -> Result<[u32; 2]> {
         return Ok(size);
     }
     ensure!(
-        [960, 1280, 1920, 2560, 3840].contains(&preset),
+        RESOLUTION_PRESETS.contains(&preset),
         "Unsupported resolution preset"
     );
     let short = size[0].min(size[1]).max(1) as f64;

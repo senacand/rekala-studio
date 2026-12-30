@@ -30,20 +30,33 @@ A camera 3 m from a foreground edge and 8 m from a subject can shift focus by ke
 
 ## Blur that follows motion
 
-Use `list_effects(kind="motionBlur")` to check availability. To trail a moving title, add an effect to the same Scene document. For example, if a layer uses `"new":"title"` and the move lasts 60 ticks, include this entry in the Scene's `effects` array.
+Discover the effect with `list_effects(kind="motionBlur")`. Put it on the layer whose movement should blur. On a video it follows movement inside the footage. On a nested Scene it follows that Scene’s picture. For a 3D shot, put it on the camera to leave titles above it sharp. Use Scene Output only when the whole composite should participate.
+
+Use the raw units from `parameters` when writing a document. The Inspector converts Blur and Blend to percentages.
+
+| Inspector | Document field | Values |
+|---|---|---|
+| Blur | `shutter` | 0–360 degrees. 180 is 50% of a project frame. |
+| Blend | `strength` | 0–1. At 0 the original image stays sharp. The default is 1. |
+| Direction | `direction` | 0 Both, 1 Backward, 2 Forward. Both centers the streak. Backward trails behind. Forward leads. |
+| Quality | `samples` | Integer from 2 to 32. Fast uses 8, Balanced uses 16 and High uses 32. Higher values smooth gaps in long streaks. |
+
+Some earlier versions only support trailing blur. If `direction` is missing from the live definition, omit it. When revising an effect, read its current direction first.
+
+For example, add this effect to the `effects` array alongside a moving layer declared as `"new":"title"` in a 60-tick Scene. It trails the first move and centers the second. The artist can edit all four controls and their keys.
 
 ```json
 {
-  "new":"trail",
-  "kind":"motionBlur",
-  "values":{"scope":"@title","samples":20,"shutter":270},
-  "keys":{"strength":[[0,0],[6,1],[42,1],[50,0]]}
+  "new": "trail", "kind": "motionBlur",
+  "values": {"scope": "@title", "samples": 20, "shutter": 270},
+  "keys": {
+    "strength": [[0, 0], [6, 1], [42, 1], [50, 0]],
+    "direction": [[0, 1], [30, 0]]
+  }
 }
 ```
 
-`strength` is Mix from 0 to 1. `shutter` is the angle in degrees from 0 to 360, initially 180. `samples` takes integers from 2 to 32, initially 16. Increase the angle for a longer trail and the sample count to smooth visible gaps. Scope the effect to a camera to keep captions sharp or to Scene Output for the whole frame.
-
-Review a moving tick and the next hold. Check both directions and a cut. The blur should settle on a hold. Motion inside footage is estimated, so inspect high contrast edges and key Mix down where the estimate fails. Use `directionalBlur` for a deliberate streak on a static image.
+Review a moving frame, the next hold, any reversal and both sides of a cut. Compare several adjacent frames on footage and nested Scenes. Motion estimates can struggle where subjects cross. Lower Blend over a difficult overlap or isolate the moving layer. Use `directionalBlur` when a still image needs a deliberate streak.
 
 ## Effects to try
 

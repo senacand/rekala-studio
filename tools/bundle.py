@@ -222,9 +222,7 @@ def stage_tools(home, *, legacy_bridge=True):
 def editor_resources(home, unity_package=None):
     folder(ROOT/'assets/gallery',home/'assets/gallery',suffixes={'.jpg','.png'})
     folder(ROOT/'skills/rekala-studio',home/'Skills/rekala-studio')
-    folder(ROOT/'docs/guide',home/'Guide')
-    for name in ['Rekala-Studio.png','Rekala-Studio-on-dark.png','PlusJakartaSans.ttf']:
-        copy(ROOT/'assets'/name,home/'Guide'/name)
+    copy(ROOT/'assets/examples/Daybreak.rekalascene',home/'Examples/Daybreak.rekalascene')
     stage_sdk(home,unity_package)
 
 
@@ -249,7 +247,7 @@ def stage(home, kit, unity_package=None):
     rust_notices(home)
     stage_source(home)
     for required in ['LICENSE', 'NOTICE.md', 'Source/Read me.txt', 'Rekala Studio.exe', 'Runtime/python.exe', 'Runtime/Tools/Render/studio_extensions.py',
-                     'Runtime/Tools/bridge/rekala_mcp.py', 'Skills/rekala-studio/SKILL.md','Guide/index.html']:
+                     'Runtime/Tools/bridge/rekala_mcp.py', 'Skills/rekala-studio/SKILL.md','Examples/Daybreak.rekalascene']:
         require((home/required).is_file(), f'Missing {required}')
     unexpected = [p for p in home.rglob('*') if p.name in ('UnityPlayer.dll','UnityCrashHandler64.exe')
                   or p.suffix.lower() in ('.rekala','.mvstudio','.pyc','.pdb','.log')]

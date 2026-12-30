@@ -50,9 +50,17 @@ pub(super) fn export(q: &mut VecDeque<Step>) {
 
 pub(super) fn check(qa: &mut Exercise, app: &mut App, test: &'static str) -> Result<()> {
     match test {
+        "resolution selected" => ensure!(
+            matches!(app.dialogs.last(), Some(Dialog::Export(o)) if o.plan(&app.e, None)?.size == [540,960]),
+            "Resolution choice did not update the open export plan"
+        ),
+        "fps unchanged" => ensure!(
+            matches!(app.dialogs.last(), Some(Dialog::Export(o)) if o.plan(&app.e, None)?.rate == app.e.project.rate),
+            "Escape must leave the export rate unchanged"
+        ),
         "child open" => ensure!(
             matches!(app.dialogs.last(),Some(Dialog::Export(o))if o.sub_menu()),
-            "Resolution list missing"
+            "Scene list missing"
         ),
         "export open" => ensure!(
             matches!(app.dialogs.last(),Some(Dialog::Export(o))if !o.sub_menu()),

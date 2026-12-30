@@ -15,6 +15,7 @@ AppId={{A587F94A-1580-458C-9B14-FC7E29BA8B8D}
 AppName=Rekala Studio
 AppVersion={#StudioVersion}
 AppPublisher=Rekala Studio
+AppSupportURL=https://www.rekala.app/docs/
 AppVerName=Rekala Studio {#StudioVersion}
 VersionInfoCompany=Rekala Studio
 VersionInfoVersion={#StudioVersion}.0
@@ -61,9 +62,13 @@ Name: "desktopicon"; Description: "Create a &desktop shortcut"; Flags: unchecked
 Source: "RetiredPython.txt"; Flags: dontcopy
 Source: "{#Payload}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
+[InstallDelete]
+; The old file shortcut has a different extension from the Internet shortcut.
+Type: files; Name: "{group}\Rekala Studio help.lnk"
+
 [Icons]
 Name: "{group}\Rekala Studio"; Filename: "{app}\Rekala Studio.exe"; WorkingDir: "{app}"
-Name: "{group}\Rekala Studio help"; Filename: "{app}\Guide\index.html"
+Name: "{group}\Rekala Studio help"; Filename: "https://www.rekala.app/docs/"
 Name: "{group}\FFmpeg source and licenses"; Filename: "{app}\ThirdParty\FFmpeg"
 Name: "{userdesktop}\Rekala Studio"; Filename: "{app}\Rekala Studio.exe"; WorkingDir: "{app}"; Tasks: desktopicon
 

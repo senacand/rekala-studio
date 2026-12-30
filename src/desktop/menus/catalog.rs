@@ -102,6 +102,20 @@ fn scene_entries(p: &Project) -> Vec<Entry> {
 }
 
 impl App {
+    /// Settings and the folder also appear in File. The command finder
+    /// includes the remaining project commands without duplicates.
+    pub(super) fn project_entries(&self) -> Vec<Entry> {
+        let mut rows = vec![
+            Entry::new(Icon::Sliders, "Project settings…", Action::Settings),
+            Entry::new(Icon::Music, "Music guide…", Action::MusicGuide),
+            Entry::new(Icon::Info, "Show project in Inspector", Action::InspectProject),
+            Entry::new(Icon::Open, "Show project folder", Action::OpenFolder),
+        ];
+        for row in &mut rows {
+            self.describe(Heading::File, row);
+        }
+        rows
+    }
     pub(super) fn describe(&self, heading: Heading, row: &mut Entry) {
         use super::super::timing::Command as Time;
         use Action::*;
@@ -128,7 +142,9 @@ impl App {
             ImportCaptions => ("Media", "SRT, WebVTT or timed LRC as text layers", !set),
             AudioMenu => ("Media", "Place music or sound at the playhead", !set),
             AudioTransitions => ("Media", "Fades and crossfades", !set),
-            InspectProject => ("Project", "Resolution, frame rate and music guide", true),
+            Settings => ("Project", "Aspect ratio, resolution and frame rate", true),
+            InspectProject => ("Project", "View project details alongside the viewer", true),
+            MusicGuide => ("Project", "Choose the audio to hear while editing scenes", true),
             OpenFolder => ("Project", "Open the project folder", true),
             ReviewScripts => ("Project", "Manage Python access for this session", true),
             RebuildLooks => ("Project", "Prepare project shaders again", true),
@@ -256,7 +272,7 @@ impl App {
             Theme(_) => ("Appearance", "Use this theme on this computer", true),
             ToggleGuides => ("Canvas", "Show composition guides", !set),
             GuideMenu => ("Canvas", "Composition grids and social safe areas", !set),
-            Manual => ("Help", "Open the offline documentation in your browser", true),
+            Manual => ("Help", "Open rekala.app/docs in your browser", true),
             Commands => ("Help", "Open a scene or run a command", true),
             Help => ("Help", "Search by action or key", true),
             Connect => ("Connect", "Manage the local MCP connection", self.e.is_open()),
@@ -324,6 +340,11 @@ impl App {
         }
         if self.e.is_open() {
             use Action::*;
+            rows.extend(
+                self.project_entries()
+                    .into_iter()
+                    .filter(|row| row.enabled && !matches!(row.action, Settings | OpenFolder)),
+            );
             for (icon, name, act) in [
                 (Icon::Clock, "Scene duration…", Duration),
                 (Icon::FitTime, "Fit to content", Fit),

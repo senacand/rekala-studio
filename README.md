@@ -12,7 +12,7 @@ A standalone video editor with a 2D canvas, a 3D workspace and a shared timeline
 
 1. Open Rekala Studio. For a source checkout, start with the [build instructions](#build-from-this-checkout).
 2. Run **Rekala Studio.exe**. Choose **New project** for an empty timeline or **Open project** for an existing project folder.
-3. The offline manual is in `Guide/index.html`. The optional Unity exporter is in `SDK`.
+3. Choose **Help → Documentation** to open the [online manual](https://www.rekala.app/docs/). **Help → Add Daybreak example** also works offline. The optional Unity exporter is in `SDK`.
 
 On Windows, choose **Help → Check for updates** or change the daily check in **File → Preferences → App updates**. The installed app verifies the signed release information and downloads updates in the background. Choose **Restart and update** when your work is saved. Portable copies offer a ZIP download. If your copy has no update command, [install a newer build](https://www.rekala.app/docs/installation.html) first.
 
@@ -51,7 +51,7 @@ Run this in your terminal to add the Rekala marketplace and install its skill.
 claude plugin install rekala-studio --marketplace senacand/rekala-studio
 ```
 
-See [setup instructions](https://senacand.github.io/rekala-web/docs/assistant.html#install-the-rekala-studio-skill) for older Claude Code clients and manual installation. Before editing, ask your agent to run `get_context` and confirm the project path and the `wgpu` backend.
+See [setup instructions](https://www.rekala.app/docs/assistant.html#install-the-rekala-studio-skill) for older Claude Code clients and manual installation. Before editing, ask your agent to run `get_context` and confirm the project path and the `wgpu` backend.
 
 A project may contain executable Python. Only enable scripts you trust. Approval applies to the open session. The worker has the current user’s permissions.
 
@@ -171,7 +171,7 @@ Run the verification script only on a build you created here. It starts Setup in
 | Timeline, keys and retiming | `src/timeline.rs`, `src/keyframes.rs`, `src/retime.rs` |
 | Playback, monitoring and cache | `src/desktop/preview.rs`, `src/desktop/sound`, `src/media.rs` |
 | Audio mix and export | `src/audio.rs`, `src/export.rs`, `src/encode.rs` |
-| Agent skill and offline manual | `skills/rekala-studio`, `docs/guide` |
+| Agent skill and example scene | `skills/rekala-studio`, `assets/examples` |
 
 Keep project operations in the shared editing code so UI and MCP edits follow the same validation, time mapping and undo rules. Workspace state such as monitor volume, 3D inspection angles and library filters belongs outside the exported composition.
 

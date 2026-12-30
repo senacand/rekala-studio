@@ -2,6 +2,15 @@
 use super::*;
 use rekala_studio::audio;
 
+impl Fields {
+    pub(in crate::desktop) fn show_project(&mut self, source: &str, primary: &str) {
+        self.asset = None;
+        self.reveal = None;
+        self.scroll = None;
+        self.project = Some((source.into(), primary.into()));
+    }
+}
+
 impl App {
     pub(in crate::desktop) fn music_guide_menu(&mut self) {
         let mut rows = vec![];
@@ -113,7 +122,7 @@ impl App {
             );
             let format = at(0., 141., w, 67.);
             let hit = click(ui, format, "project format")
-                .on_hover_text("Project format · Aspect ratio, resolution and frame rate");
+                .on_hover_text("Project settings · Aspect ratio, resolution and frame rate");
             fill(p, format, if hit.hovered() { c.raised } else { c.bar });
             let size = [doc.width, doc.height];
             let scale = 38. / doc.width.max(doc.height).max(1) as f32;

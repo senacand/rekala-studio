@@ -109,3 +109,22 @@ fn switch_keeps_focus_when_compact_and_cancels_if_locked_during_press() -> Resul
     assert!(!switch(&screen, vec![], 32., true)?.clicked());
     Ok(())
 }
+
+#[test]
+fn a_named_menu_button_announces_its_complete_name_and_expansion() -> Result<()> {
+    let screen = Screen::new()?;
+    screen.ctx.enable_accesskit();
+    let mut opener = None;
+    for (title, expanded) in [("New project", false), ("Long title that needs truncating", true)] {
+        let out = screen.draw(vec![], |ui, kit| {
+            let hit = kit.menu_trigger(ui, rect(2., 2., 104., 32.), Button::new("project", title), opener);
+            opener = Some(hit.id);
+        });
+        let node = control_node(&out, title)?;
+        assert_eq!(node.role(), egui::Role::Button);
+        assert_eq!(node.has_popup(), Some(HasPopup::Menu));
+        assert_eq!(node.is_expanded(), Some(expanded));
+        assert_eq!(node.toggled(), None);
+    }
+    Ok(())
+}

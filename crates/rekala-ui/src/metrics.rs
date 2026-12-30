@@ -12,3 +12,10 @@ pub const GAP: f32 = 4.;
 pub const GROUP_GAP: f32 = 8.;
 pub const FORM_INSET: f32 = 24.;
 pub const UNDERLINE: f32 = 2.;
+
+/// Minimum width of the interactive track, excluding the thumb overhang.
+pub const ADJUSTMENT_TRACK: f32 = 56.;
+/// A narrow Inspector cell must still leave room for the check and a label.
+pub const CHOICE_WIDTH: f32 = 176.;
+/// Keep fixed, single-value lists local. Long lists use the searchable picker.
+pub const INLINE_CHOICES: usize = 12;

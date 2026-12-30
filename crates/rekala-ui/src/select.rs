@@ -11,17 +11,62 @@ pub fn popup_open(ctx: &egui::Context) -> bool {
 impl Kit {
     /// Return only a changed value. Stable option IDs are also the values.
     /// The iterator is consumed only while the popup is visible.
-    pub fn select<'a, T: Eq + egui::AsIdSalt>(
+    pub fn select<T: Eq + egui::AsIdSalt, S: AsRef<str>>(
         &self,
         ui: &mut Ui,
         field: Dropdown<'_>,
         current: T,
-        options: impl IntoIterator<Item = (T, &'a str)>,
+        options: impl IntoIterator<Item = (T, S)>,
     ) -> Option<T> {
         let r = full_row(ui, metrics::CONTROL_HEIGHT);
-        let hit = self.dropdown(ui, r, field);
-        let popup = Popup::menu(&hit)
-            .width(r.width())
+        self.select_at(ui, r, field, current, options)
+    }
+
+    /// A short list in a measured row. Use the same IDs when the row moves.
+    /// The trigger stays put while the popup adapts to the window edges.
+    pub fn select_at<T: Eq + egui::AsIdSalt, S: AsRef<str>>(
+        &self,
+        ui: &mut Ui,
+        rect: Rect,
+        field: Dropdown<'_>,
+        current: T,
+        options: impl IntoIterator<Item = (T, S)>,
+    ) -> Option<T> {
+        let hit = self.dropdown(ui, rect, field);
+        self.select_popup(ui, &hit, metrics::CHOICE_WIDTH, current, options)
+    }
+
+    /// Attach a choice menu to a compact trigger, such as a property row.
+    /// The menu may be wider than the field to keep option labels legible.
+    pub fn select_popup<T: Eq + egui::AsIdSalt, S: AsRef<str>>(
+        &self,
+        ui: &mut Ui,
+        hit: &Response,
+        minimum_width: f32,
+        current: T,
+        options: impl IntoIterator<Item = (T, S)>,
+    ) -> Option<T> {
+        self.select_details(
+            ui,
+            hit,
+            minimum_width,
+            current,
+            options.into_iter().map(|(id, title)| (id, title, "")),
+        )
+    }
+
+    /// A short list with a right-aligned secondary value. Keep the primary
+    /// label readable even when the field has limited room for the detail.
+    pub fn select_details<T: Eq + egui::AsIdSalt, S: AsRef<str>, D: AsRef<str>>(
+        &self,
+        ui: &mut Ui,
+        hit: &Response,
+        minimum_width: f32,
+        current: T,
+        options: impl IntoIterator<Item = (T, S, D)>,
+    ) -> Option<T> {
+        let popup = Popup::menu(hit)
+            .width(hit.rect.width().max(minimum_width))
             .frame(egui::Frame::NONE)
             .close_behavior(PopupCloseBehavior::CloseOnClickOutside);
         let id = popup.get_id();
@@ -48,20 +93,23 @@ impl Kit {
         result.and_then(|r| r.inner)
     }
 
-    fn select_body<'a, T: Eq + egui::AsIdSalt>(
+    fn select_body<T: Eq + egui::AsIdSalt, S: AsRef<str>, D: AsRef<str>>(
         &self,
         ui: &mut Ui,
         id: egui::Id,
         opened: bool,
         current: T,
-        options: impl IntoIterator<Item = (T, &'a str)>,
+        options: impl IntoIterator<Item = (T, S, D)>,
     ) -> Option<T> {
         let items: Vec<_> = options.into_iter().collect();
         if items.is_empty() {
             ui.weak("No choices");
             return None;
         }
-        let selected = items.iter().position(|(value, _)| value == &current).unwrap_or(0);
+        let selected = items
+            .iter()
+            .position(|(value, ..)| value == &current)
+            .unwrap_or(0);
         let cursor_id = id.with("choice cursor");
         let mut cursor = if opened {
             selected
@@ -69,7 +117,7 @@ impl Kit {
             let previous = ui.data(|d| d.get_temp::<egui::IdSalt>(cursor_id));
             items
                 .iter()
-                .position(|(value, _)| Some(egui::IdSalt::new(value)) == previous)
+                .position(|(value, ..)| Some(egui::IdSalt::new(value)) == previous)
                 .unwrap_or(selected)
         };
         let (navigation, accept) = if opened {
@@ -92,9 +140,29 @@ impl Kit {
         let mut picked = None;
         scroll_body("choices")
             .auto_shrink([false, true])
-            .max_height(metrics::CONTROL_HEIGHT * 10.)
+            .max_height(metrics::CONTROL_HEIGHT * metrics::INLINE_CHOICES as f32)
             .show(ui, |ui| {
-                for (index, (value, title)) in items.into_iter().enumerate() {
+                // Pointer and keyboard share one tentative selection. A
+                // stationary pointer must not undo Arrow/Home/End navigation.
+                if !navigation
+                    && !opened
+                    && !accept
+                    && !ui.is_sizing_pass()
+                    && let Some(pointer) = ui.input(|i| {
+                        (i.pointer.delta() != Vec2::ZERO)
+                            .then(|| i.pointer.hover_pos())
+                            .flatten()
+                    })
+                    && ui.clip_rect().contains(pointer)
+                    && ui.rect_contains_pointer(ui.max_rect())
+                {
+                    let row = (pointer.y - ui.cursor().top()) / metrics::CONTROL_HEIGHT;
+                    if row >= 0. && row < items.len() as f32 {
+                        cursor = row as usize;
+                    }
+                }
+                for (index, (value, title, detail)) in items.into_iter().enumerate() {
+                    let (title, detail) = (title.as_ref(), detail.as_ref());
                     let active = index == cursor;
                     let is_current = value == current;
                     let row = full_row(ui, metrics::CONTROL_HEIGHT);
@@ -105,9 +173,14 @@ impl Kit {
                         }
                     }
                     let hit = control(ui, row, ("option", &value), true);
-                    describe(&hit, egui::Role::ListBoxOption, title, true, Some(is_current));
-                    self.option_row(ui.painter(), &hit, title, active, is_current);
-                    let pressed = hit.on_hover_text(title).clicked();
+                    let caption = if detail.is_empty() {
+                        title.into()
+                    } else {
+                        std::borrow::Cow::Owned(format!("{title} · {detail}"))
+                    };
+                    describe(&hit, egui::Role::ListBoxOption, &caption, true, Some(is_current));
+                    self.option_row(ui.painter(), &hit, title, detail, active, is_current);
+                    let pressed = hit.on_hover_text(caption.as_ref()).clicked();
                     // egui can keep keyboard focus on a different row.
                     // Enter commits the cursor, never both rows.
                     let choose = if accept { active } else { pressed };
@@ -122,10 +195,18 @@ impl Kit {
         picked
     }
 
-    fn option_row(&self, p: &Painter, hit: &Response, title: &str, active: bool, selected: bool) {
+    fn option_row(
+        &self,
+        p: &Painter,
+        hit: &Response,
+        title: &str,
+        detail: &str,
+        active: bool,
+        selected: bool,
+    ) {
         let c = self.colors;
         let r = hit.rect;
-        if hit.hovered() || active {
+        if active {
             fill(p, r, if hit.hovered() { c.hover } else { c.active });
         }
         if selected {
@@ -137,7 +218,20 @@ impl Kit {
                 c.teal,
             );
         }
-        let room = area(r, 28., 0., (r.width() - 36.).max(0.), r.height());
+        let mut room = area(r, 28., 0., (r.width() - 36.).max(0.), r.height());
+        if !detail.is_empty() {
+            let available = room.width() - measure(p, title, metrics::BODY) - metrics::GROUP_GAP;
+            if available >= 24. {
+                right(
+                    p,
+                    room,
+                    &ellipsis(p, detail, metrics::COMPACT, available),
+                    metrics::COMPACT,
+                    c.secondary,
+                );
+                room.max.x -= available.min(measure(p, detail, metrics::COMPACT)) + metrics::GROUP_GAP;
+            }
+        }
         label(
             p,
             room,

@@ -137,7 +137,23 @@ The [gallery check](../examples/catalog.rs) renders all built-in effects, transi
 
 [The Look tests](../tests/looks.rs) also compare selected live previews with the bundled images at a reduced resolution. This catches missing smoke and noise without requiring identical subpixel sampling on every GPU. If you change the timing of a still, update its image in `assets/gallery` and check the animation in the library.
 
-[Motion blur tests](../tests/motion_blur.rs) cover direction changes, holds, edits, camera motion and a moving region beside a stationary label in 30 fps footage. Inspect the pixels on both GPU backends.
+### Check motion blur
+
+Run the [offscreen tests](../tests/motion_blur.rs) with both `dx12` and `vulkan` on Windows. The tests hold the source clock constant while varying project nesting, then compare a translation and a zoom against known linear-light exposures. Watch for changes to stationary detail, cut frames, alpha and repeated seeks.
+
+```powershell
+$env:WGPU_BACKEND = 'vulkan'
+.\studio.ps1 test --locked --test motion_blur '--' --ignored --nocapture --test-threads=1
+```
+
+For a visual check, choose a 16:9 movie with movement and a cut, then render the same 60 timeline ticks twice. Choose fresh output folders. In this example the video sits inside a nested Scene, so the effect belongs to its placement.
+
+```powershell
+.\studio.ps1 run --locked --example motion_review '--' $movie work/clear 120 60 960 1 0
+.\studio.ps1 run --locked --example motion_review '--' $movie work/blur 120 60 960 1 180 0
+```
+
+The [review tool](../examples/motion_review.rs) takes a movie, output directory, first tick, number of ticks, preview width, nesting depth (0–4), shutter angle in degrees and optional direction (0 centered, 1 backward, 2 forward). It uses a 30 fps project and one PNG per 60 Hz tick. Compare identical tick numbers. Check text over moving footage, a stationary background, and the first picture after a cut. Timings cover rendering and GPU readback and exclude saving the PNG. Keep the backend, input, resolution and requested range fixed for comparisons.
 
 ## Verify the distributed folder
 

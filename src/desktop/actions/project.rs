@@ -193,16 +193,6 @@ impl App {
         Ok(())
     }
 
-    pub(super) fn open_manual(&mut self) -> Result<()> {
-        let path = resources::folder("Guide").join("index.html");
-        ensure!(
-            path.is_file(),
-            "The offline manual is missing. Reinstall Rekala Studio to restore it."
-        );
-        open_folder(&path, None)?;
-        Ok(())
-    }
-
     pub(super) fn start_export(&mut self, image: bool) -> Result<()> {
         ensure!(!self.at_overview(), "Add a scene or a clip before exporting");
         ensure!(
@@ -222,7 +212,7 @@ impl App {
     }
 
     pub(super) fn open_example(&mut self) -> Result<()> {
-        self.import_recipe(&resources::folder("Guide").join("Daybreak.rekalascene"))?;
+        self.import_recipe(&resources::folder("Examples").join("Daybreak.rekalascene"))?;
         self.notify(
             &format!(
                 "Daybreak · Press {} to play. {} removes the example.",
@@ -248,9 +238,8 @@ impl App {
 
     pub(super) fn format_dialog(&mut self, local: bool) -> Result<()> {
         let p = &self.e.project;
-        let scene = self.e.scene()?;
         let [w, h] = if local {
-            scene.dimensions(p)
+            self.e.scene()?.dimensions(p)
         } else {
             [p.width, p.height]
         };
@@ -259,6 +248,14 @@ impl App {
         Ok(())
     }
 }
+pub(in crate::desktop) fn open_website(url: &str) -> Result<()> {
+    ensure!(
+        url.starts_with("https://"),
+        "A secure website address is required"
+    );
+    open_folder(Path::new(url), None).with_context(|| format!("Open {url} in your browser"))
+}
+
 pub(in crate::desktop) fn open_folder(folder: &Path, select: Option<&Path>) -> Result<()> {
     let mut cmd = if cfg!(target_os = "windows") {
         std::process::Command::new("explorer.exe")

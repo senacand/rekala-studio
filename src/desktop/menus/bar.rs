@@ -121,6 +121,26 @@ impl App {
             m.heading = Some(heading)
         }
     }
+
+    fn project_menu(&mut self, button: &egui::Response) {
+        let doc = &self.e.project;
+        let format = format!(
+            "{} × {}  ·  {} fps",
+            doc.width,
+            doc.height,
+            dialogs::display_rate(doc.rate)
+        );
+        let mut rows = self.project_entries();
+        if let Some(settings) = rows.iter_mut().find(|row| row.action == Action::Settings) {
+            settings.detail = format;
+        }
+        let x = button.rect.center().x - Presentation::Popup.width() * 0.5;
+        self.show_menu("Project", pos2(x, button.rect.bottom() + 3.), rows);
+        if let Some(menu) = &mut self.menu {
+            menu.opener = Some(button.id);
+        }
+    }
+
     pub(in crate::desktop) fn top(&mut self, ui: &mut Ui, r: Rect) {
         let p = ui.painter();
         let c = self.kit.colors;
@@ -245,31 +265,27 @@ impl App {
             let at = (r.center().x - width * 0.5).max(x).min((xp - width).max(x));
             let hit = rect(at, y - 1., width - 34., 34.);
             let dirty = self.e.dirty();
-            let response = click(ui, hit, "project menu").on_hover_text(format!(
-                "{}  ·  Revision {}  ·  {}",
-                self.e.project.title,
-                self.e.revision,
-                if dirty { "Unsaved changes" } else { "Saved" }
-            ));
-            if response.hovered() {
-                fill(p, hit, c.raised)
-            }
-            if dirty && width > 77. {
-                p.circle_filled(pos2(at + 6., y + 16.), 3., c.amber);
-            }
-            if width > 77. {
-                label(
-                    p,
-                    rect(at + 16., y + 3., width - 72., 26.),
-                    &ellipsis(p, &self.e.project.title, 14., width - 72.),
-                    14.,
-                    c.ink,
+            if hit.width() >= 30. {
+                let hint = format!(
+                    "Project menu  ·  {}  ·  Revision {}  ·  {}",
+                    self.e.project.title,
+                    self.e.revision,
+                    if dirty { "Unsaved changes" } else { "Saved" }
                 );
-                self.kit
-                    .icon(p, pos2(hit.right() - 13., y + 16.), Icon::Down, 14., c.secondary);
-            }
-            if response.clicked() {
-                self.action(Action::InspectProject)
+                let response = self.kit.menu_trigger(
+                    ui,
+                    hit,
+                    Button::new("project menu", &self.e.project.title)
+                        .text_size(14.)
+                        .hint(&hint),
+                    self.menu.as_ref().and_then(|m| m.root().opener),
+                );
+                if dirty {
+                    p.circle_filled(pos2(at + 6., y + 16.), 3., c.amber);
+                }
+                if response.clicked() {
+                    self.project_menu(&response);
+                }
             }
             if self
                 .kit

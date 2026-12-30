@@ -214,15 +214,28 @@ impl App {
             v.size = percent as f32 * 0.01;
         }
         let mut span = v.span as f32 / 60.;
-        if self.kit.adjustment(
-            ui,
+        let duration = full_row(ui, rekala_ui::metrics::CONTROL_HEIGHT);
+        let (caption, cell) = field_columns(duration, 0.42);
+        label(
+            ui.painter(),
+            caption,
             "Duration",
-            &mut span,
-            NumberField::new(("track duration", &layer.id), 0.1..=30.)
-                .speed(1. / 60.)
-                .decimals(3)
-                .suffix(" s"),
-        ) {
+            rekala_ui::metrics::BODY,
+            c.secondary,
+        );
+        if self
+            .kit
+            .number(
+                ui,
+                cell,
+                &mut span,
+                NumberField::new(("track duration", &layer.id), 0.1..=30.)
+                    .speed(1. / 60.)
+                    .decimals(3)
+                    .suffix(" s"),
+            )
+            .changed()
+        {
             v.span = (span * 60.).round() as i32;
         }
         if let Some(err) = &v.error {

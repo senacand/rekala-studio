@@ -120,6 +120,7 @@ impl App {
 
     pub(super) fn inspect_project(&mut self) {
         self.panels.show_inspector();
-        self.fields.project = Some((self.e.focus.source.clone(), self.e.focus.primary().to_owned()));
+        self.fields
+            .show_project(&self.e.focus.source, self.e.focus.primary());
     }
 }

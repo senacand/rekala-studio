@@ -46,7 +46,11 @@ def check_motion_blur(session, root, private_media, write, complete):
     """Discover, animate and export an effect through the bundled stdio API."""
     catalog = session.client.call("list_effects", {"kind": "motionBlur"})
     definition, = catalog["effects"]
-    assert {p["id"] for p in definition["parameters"]} == {"strength", "shutter", "samples"}
+    params = {p["id"]: p for p in definition["parameters"]}
+    assert set(params) == {"strength", "shutter", "samples", "direction"}
+    assert params["direction"]["choices"] == ["Both","Backward","Forward"]
+    assert params["shutter"]["display"] == "percent" and params["shutter"]["max"] == 360
+    assert [p["value"] for p in params["samples"]["presets"]] == [8,16,32]
     text = {
         "new": "title", "name": "Title", "kind": "text", "text": "MOTION",
         "values": {"height": 0.38, "width": 1.65, "weight": 900, "r": 1, "g": 0.78, "b": 0.36},
@@ -56,7 +60,7 @@ def check_motion_blur(session, root, private_media, write, complete):
     shutter = {
         "new": "trail", "kind": "motionBlur",
         "values": {"scope": "@title", "samples": 20, "shutter": 270},
-        "keys": {"strength": [[0, 0], [6, 1], [42, 1], [50, 0]]}
+        "keys": {"strength": [[0, 0], [6, 1], [42, 1], [50, 0]], "direction": [[0, 1], [30, 0]]}
     }
     source = {
         "new": "sample", "name": "Motion test", "duration": 60, "width": 1280, "height": 720,
@@ -81,6 +85,7 @@ def check_motion_blur(session, root, private_media, write, complete):
     effect, = scene["effects"]
     assert effect["kind"] == "motionBlur" and len(effect["keys"]["strength"]) == 4, effect
     assert effect["values"]["shutter"] == 270 and effect["values"]["samples"] == 20, effect
+    assert len(effect["keys"]["direction"]) == 2, effect
     check_guide_images(session, root, private_media, write, complete, sid)
     job = complete(write("render_range", source=sid, first=0, last=59, width=960, fps=60))
     assert job["done"] == 60 and "guide" not in job, job

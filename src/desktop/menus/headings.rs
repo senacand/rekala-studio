@@ -41,7 +41,7 @@ impl App {
         add(Icon::Type, "Import subtitles…", ImportCaptions);
         add(Icon::Music, "Add audio…", AudioMenu);
         add(Icon::Volume, "Audio transitions", AudioTransitions);
-        add(Icon::Sliders, "Project settings…", InspectProject);
+        add(Icon::Sliders, "Project settings…", Settings);
         if self
             .e
             .project

@@ -45,7 +45,7 @@ pub use form::Form;
 pub use icons::Icon;
 pub use interaction::focus_ring;
 pub use modal::ModalStyle;
-pub use number::NumberField;
+pub use number::{AdjustmentLayout, NumberField};
 pub use palette::*;
 pub use panel::*;
 pub use picker::{Choice, List};

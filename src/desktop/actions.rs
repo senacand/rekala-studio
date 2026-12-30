@@ -9,17 +9,14 @@ mod project;
 mod selection;
 mod sources;
 mod views;
-pub(super) use project::open_folder;
+pub(super) use project::{open_folder, open_website};
 
 impl App {
     pub(super) fn dispatch(&mut self, a: Action) -> Result<()> {
         use Action::*;
         let time = self.e.focus.time;
         let origin = self.panels.menu_anchor();
-        if matches!(
-            &a,
-            Select(_) | InspectProject | Browse(_) | AddFx(_) | AddTransition(_)
-        ) {
+        if matches!(&a, Select(_) | Browse(_) | AddFx(_) | AddTransition(_)) {
             self.fields.asset = None;
         }
         match a {
@@ -259,7 +256,7 @@ impl App {
             )),
             SelectionActions => self.object_menu(origin),
             SceneOptions => self.scene_options(origin),
-            Manual => self.open_manual()?,
+            Manual => open_website("https://www.rekala.app/docs/")?,
             Commands => self.command_finder(),
         }
         Ok(())

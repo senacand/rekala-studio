@@ -41,4 +41,4 @@ Nested Scenes and Sets, layers, [puppet pins](puppet.md), keys, effects, transit
 
 An installed font is a machine dependency. Use an imported font file when the project needs to travel and the artist is allowed to share it. Add assets loaded dynamically by a script explicitly. A package cannot discover arbitrary file access, install Python libraries or guarantee the same external paths. Check paths after import. Imported Python stays disabled pending human review. Never approve or run it on the artist's behalf.
 
-For an offline exercise, use the installed `Guide/Wildflowers.rekalapackage`. Open the imported **Sway** Scene, inspect **Dancing daisies** and review ticks 0, 45 and 105.
+For an example, [download Wildflowers](https://www.rekala.app/docs/downloads/Wildflowers.rekalapackage) and import it into a test project. Open the imported **Sway** Scene, inspect **Dancing daisies** and review ticks 0, 45 and 105.

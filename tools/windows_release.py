@@ -55,7 +55,7 @@ def read_build(source):
     require(len(result) == len({name.casefold() for name in result}), "Duplicate Windows filename")
     actual = {item.relative_to(source).as_posix() for item in source.rglob("*") if regular(item).is_file()}
     require(actual == set(result) | {MANIFEST}, "Build folder changed. Stage a new clean build first.")
-    require({"LICENSE", "NOTICE.md", "Source/Read me.txt", "Rekala Studio.exe", "Guide/index.html", "Runtime/python.exe", "ffmpeg.exe", "ffprobe.exe",
+    require({"LICENSE", "NOTICE.md", "Source/Read me.txt", "Rekala Studio.exe", "Examples/Daybreak.rekalascene", "Runtime/python.exe", "ffmpeg.exe", "ffprobe.exe",
              "Skills/rekala-studio/SKILL.md", "Runtime/Tools/bridge/rekala_mcp.py"}.issubset(actual),
             "Incomplete application")
     require("Source/Rekala-Studio-Source.zip" in actual,

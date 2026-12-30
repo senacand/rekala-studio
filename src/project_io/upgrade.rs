@@ -3,16 +3,65 @@
 //! Only add absent fields. Explicit channel ranges, keyframes, initial values,
 //! rig metadata and external properties remain authoritative.
 use super::*;
+use std::sync::OnceLock;
 
 pub(super) struct Fields {
     types: Vec<Value>,
+    motion: Value,
 }
 impl Fields {
-    pub fn load() -> Result<Self> {
-        let source = include_str!("../../catalog/controls.json");
-        Ok(Self {
-            types: serde_json::from_str(source.trim_start_matches('\u{feff}'))?,
-        })
+    pub fn load() -> Result<&'static Self> {
+        // Project, package and clipboard reads all use the same immutable
+        // built-ins. Never parse the effect library once per layer.
+        static FIELDS: OnceLock<Fields> = OnceLock::new();
+        if let Some(fields) = FIELDS.get() {
+            return Ok(fields);
+        }
+        let controls = include_str!("../../catalog/controls.json");
+        let effects = include_str!("../../catalog/effects.json");
+        let effects: Vec<Value> = serde_json::from_str(effects.trim_start_matches('\u{feff}'))?;
+        let data = Self {
+            types: serde_json::from_str(controls.trim_start_matches('\u{feff}'))?,
+            motion: effects
+                .into_iter()
+                .find(|e| s(e, "id") == "motionBlur")
+                .context("Missing built-in Motion blur effect")?,
+        };
+        Ok(FIELDS.get_or_init(|| data))
+    }
+
+    // Old exposures always trailed. Keep their timing, units, custom
+    // sample counts, locks and animation when adopting the new Inspector.
+    fn motion_blur(&self, layer: &mut Layer) {
+        let fields = arr(&self.motion, "params");
+        for field in fields {
+            let id = s(field, "id");
+            if let Some(prop) = layer.props.get_mut(id) {
+                prop.label = s(field, "label").into();
+                if let Some(meta) = Arc::make_mut(&mut prop.meta).as_object_mut() {
+                    for name in ["label", "display", "help", "presets"] {
+                        if let Some(value) = field.get(name) {
+                            meta.insert(name.into(), value.clone());
+                        }
+                    }
+                }
+            } else {
+                let mut new = field.clone();
+                if id == "direction" {
+                    new["value"] = json!(1);
+                }
+                layer.add_control(id, &new, None);
+            }
+        }
+        layer
+            .order
+            .retain(|key| !fields.iter().any(|field| s(field, "id") == key));
+        layer
+            .order
+            .extend(fields.iter().map(|field| s(field, "id").to_owned()));
+        if let Some(meta) = Arc::make_mut(&mut layer.meta).as_object_mut() {
+            meta.insert("description".into(), self.motion["description"].clone());
+        }
     }
 
     fn add(&self, l: &mut Layer, kind: &str, allowed: impl Fn(&str) -> bool) {
@@ -36,6 +85,9 @@ impl Fields {
             "camera"=>self.add(l,"camera",|k|k.starts_with("outClip")||matches!(k,"defocus"|"focusDistance"|"focusRange"|"near"|"far"|"backgroundMode")),
             "effect" if !l.props.contains_key("fxRegion") => l.add_control("fxRegion",&json!({"label":"Affect","kind":"choice","min":0,"max":2,"value":0,"choices":["Whole image","Subject","Background"]}),None),
             _=>{}
+        }
+        if l.effect() && s(&l.meta, "effectType") == "motionBlur" {
+            self.motion_blur(l);
         }
         let component = s(&l.meta, "component");
         if l.world() && (matches!(s(&l.meta, "type"), "Mesh" | "Model") || component == "script3d") {
@@ -142,6 +194,46 @@ pub(super) fn unanimated_tracks(layer: &mut Layer) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn existing_blur_keeps_trailing_exposure_and_raw_animation() -> Result<()> {
+        let lib = Catalog::load()?;
+        let mut p = Project::blank("Blur");
+        let id = p.add_source(&lib, "Intro", false, 120)?;
+        let sc = p.source_mut(&id)?;
+        let owner = sc.output().context("Output")?.id.clone();
+        let mut old = lib.effect("motionBlur", &owner, 120)?;
+        let fresh = lib.effect("motionBlur", &owner, 120)?;
+        let (a, b) = (old.id.clone(), fresh.id.clone());
+        old.props.remove("direction");
+        old.order.retain(|key| key != "direction");
+        old.add_control(
+            "shutter",
+            &json!({"kind":"angle","label":"Shutter angle","min":0,"max":360,"value":180}),
+            None,
+        );
+        old.set("samples", 0, 21.)?;
+        old.prop_mut("shutter")?.set(12, 243., true)?;
+        old.prop_mut("strength")?.set(18, 0.32, true)?;
+        sc.insert(old);
+        sc.insert(fresh);
+        let (p, _) = Project::decode(p.encode(0)?)?;
+        let (p, _) = Project::decode(p.encode(1)?)?;
+        let scene = p.source(&id).context("Scene")?;
+        let row = scene.layer(&a).context("Legacy Motion blur")?;
+        let new = scene.layer(&b).context("Fresh Motion blur")?;
+        assert_eq!(new.f("direction", 0, -1.), 0.);
+        assert_eq!(row.f("direction", 0, -1.), 1.);
+        assert_eq!(row.order, new.order);
+        assert_eq!(row.order.iter().filter(|k| *k == "direction").count(), 1);
+        assert_eq!(row.f("samples", 0, -1.), 21.);
+        assert_eq!(row.f("strength", 18, -1.), 0.32);
+        let blur = row.prop("shutter").context("Blur")?;
+        assert!(blur.track.key(12));
+        assert_eq!(blur.at(12), 243.);
+        assert_eq!(blur.label, "Blur");
+        assert_eq!(s(&blur.meta, "display"), "percent");
+        Ok(())
+    }
     #[test]
     fn existing_type_gets_new_controls_exactly_once() -> Result<()> {
         let mut p = Project::blank("First");

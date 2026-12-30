@@ -154,3 +154,118 @@ fn first_visible_menu_frame_has_an_opaque_backdrop() -> Result<()> {
     );
     Ok(())
 }
+
+#[test]
+fn entering_a_scrubbed_number_selects_once_and_reopens_fresh() -> Result<()> {
+    let screen = Screen::new()?;
+    let mut draft = "-123.456".to_owned();
+    let mut draw = |events, first| {
+        screen.draw(events, |ui, _| {
+            inline_number(ui, rect(10., 10., 130., 30.), "amount", &mut draft, first);
+        });
+        draft.clone()
+    };
+    draw(vec![], true);
+    assert_eq!(draw(vec![Event::Text("456".into())], false), "456");
+    // The next click in the same session is regular caret positioning.
+    let leading = pos2(18., 23.);
+    draw(pointer(leading, true), false);
+    draw(pointer(leading, false), false);
+    assert_eq!(draw(vec![Event::Text("1".into())], false), "1456");
+    screen.draw(vec![], |_, _| {});
+    draw(vec![], true);
+    assert_eq!(draw(vec![Event::Text("0".into())], false), "0");
+    Ok(())
+}
+
+#[test]
+fn adjustment_reserves_room_for_the_value_before_the_track() {
+    for n in 0..512 {
+        let row = rect(17., 10., n as f32, 29.);
+        let cells = AdjustmentLayout::for_label(row, 72., 57.);
+        let short = AdjustmentLayout::for_label(row, 31., 57.);
+        if cells.rail.is_some() {
+            assert_eq!(cells.rail, short.rail, "Adjacent tracks at {n} pt");
+        }
+        assert_eq!(cells.number.right(), row.right());
+        assert!(cells.number.width() >= 0. && cells.number.width() <= row.width());
+        assert!(cells.label.right() <= cells.number.left());
+        assert_eq!(cells.rail.is_some(), n >= 74 + 7 + 56 + 10 + 57);
+        if let Some(rail) = cells.rail {
+            assert!(rail.width() >= metrics::ADJUSTMENT_TRACK);
+            assert!(cells.label.right() + 7. <= rail.left());
+            assert!(rail.right() + 10. <= cells.number.left());
+        }
+    }
+}
+
+#[test]
+fn compact_selection_at_window_edge_is_fully_interactive() -> Result<()> {
+    let screen = Screen::new()?;
+    let button = rect(550., 440., 78., 28.);
+    let draw = |events| {
+        let mut result = None;
+        screen.draw(events, |ui, kit| {
+            result = kit.select_at(
+                ui,
+                button,
+                Dropdown::new("compact", "First"),
+                10,
+                OPTIONS.iter().copied(),
+            );
+        });
+        result
+    };
+    let toggle = || {
+        draw(vec![]);
+        draw(pointer(button.center(), true));
+        draw(pointer(button.center(), false));
+        draw(vec![]);
+        assert!(popup_open(&screen.ctx));
+    };
+    toggle();
+    // All three options must fit above the button and stay inside the
+    // 640 × 480 viewport, including the extra width to the left.
+    let middle = pos2(499., 391.);
+    assert_eq!(draw(vec![Event::PointerMoved(middle)]), None);
+    assert_eq!(draw(vec![key(Key::Enter)]), Some(20));
+    assert!(!popup_open(&screen.ctx));
+    toggle();
+    draw(vec![Event::PointerMoved(middle)]);
+    draw(vec![key(Key::ArrowDown)]);
+    draw(vec![]);
+    assert_eq!(draw(vec![key(Key::Enter)]), Some(30));
+    toggle();
+    let outside = pos2(30., 30.);
+    draw(pointer(outside, true));
+    assert_eq!(draw(pointer(outside, false)), None);
+    assert!(!popup_open(&screen.ctx));
+    Ok(())
+}
+
+#[test]
+fn numeric_drafts_select_on_first_click_only() -> Result<()> {
+    let screen = Screen::new()?;
+    let mut draft = "1080".to_owned();
+    let mut draw = |events| {
+        screen.draw(events, |ui, kit| {
+            kit.input(
+                ui,
+                rect(10., 10., 140., 32.),
+                &mut draft,
+                TextField::new("height").replace_on_focus(true),
+            );
+        });
+        draft.clone()
+    };
+    let first = pos2(23., 24.);
+    draw(vec![]);
+    draw(pointer(first, true));
+    draw(pointer(first, false));
+    assert_eq!(draw(vec![Event::Text("720".into())]), "720");
+    let last = pos2(50., 25.);
+    draw(pointer(last, true));
+    draw(pointer(last, false));
+    assert_eq!(draw(vec![Event::Text("1".into())]), "7201");
+    Ok(())
+}

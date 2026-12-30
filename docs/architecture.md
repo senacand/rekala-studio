@@ -128,7 +128,15 @@ Choose the [lighting pass](../src/render/pipeline/lighting.rs) from the material
 
 ### Motion blur
 
-[Motion blur](../src/render/motion.rs) samples the preceding pose at the source cadence. Flat artwork can use the difference between its two transforms. Footage, deformed art and camera shots use a GPU motion estimate. The exposure pass samples the current image along those vectors. A preceding pose belongs to this request, so seeking in either direction and rendering offline use the same input. Preserve visibility, shot boundaries and the guard against recursive motion passes when extending the renderer.
+[Motion blur](../src/render/motion.rs) evaluates the same project snapshot at nearby times. Preview, MCP review and export share this renderer. Seeking backward should reproduce exactly the same shutter as playing forward.
+
+1. The [reference clock](../src/render/motion/clock.rs) maps through trims, retiming, nested Scenes and Sets. It compares **source pictures** so repeated 60 Hz ticks use the same exposure. It stops at visibility changes, holds and loop boundaries. The search is bounded to 12 ticks, 32 levels and 512 source visits. Mixed or irregular video rates use an estimate.
+2. A flat image, shape or title with a known transform uses the actual pose on each side of a centered exposure. For footage, deformation, a camera or Scene Output, re-evaluate the effect stack up to the blur. The reference pass cannot add pick targets, change the selection or trigger a recursive exposure.
+3. The [GPU estimator](../src/render/motion/estimation.rs) compares overlapping patches in a pyramid, filters suspect directions and carries edge motion into the area it crosses. The motion search tops out at 1280 pixels on the long edge. The output stays at the requested size. A one-pixel continuity texture gates likely cuts inside a video. Signed half-float vectors retain subpixel movement. A centered shutter also stores the stroke orientation modulo 180° to prevent opposite motions from canceling when filtered.
+4. The [exposure shader](../src/render/motion_expose.wgsl) integrates premultiplied color in linear light. A centered video exposure estimates both halves from one reference picture. Backward uses a past picture and Forward uses a future one. Missing references, zero Blend and zero Blur leave the image unchanged.
+5. At an edge, the shader checks whether the sample matches a fixed point or a moving point. It estimates foreground coverage and mixes it with the local background. When two surfaces move at different speeds, it checks both velocities before using a highlight from the slower surface. Fast occlusions can still confuse the estimate.
+
+The Inspector converts Blur and Blend to percentages. The [effect catalog](../catalog/effects.json) and automation keep `shutter` in degrees, `strength` in 0–1, `samples` in 2–32 and `direction` as Both (0), Backward (1) or Forward (2). A project created before Direction existed loads the earlier trailing shutter. See [verification examples](parity.md#check-motion-blur).
 
 ### Fonts and review sheets
 

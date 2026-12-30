@@ -363,7 +363,9 @@ impl Edit {
                 ui,
                 at(gx + 68., info, 94., 27.),
                 &mut self.entry,
-                TextField::new("weight").focus(std::mem::take(&mut first)),
+                TextField::new("weight")
+                    .replace_on_focus(true)
+                    .focus(std::mem::take(&mut first)),
             );
             let value = self
                 .entry

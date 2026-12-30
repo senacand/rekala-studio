@@ -261,7 +261,9 @@ impl Curve {
                 ui,
                 at(x + 25., y, stride - 33., 28.),
                 field,
-                TextField::new(txt).focus(std::mem::take(&mut focus)),
+                TextField::new(txt)
+                    .replace_on_focus(true)
+                    .focus(std::mem::take(&mut focus)),
             );
             changed |= *field != before;
         }

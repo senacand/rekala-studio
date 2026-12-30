@@ -54,8 +54,14 @@ pub(super) fn exercise(q: &mut VecDeque<Step>) {
         Shot("media-restored"),
     ]);
     q.extend(click(1000., 654.));
+    // The film exercise runs at 1440 × 900. Preferences has a different
+    // height on Windows, where it contains the updates row.
+    let height = dialogs::settings::Settings::height(900.);
+    let top = (900. - height) * 0.46;
+    let copy = top + 124.;
+    let apply = top + height - 35.;
     q.extend([Run("settings", check), Wait]);
-    q.extend(click(950., 251.));
+    q.extend(click(950., copy));
     q.extend([
         simple(egui::Key::Escape),
         Wait,
@@ -63,9 +69,9 @@ pub(super) fn exercise(q: &mut VecDeque<Step>) {
         Run("settings", check),
         Wait,
     ]);
-    q.extend(click(950., 251.));
+    q.extend(click(950., copy));
     q.extend([Shot("input-copy")]);
-    q.extend(click(952., 712.));
+    q.extend(click(952., apply));
     q.extend([
         Run("use copy", check),
         Run("copy completed", check),

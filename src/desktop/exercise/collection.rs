@@ -168,7 +168,12 @@ pub(super) fn packages(q: &mut VecDeque<Step>) {
 
 pub(super) fn check(_qa: &mut Exercise, app: &mut App, test: &'static str) -> Result<()> {
     match test {
-        "make short" => app.dispatch(Action::MakeShort(app.e.focus.source.clone()))?,
+        "make short" => {
+            // A short starts at the playhead. The preceding crop exercise
+            // can leave it at the last tick, with no room for the split.
+            app.e.seek(0);
+            app.dispatch(Action::MakeShort(app.e.focus.source.clone()))?;
+        }
         "short made" => ensure!(
             app.dialogs.is_empty()
                 && app.e.scene()?.width == 1080

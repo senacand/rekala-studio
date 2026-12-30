@@ -72,7 +72,7 @@ const PREFERENCES: SettingsPage<'static, Preference, { 8 + cfg!(windows) as usiz
 );
 
 impl Settings {
-    pub(super) fn height(h: f32) -> f32 {
+    pub(in crate::desktop) fn height(h: f32) -> f32 {
         PREFERENCES.height_in(h)
     }
     pub(super) fn panel(&mut self, ui: &mut Ui, kit: &Kit, close: &mut bool) -> bool {

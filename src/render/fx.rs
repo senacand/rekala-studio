@@ -13,7 +13,7 @@ pub(super) struct Effect {
     pub parameters: [[f32; 4]; 18],
     layer: [f32; 4],
     pub(super) forward: [f32; 16],
-    inverse: [f32; 16],
+    pub(super) inverse: [f32; 16],
     meter: [[f32; 4]; 16],
 }
 impl Effect {
@@ -242,10 +242,12 @@ impl Renderer {
         source: &Texture,
         extra: Inputs<'_>,
     ) -> Result<Texture> {
-        let (frag, vertex, n, mask) = match program {
-            motion::FLOW => (include_str!("motion_flow.wgsl"), None, 3, 15),
-            motion::EXPOSE => (include_str!("motion_expose.wgsl"), None, 3, 15),
-            _ => original(program).with_context(|| format!("Effect program {program} is missing"))?,
+        let (frag, vertex, n, mask, kind) = if let Some((code, bindings, kind)) = motion::pass(program) {
+            (code, None, 3, bindings, kind)
+        } else {
+            let (code, vertex, n, bindings) =
+                original(program).with_context(|| format!("Effect program {program} is missing"))?;
+            (code, vertex, n, bindings, PassType::Canvas)
         };
         let particles = program == "Dust";
         let count = if particles {
@@ -257,12 +259,12 @@ impl Renderer {
             n
         };
         if !self.fx.contains_key(program) {
-            let pipeline = stages(
+            let pipeline = shader_pipeline(
                 &self.gpu.device,
                 program,
                 frag,
                 Some(vertex.unwrap_or(include_str!("fx.wgsl"))),
-                false,
+                kind,
                 1,
                 vertex
                     .is_some()
@@ -304,7 +306,7 @@ impl Renderer {
             entries: &entries,
         });
         let [w, h] = extra.size.unwrap_or([source.width(), source.height()]);
-        let result = self.gpu.target(w, h);
+        let result = self.gpu.pass_texture(w, h, 1, kind.target_format());
         let dest = result.create_view(&Default::default());
         if particles {
             f.cmd

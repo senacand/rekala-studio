@@ -150,6 +150,9 @@ fn analyze_with(file: &Path, poll: impl Fn() -> Result<()>) -> Result<Value> {
                 );
                 data["width"] = json!(int(v, if rotate { "height" } else { "width" }, 0));
                 data["height"] = json!(int(v, if rotate { "width" } else { "height" }, 0));
+                if let Some(base) = fraction(s(v, "time_base")) {
+                    data["sourceTimeBase"] = json!(base);
+                }
                 data["sourceFps"] = json!(
                     fraction(s(v, "avg_frame_rate"))
                         .or_else(|| fraction(s(v, "r_frame_rate")))

@@ -30,6 +30,9 @@ const SHAPES: [(Icon, &str, &str); 4] = [
     (Icon::Portrait, "Portrait", "4:5"),
 ];
 
+const BLENDS: [&str; 5] = ["Normal", "Multiply", "Screen", "Overlay", "Soft light"];
+const FIELD_PANEL_HEIGHT: f32 = 249.;
+
 struct Gallery {
     kit: Kit,
     capture: Option<capture::Screenshot>,
@@ -39,6 +42,8 @@ struct Gallery {
     repeat: bool,
     title: String,
     duration: i32,
+    opacity: u8,
+    blend: usize,
     shape: usize,
     popup: Option<Popup>,
     palette: bool,
@@ -58,6 +63,8 @@ impl Gallery {
             title: "Opening shot".to_owned(),
             shape: 0,
             duration: 120,
+            opacity: 72,
+            blend: 0,
             popup: None,
             palette: false,
             filter: String::new(),
@@ -146,6 +153,8 @@ impl Gallery {
             self.repeat = true;
             self.playing = false;
             self.playing_allowed = true;
+            self.opacity = 72;
+            self.blend = 0;
             self.tab = 0;
         }
         row.divider(ui, c.line, 12.);
@@ -171,7 +180,21 @@ impl Gallery {
                 self.feedback = format!("{format} · {ratio} · {} frames", self.duration);
             }
         }
-        let nav = area(content, 0., 73., content.width(), 39.);
+        let enable = area(content, 0., 45., content.width(), 26.);
+        if self
+            .kit
+            .checkbox(
+                ui,
+                enable,
+                "can-play",
+                "Enable playback",
+                &mut self.playing_allowed,
+            )
+            .changed()
+        {
+            self.playing &= self.playing_allowed;
+        }
+        let nav = area(content, 0., 112., content.width(), 39.);
         let density = Navigation::for_width(nav.width());
         hline(ui.painter(), r, nav.bottom(), c.line);
         for (index, ((glyph, text), cell)) in segments(nav, &LIBRARY, 1., |_| 1.).enumerate() {
@@ -188,7 +211,7 @@ impl Gallery {
         };
         label(
             ui.painter(),
-            area(content, 0., 122., content.width(), 23.),
+            area(content, 0., 161., content.width(), 23.),
             &format!("{info}  ·  {:.0} pt available", nav.width()),
             m::COMPACT,
             c.secondary,
@@ -206,6 +229,7 @@ impl Gallery {
         let input = field(0., "Title");
         let shape = field(1., "Format");
         let time = field(2., "Duration");
+        let blend = field(4., "Blend mode");
         self.kit
             .input(ui, input, &mut self.title, TextField::new("title"));
         let (icon, title, ratio) = SHAPES[self.shape];
@@ -226,19 +250,21 @@ impl Gallery {
             &mut self.duration,
             NumberField::new("duration", 1..=3600).suffix(" f"),
         );
-        let enable = area(content, 0., 114., content.width(), 26.);
-        if self
-            .kit
-            .checkbox(
-                ui,
-                enable,
-                "can-play",
-                "Enable playback",
-                &mut self.playing_allowed,
-            )
-            .changed()
-        {
-            self.playing &= self.playing_allowed;
+        self.kit.adjustment_at(
+            ui,
+            area(content, 0., 114., content.width(), 32.),
+            "Opacity",
+            &mut self.opacity,
+            NumberField::new("opacity", 0..=100).suffix("%"),
+        );
+        if let Some(value) = self.kit.select_at(
+            ui,
+            blend,
+            Dropdown::new("blend", BLENDS[self.blend]).hint("Blend mode"),
+            self.blend,
+            BLENDS.into_iter().enumerate(),
+        ) {
+            self.blend = value;
         }
     }
 
@@ -417,16 +443,16 @@ impl Gallery {
             .show(ui, |ui| {
                 ui.add_space(16.);
                 if ui.available_width() >= 760. {
-                    let span = full_row(ui, 207.);
+                    let span = full_row(ui, FIELD_PANEL_HEIGHT);
                     let width = (span.width() * 0.35).clamp(306., 400.);
                     let mut row = ToolRow::new(span);
                     let fields = row.tail(width, 16.);
                     self.controls(ui, row.take(row.remaining(), 0.));
                     self.fields(ui, fields);
                 } else {
-                    let buttons = full_row(ui, 207.);
+                    let buttons = full_row(ui, FIELD_PANEL_HEIGHT);
                     self.controls(ui, buttons);
-                    let fields = full_row(ui, 207.);
+                    let fields = full_row(ui, FIELD_PANEL_HEIGHT);
                     self.fields(ui, fields);
                 }
                 let colors = full_row(ui, 153.);
@@ -487,7 +513,7 @@ fn main() -> Result<()> {
     let viewport = egui::ViewportBuilder::default()
         .with_visible(file.is_none())
         .with_min_inner_size([650., 480.])
-        .with_inner_size(if opts.narrow { [820., 879.] } else { [1052., 804.] });
+        .with_inner_size(if opts.narrow { [820., 921.] } else { [1052., 846.] });
     let options = eframe::NativeOptions {
         viewport,
         renderer: eframe::Renderer::Wgpu,

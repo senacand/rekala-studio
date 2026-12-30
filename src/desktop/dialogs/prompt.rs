@@ -93,7 +93,9 @@ pub(super) fn draw(ui: &mut Ui, d: &mut Dialog, app: &mut App, h: f32, was_open:
             ui,
             at(145., y, 363., 36.),
             value,
-            TextField::new(("prompt-input", id)).focus(std::mem::take(focus)),
+            TextField::new(("prompt-input", id))
+                .replace_on_focus(!matches!(id, "name" | "text"))
+                .focus(std::mem::take(focus)),
         );
     };
     let mut allow_enter = was_open;

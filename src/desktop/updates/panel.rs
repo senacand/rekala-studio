@@ -179,9 +179,13 @@ impl App {
         let tip = format!("Rekala Studio {} · {hint}", offer.version());
         let badge = Button::new("update-status", title)
             .compact()
-            .status(true)
             .icon(Icon::Refresh)
             .hint(&tip);
+        let badge = if matches!(self.updates.step(), Some(Step::Downloading)) {
+            badge.status(true)
+        } else {
+            badge.notification()
+        };
         if self
             .kit
             .button(ui, rect(*right - width, y, width, 32.), badge)
@@ -219,8 +223,8 @@ impl App {
             (Some(Intent::Restart), Some(v)) if view.blocker.is_none() => {
                 self.updates.start(Task::Prepare(v.clone()));
             }
-            (Some(Intent::Notes), Some(v)) => actions::open_folder(Path::new(v.notes()), None)?,
-            (Some(Intent::Portable), Some(v)) => actions::open_folder(Path::new(&v.portable().url), None)?,
+            (Some(Intent::Notes), Some(v)) => actions::open_website(v.notes())?,
+            (Some(Intent::Portable), Some(v)) => actions::open_website(&v.portable().url)?,
             (Some(Intent::Cancel), _) => {
                 self.updates.cancel();
                 *close = true;

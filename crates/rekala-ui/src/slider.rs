@@ -53,6 +53,15 @@ impl<'a> Slider<'a> {
             scale: Scale::PERCENT,
         }
     }
+    /// Match keyboard steps and the accessibility value to the adjacent
+    /// numeric readout. The pointer still travels over the unit interval.
+    pub fn units(self, min: f64, max: f64, step: f64) -> Self {
+        if (max - min).is_finite() && max > min && step.is_finite() && step > 0. {
+            self.scaled(min, max, step, false)
+        } else {
+            self
+        }
+    }
     pub(super) fn scaled(mut self, min: f64, max: f64, step: f64, whole: bool) -> Self {
         self.scale = Scale {
             min,
@@ -82,7 +91,10 @@ struct Drag {
 /// Check before dispatching global Escape. Only the active widget can
 /// own the event. Losing the panel can't leave a global drag lock behind.
 pub fn dragging_slider(ctx: &egui::Context) -> bool {
+    // Escape clears the dragged ID before the app routes shortcuts.
+    // The release frame still belongs to this control.
     ctx.dragged_id()
+        .or_else(|| ctx.drag_stopped_id())
         .is_some_and(|id| ctx.data(|d| d.get_temp::<Drag>(id).is_some()))
 }
 

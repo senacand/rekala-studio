@@ -2,9 +2,16 @@
 //! A property has the same controls in the timeline and the Inspector.
 //! The row borrows the displayed snapshot. Writes go through Editor.
 use super::*;
+mod amount;
 mod controls;
 mod labels;
 use controls::Control;
+
+impl Fields {
+    fn begin_typing(&mut self, id: String, text: String) {
+        self.edit = Some((id, text, true));
+    }
+}
 
 struct Row<'a> {
     layer: &'a Layer,
@@ -15,11 +22,19 @@ struct Row<'a> {
     small: bool,
     size: f32,
     name: Rect,
+    rail: Option<Rect>,
     entry: Rect,
     keyframe: Rect,
 }
 impl<'a> Row<'a> {
-    fn new(layer: &'a Layer, k: &'a str, frame: i32, r: Rect, small: bool) -> Option<Self> {
+    fn new(
+        layer: &'a Layer,
+        k: &'a str,
+        frame: i32,
+        r: Rect,
+        small: bool,
+        measure_label: impl FnOnce(&str) -> f32,
+    ) -> Option<Self> {
         let prop = layer.prop(k)?;
         let w = r.width();
         let key_w = if small { 22. } else { 30. };
@@ -35,20 +50,38 @@ impl<'a> Row<'a> {
         };
         let keyframe = area(r, w - key_w, 0., key_w, r.height());
         let inset = if small { 1. } else { 0. };
-        let entry = area(
+        let mut entry = area(
             r,
             w - key_w - field_w - if small { 2. } else { 4. },
             inset,
             field_w,
             r.height() - inset * 2.,
         );
-        let name = area(
+        let mut name = area(
             r,
             0.,
             0.,
             entry.left() - r.left() - if small { 3. } else { 1. },
             r.height(),
         );
+        let mut rail = None;
+        if !small && !layer.locked && !prop.track.locked && amount::adjustment(layer, k, prop) {
+            let label = if prop.label == "Background opacity" {
+                "BG opacity"
+            } else {
+                &prop.label
+            };
+            let cells = rekala_ui::AdjustmentLayout::for_label(
+                Rect::from_min_max(r.min, entry.max),
+                measure_label(label),
+                57.,
+            );
+            if cells.rail.is_some() {
+                name = cells.label;
+                rail = cells.rail;
+                entry = cells.number;
+            }
+        }
         let size = if small { 12. } else { 13. };
 
         Some(Self {
@@ -60,6 +93,7 @@ impl<'a> Row<'a> {
             small,
             size,
             name,
+            rail,
             entry,
             keyframe,
         })
@@ -157,16 +191,13 @@ impl<'a> Row<'a> {
     }
     fn type_number(&self, app: &mut App, ui: &mut Ui, edit_id: String, mut text: String, first: bool) {
         let (l, k, entry) = (self.layer, self.key, self.entry);
-        let res = text_box(ui, entry, ("amount", self.id()), &mut text, "");
-        if first {
-            res.request_focus();
-        }
+        let res = inline_number(ui, entry, ("amount", self.id()), &mut text, first);
         if ui.input(|i| i.key_pressed(Key::Escape)) {
             return;
         }
         if !first && (res.lost_focus() || ui.input(|i| i.key_pressed(Key::Enter))) {
-            match text.trim().replace(',', ".").parse::<f64>() {
-                Ok(v) if v.is_finite() => app.value_op(l, k, v, false),
+            match self.parse_input(&text) {
+                Some(v) => app.value_op(l, k, v, false),
                 _ => app.notify("Enter a number", true),
             }
         } else {
@@ -197,37 +228,14 @@ impl<'a> Row<'a> {
         fill(p, entry, if res.hovered() { c.hover } else { c.control });
 
         let number = control.display(self);
-        let cell = if choice && !small {
-            area(entry, 2., 0., entry.width() - 19., entry.height())
-        } else {
-            entry
-        };
-        if choice && !small {
-            label(
-                p,
-                area(cell, 5., 0., cell.width() - 5., cell.height()),
-                &ellipsis(p, &number, size, cell.width() - 6.),
-                size,
-                c.ink,
-            );
-        } else {
-            center(
-                p,
-                cell,
-                &ellipsis(p, &number, size, cell.width() - 1.),
-                size,
-                c.ink,
-            );
-        }
-        if choice && !small {
-            app.kit.icon(
-                p,
-                pos2(entry.right() - 12., entry.center().y),
-                Icon::Down,
-                14.,
-                c.secondary,
-            )
-        } else if !choice && !small && prop.max > prop.min && (prop.max - prop.min) < 1e5 {
+        center(
+            p,
+            entry,
+            &ellipsis(p, &number, size, entry.width() - 1.),
+            size,
+            c.ink,
+        );
+        if self.rail.is_none() && !choice && !small && prop.max > prop.min && (prop.max - prop.min) < 1e5 {
             let q = ((v - prop.min) / (prop.max - prop.min)).clamp(0., 1.) as f32;
             fill(
                 p,
@@ -238,6 +246,9 @@ impl<'a> Row<'a> {
     }
     fn interact(&self, app: &mut App, ui: &mut Ui, accent: Color, txt: &str) {
         let (l, k, entry, v) = (self.layer, self.key, self.entry, self.value);
+        if let Some(rail) = self.rail {
+            self.slider(app, ui, rail, txt);
+        }
         if app
             .fields
             .edit
@@ -252,6 +263,13 @@ impl<'a> Row<'a> {
         let choice = control.is_choice();
         let res = if matches!(control, Control::Toggle) {
             app.kit.switch(ui, entry, Switch::new(self.id(), txt, v > 0.5))
+        } else if choice && !self.small {
+            let label = control.display(self);
+            app.kit.dropdown(
+                ui,
+                entry,
+                Dropdown::new(("property", self.id()), &label).hint(txt),
+            )
         } else {
             let response = region(
                 ui,
@@ -291,14 +309,24 @@ impl<'a> Row<'a> {
             };
             res.clone().on_hover_text(hint);
         }
+        if choice && !res.secondary_clicked() {
+            match control.inline(self, &app.kit, ui, &res) {
+                controls::Choice::Custom => {
+                    return app.fields.begin_typing(self.edit_id(), self.input_value());
+                }
+                controls::Choice::Value(value) => return app.value_op(l, k, value, false),
+                controls::Choice::Pending => return,
+                controls::Choice::Search => (),
+            }
+        }
         if res.clicked() {
             match control {
                 Control::Toggle => app.value_op(l, k, if v > 0.5 { 0. } else { 1. }, false),
-                Control::Options(_) | Control::Destinations(_) => {
+                Control::Options(_) | Control::Presets(_) | Control::Destinations(_) => {
                     let items = control.entries(self);
                     app.show_menu(txt, entry.left_bottom(), items);
                 }
-                Control::Number => app.fields.edit = Some((self.edit_id(), value_str(v), true)),
+                Control::Number => app.fields.begin_typing(self.edit_id(), self.input_value()),
             }
         } else if res.secondary_clicked() {
             app.e.focus.select(vec![l.id.clone()]);
@@ -333,7 +361,9 @@ impl App {
         }
     }
     pub(in crate::desktop) fn property_row(&mut self, ui: &mut Ui, r: Rect, l: &Layer, k: &str, small: bool) {
-        let Some(row) = Row::new(l, k, self.e.focus.time, r, small) else {
+        let Some(row) = Row::new(l, k, self.e.focus.time, r, small, |text| {
+            measure(ui.painter(), text, 13.)
+        }) else {
             return;
         };
         let (accent, title) = row.show_label(self, ui);
@@ -342,7 +372,8 @@ impl App {
             return;
         }
         if row.locked() {
-            if matches!(Control::choose(&row, self.e.active()), Control::Toggle) {
+            let control = Control::choose(&row, self.e.active());
+            if matches!(control, Control::Toggle) {
                 self.kit.switch(
                     ui,
                     row.entry,
@@ -353,7 +384,7 @@ impl App {
             center(
                 ui.painter(),
                 row.entry,
-                &value_str(row.value),
+                &control.display(&row),
                 row.size,
                 self.kit.colors.weak,
             );

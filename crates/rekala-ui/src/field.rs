@@ -30,6 +30,23 @@ pub fn text_box(
     )
 }
 
+/// A scrubber opens this editor after a click. Select the draft once per
+/// editing session so typing replaces the value. Later clicks place the caret.
+pub fn inline_number(
+    ui: &mut Ui,
+    r: Rect,
+    key: impl egui::AsIdSalt,
+    draft: &mut String,
+    first: bool,
+) -> Response {
+    let editor = text_box(ui, r, key, draft, "");
+    if first {
+        editor.request_focus();
+        select_all(ui, editor.id, draft);
+    }
+    editor
+}
+
 /// Text input in a measured panel. Placement leaves the parent's layout
 /// cursor alone. Commit and cancel belong to the caller.
 #[derive(Clone, Copy)]
@@ -39,6 +56,7 @@ pub struct TextField<'a> {
     hint: &'a str,
     kind: FieldKind,
     focus: bool,
+    replace_on_focus: bool,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -63,6 +81,7 @@ impl<'a> TextField<'a> {
             hint: "",
             kind: FieldKind::Value,
             focus: false,
+            replace_on_focus: false,
         }
     }
     pub fn search(key: impl egui::AsIdSalt, hint: &'a str, layout: SearchLayout) -> Self {
@@ -71,6 +90,12 @@ impl<'a> TextField<'a> {
             hint,
             ..Self::new(key)
         }
+    }
+    /// Numeric or timecode drafts typically replace the whole previous value.
+    /// A second click and pointer drags must still support normal text editing.
+    pub fn replace_on_focus(mut self, enabled: bool) -> Self {
+        self.replace_on_focus = enabled;
+        self
     }
     /// True for the first draw or an explicit keyboard focus request.
     pub fn focus(mut self, focus: bool) -> Self {
@@ -167,7 +192,7 @@ impl Kit {
             );
         }
         let mut editor = ui.place(bounds, edit);
-        if focus {
+        if focus || (field.replace_on_focus && editor.gained_focus()) {
             editor.request_focus();
             if matches!(kind, Value | Search(Form)) {
                 select_all(ui, id, value);

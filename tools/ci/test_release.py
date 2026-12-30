@@ -52,19 +52,31 @@ class VersionTests(unittest.TestCase):
             versions.next_version("1.0.65535", "patch")
 
     def test_help_is_independent_of_the_app_release(self):
-        manual = release.ROOT / "docs" / "guide"
         skill = release.ROOT / "skills" / "rekala-studio"
-        for path in (release.ROOT / "README.md", *manual.rglob("*.html"), *skill.rglob("*.md")):
+        for path in (release.ROOT / "README.md", *skill.rglob("*.md")):
             with self.subTest(document=path.relative_to(release.ROOT)):
                 text = path.read_text(encoding="utf-8")
                 self.assertNotIn(versions.current(), text)
                 self.assertNotRegex(text, r"(?i)\bmv[ ._-]?studio\b|\.mv(?:look|font|scene|mat|package)\b")
 
+    def test_help_opens_the_public_manual_and_keeps_the_example_local(self):
+        url = "https://www.rekala.app/docs/"
+        for relative in ("src/desktop/actions.rs", "tools/setup/RekalaStudio.iss",
+                         "tools/linux/app.rekala.Studio.metainfo.xml"):
+            with self.subTest(entry=relative):
+                self.assertIn(url, (release.ROOT / relative).read_text(encoding="utf-8"))
+        example = "Examples/Daybreak.rekalascene"
+        for relative in ("tools/bundle.py", "tools/windows_release.py"):
+            text = (release.ROOT / relative).read_text(encoding="utf-8")
+            self.assertIn(example, text)
+            self.assertNotIn("Guide/index.html", text)
+        self.assertTrue((release.ROOT / "assets/examples/Daybreak.rekalascene").is_file())
+
     def test_replay_is_identical_and_preserves_history(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp) / "checkout"
             version = versions.current()
-            docs = ("README.md", "docs/guide/index.html")
+            docs = ("README.md", "skills/rekala-studio/SKILL.md")
             self.assertTrue(versions.markers(version).keys().isdisjoint(docs))
             for name in (*versions.markers(version), *docs):
                 (root / name).parent.mkdir(parents=True, exist_ok=True)

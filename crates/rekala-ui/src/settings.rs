@@ -74,7 +74,6 @@ impl<'a, T: Copy, const N: usize> SettingsPage<'a, T, N> {
             .enumerate()
             .map(|(i, r)| r.height(i == 0))
             .sum::<f32>()
-            - GAP
     }
     pub fn height_in(&self, available: f32) -> f32 {
         let content = self.content_height().max(CONTROL);
@@ -102,7 +101,8 @@ impl<'a, T: Copy, const N: usize> SettingsPage<'a, T, N> {
         panel.show(ui, |ui| {
             for (i, row) in self.rows.iter().enumerate() {
                 let first = i == 0;
-                let height = row.height(first) - if i + 1 == N { GAP } else { 0. };
+                // Keep the last control's focus ring clear of the footer rule.
+                let height = row.height(first);
                 let r = full_row(ui, height);
                 let p = ui.painter();
                 let Some(control) = row.control else {

@@ -88,6 +88,11 @@ impl<'a> Button<'a> {
         self.purpose = if show { Purpose::Status } else { Purpose::Action };
         self
     }
+    /// A pending action. Use status for ordinary states without a dot.
+    pub fn notification(mut self) -> Self {
+        self.purpose = Purpose::Notification;
+        self
+    }
     /// Navigation between peer panels. Only the current tab gets a baseline.
     pub fn tab(mut self, current: bool) -> Self {
         self.purpose = Purpose::Tab(current);
@@ -137,7 +142,7 @@ impl Kit {
         let hit = control(ui, r, (scope, button.key), button.enabled);
         let (role, state) = button.purpose.semantics();
         describe(&hit, role, button.name(), button.enabled, state);
-        if let Purpose::Menu(open) = button.purpose {
+        if let Purpose::Menu(open) | Purpose::MenuButton(open) = button.purpose {
             hit.ctx.accesskit_node_builder(hit.id, |node| {
                 node.set_has_popup(egui::accesskit::HasPopup::Menu);
                 node.set_expanded(open);
@@ -161,6 +166,41 @@ impl Kit {
         let (hit, _) = self.button_surface(ui, r, "choice tile", Button::new(key, name).choice(current));
         focus_control(&hit, ui.painter(), self.colors);
         hit
+    }
+
+    /// A named command menu outside the menu bar. Keep the same hit target
+    /// when the title changes or is truncated. Pass the root menu's opener ID.
+    pub fn menu_trigger(&self, ui: &Ui, r: Rect, button: Button<'_>, opener: Option<egui::Id>) -> Response {
+        let open = opener == Some(ui.make_persistent_id(("menu trigger", button.key)));
+        let button = Button {
+            purpose: Purpose::MenuButton(open),
+            ..button
+        };
+        let (hit, face) = self.button_surface(ui, r, "menu trigger", button);
+        let p = ui.painter();
+        let size = button.size.unwrap_or(m::BODY);
+        let room = area(r, 14., 0., (r.width() - 38.).max(0.), r.height());
+        if room.width() > size {
+            label(
+                p,
+                room,
+                &ellipsis(p, button.title, size, room.width()),
+                size,
+                face.ink,
+            );
+        }
+        let ink = if open {
+            self.colors.teal
+        } else {
+            self.colors.secondary
+        };
+        self.icon(p, r.right_center() - vec2(13., 0.), Icon::Down, 14., ink);
+        focus_control(&hit, p, self.colors);
+        hit.on_hover_text(if button.hint.is_empty() {
+            button.title
+        } else {
+            button.hint
+        })
     }
 
     /// Draw a button in a precomputed rectangle. Does not advance the layout.
@@ -237,7 +277,7 @@ impl Kit {
         if icon.is_empty() {
             // A check and its caption read as one centred label. If the
             // cell is too narrow, keep the full name and the choice frame.
-            if matches!(face.mark, Mark::Choice | Mark::Status) {
+            if matches!(face.mark, Mark::Choice | Mark::Dot) {
                 let width = measure(p, title, sz);
                 let slot = if width + 30. <= r.width() { 20. } else { 16. };
                 if width + slot + 5. <= r.width() {
@@ -272,7 +312,7 @@ impl Kit {
         let px = if r.height() >= 30. { m::LARGE_ICON } else { m::ICON };
         let paint_icon = |center| {
             self.icon(p, center, icon, px, ink);
-            if face.mark == Mark::Status {
+            if face.mark == Mark::Dot {
                 let point = center + vec2(0.40, -0.40) * px;
                 p.circle_filled(point, 4.5, face.bg);
                 p.circle_filled(point, 3., self.colors.edge);
@@ -333,7 +373,8 @@ mod tests {
                 (button.toggle(true), Mark::Toggle(c.toggle_rim)),
                 (button.toggle(true).warning(), Mark::Toggle(c.amber)),
                 (button.choice(true), Mark::Choice),
-                (button.status(true), Mark::Status),
+                (button.status(true), Mark::None),
+                (button.notification(), Mark::Dot),
                 (button.status(false), Mark::None),
             ];
             for (sample, mark) in cases {
@@ -359,7 +400,7 @@ mod tests {
             for (variant, edge) in [
                 (button.choice(true), c.choice_rim),
                 (button.toggle(true), c.toggle_rim),
-                (button.status(true), c.edge),
+                (button.notification(), c.edge),
             ] {
                 for (hovered, pressed) in [(false, false), (true, false), (true, true)] {
                     let face = variant.face(c, hovered, pressed);
@@ -384,6 +425,7 @@ mod tests {
                 button.toggle(true),
                 button.choice(true),
                 button.status(true),
+                button.notification(),
             ] {
                 for (hovered, pressed) in [(false, false), (true, false), (true, true)] {
                     let face = variant.face(c, hovered, pressed);

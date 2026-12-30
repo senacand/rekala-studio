@@ -47,11 +47,22 @@ pub enum PassType<'a> {
     Depth,
     Distance,
     Canvas,
+    // Signed displacement and confidence, without display quantization.
+    Field,
     Artwork,
     World,
     Sky,
     Grid,
     Mesh(bool),
+}
+impl PassType<'_> {
+    pub(super) fn target_format(self) -> TextureFormat {
+        match self {
+            Self::Distance => TextureFormat::R32Float,
+            Self::Field => TextureFormat::Rgba16Float,
+            _ => DISPLAY,
+        }
+    }
 }
 pub fn shader_pipeline(
     d: &Device,
@@ -91,11 +102,7 @@ pub fn shader_pipeline(
             _ => 0,
         };
         let colors = [Some(ColorTargetState {
-            format: if kind == PassType::Distance {
-                TextureFormat::R32Float
-            } else {
-                DISPLAY
-            },
+            format: kind.target_format(),
             blend,
             write_mask: ColorWrites::ALL,
         })];
@@ -135,8 +142,8 @@ pub fn shader_pipeline(
                 },
                 ..Default::default()
             },
-            depth_stencil: (!matches!(kind, PassType::Canvas | PassType::Artwork)).then_some(
-                DepthStencilState {
+            depth_stencil: (!matches!(kind, PassType::Canvas | PassType::Field | PassType::Artwork))
+                .then_some(DepthStencilState {
                     format: DEPTH,
                     depth_write_enabled: Some(matches!(
                         kind,
@@ -149,8 +156,7 @@ pub fn shader_pipeline(
                     depth_compare: Some(CompareFunction::LessEqual),
                     stencil: Default::default(),
                     bias: Default::default(),
-                },
-            ),
+                }),
             multisample: MultisampleState {
                 count: samples,
                 ..Default::default()

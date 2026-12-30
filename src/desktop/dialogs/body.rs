@@ -6,10 +6,12 @@ use super::*;
 impl App {
     pub(super) fn dialog_body(&mut self, ui: &mut Ui, d: &mut Dialog, was_open: bool) -> Result<Decision> {
         let ctx = ui.ctx().clone();
-        let mut close = was_open && ctx.input(|i| i.key_pressed(Key::Escape));
+        // An open dropdown owns Enter and Escape. Its host stays visible.
+        let dialog_keys = was_open && !rekala_ui::popup_open(&ctx) && !rekala_ui::dragging_slider(&ctx);
+        let mut close = dialog_keys && ctx.input(|i| i.key_pressed(Key::Escape));
         let mut commit = false;
         let mut child = None;
-        let enter = was_open && ctx.input(|i| i.key_pressed(Key::Enter));
+        let enter = dialog_keys && ctx.input(|i| i.key_pressed(Key::Enter));
         match d {
             Dialog::MediaIssues(sheet) => {
                 self.draw_media_issues(sheet, ui, &mut close);
@@ -118,7 +120,7 @@ impl App {
                 commit = caption::panel(ui, &self.kit, value, !was_open, &mut close);
             }
             Dialog::Format(spec) => {
-                commit = spec.panel(ui, &self.kit, &mut close);
+                commit = spec.panel(ui, &self.kit, &mut close, enter);
             }
             Dialog::Preferences(draft) => {
                 commit = draft.panel(ui, &self.kit, &mut close) || enter;

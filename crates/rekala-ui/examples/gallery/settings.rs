@@ -2,7 +2,7 @@
 //! A complete small dialog. The view owns only a copy of its inputs.
 //! The caller can discard the draft, or commit it as a single action.
 use egui::{Context, Id};
-use rekala_ui::{Icon, Kit, ModalStyle, Setting, SettingsPage, Slider, Switch};
+use rekala_ui::{Icon, Kit, ModalStyle, NumberField, Setting, SettingsPage, Switch};
 
 #[derive(Clone, Copy)]
 pub(super) struct Playback {
@@ -30,7 +30,6 @@ impl Playback {
         let reply = kit
             .modal(Id::unique("sample settings"), 0., ModalStyle::Dialog)
             .show(ctx, |ui| {
-                let duration = format!("Duration  ·  {} frames", self.duration);
                 let page = SettingsPage::new(
                     "Gallery settings",
                     Icon::Sliders,
@@ -39,7 +38,7 @@ impl Playback {
                         Setting::new(Field::Enabled, "Play button")
                             .note("Disable the button to see its inactive state."),
                         Setting::new(Field::Repeat, "Loop"),
-                        Setting::new(Field::Duration, &duration),
+                        Setting::new(Field::Duration, "Duration"),
                     ],
                 );
                 let f = page.show(ui, kit, &mut close, |ui, cell, key| match key {
@@ -61,13 +60,12 @@ impl Playback {
                         }
                     }
                     Field::Duration => {
-                        let mut value = (self.duration - 1) as f32 / 3599.;
-                        if kit
-                            .slider(ui, cell, &mut value, Slider::new(key, "Duration"))
-                            .changed()
-                        {
-                            self.duration = 1 + (value * 3599.).round() as i32;
-                        }
+                        kit.number(
+                            ui,
+                            cell,
+                            &mut self.duration,
+                            NumberField::new(key, 1..=3600).suffix(" f"),
+                        );
                     }
                 });
                 f.footer(

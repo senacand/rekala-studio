@@ -7,7 +7,9 @@ use super::*;
 pub(super) enum Purpose {
     Action,
     Status,
+    Notification,
     Menu(bool),
+    MenuButton(bool),
     Tab(bool),
     Toggle(bool),
     Choice(bool),
@@ -21,7 +23,7 @@ impl Purpose {
             Self::Choice(current) => (Role::RadioButton, Some(current)),
             Self::Toggle(on) => (Role::Button, Some(on)),
             Self::Menu(_) => (Role::MenuItem, None),
-            Self::Action | Self::Status => (Role::Button, None),
+            Self::MenuButton(_) | Self::Action | Self::Status | Self::Notification => (Role::Button, None),
         }
     }
 }
@@ -33,7 +35,7 @@ pub(super) enum Mark {
     Underline,
     Toggle(Color),
     Choice,
-    Status,
+    Dot,
 }
 
 #[derive(Clone, Copy)]
@@ -111,7 +113,9 @@ impl Button<'_> {
                 mark: if current { Mark::Underline } else { Mark::None },
                 ..plain(flat, if current { c.teal } else { c.ink })
             },
-            Purpose::Menu(open) => plain(if open { c.hover } else { flat }, c.ink),
+            Purpose::Menu(open) | Purpose::MenuButton(open) => {
+                plain(if open { c.hover } else { flat }, c.ink)
+            }
             Purpose::Toggle(true) if self.style == Style::Warning => Face {
                 mark: Mark::Toggle(c.amber),
                 ..plain(surface, c.amber)
@@ -142,8 +146,9 @@ impl Button<'_> {
                     c.ink,
                 )
             },
-            Purpose::Status => Face {
-                mark: Mark::Status,
+            Purpose::Status => plain(surface, c.teal),
+            Purpose::Notification => Face {
+                mark: Mark::Dot,
                 ..plain(surface, c.teal)
             },
             Purpose::Action if self.style == Style::Primary => {

@@ -33,14 +33,13 @@ def stage(build: Path, name: str) -> Path:
     for name in ("Render", "bridge"):
         shutil.copytree(ROOT / "tools" / name, folder / "Runtime" / "Tools" / name,
                         ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
-    shutil.copytree(ROOT / "docs" / "guide", folder / "Guide")
-    for name in ("Rekala-Studio.png", "Rekala-Studio-on-dark.png", "PlusJakartaSans.ttf"):
-        shutil.copyfile(ROOT / "assets" / name, folder / "Guide" / name)
+    shutil.copytree(ROOT / "assets" / "examples", folder / "Examples")
     # These filenames belong to the 0.9 verification suite. Keep its copies
     # isolated from both the editor bundle and a user's imported assets.
     guide = folder / "Guide"
+    guide.mkdir()
     shutil.copyfile(ROOT / "assets" / "PlusJakartaSans.ttf", guide / "ReviewSans.ttf")
-    docs = ROOT.parent / "rekala-studio-docs"
+    docs = ROOT.parent / "rekala-web" / "docs"
     for name in ("Dusk-FM.rekalascene", "Wildflowers.rekalapackage"):
         for source in (docs / "static" / "downloads", docs / "dist" / "downloads", build / "Guide"):
             if (source / name).is_file():

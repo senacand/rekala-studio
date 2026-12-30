@@ -13,7 +13,7 @@ Run these commands from the repository root. The first opens a standalone window
 .\studio.ps1 run --locked -p rekala-ui --example gallery '--' --light --settings
 ```
 
-The [gallery](../crates/rekala-ui/examples/gallery.rs) uses the production controls with local sample values. Click **Play**, change the title and open **Format**. Click a color to copy its hex value or search the icons and click one to copy its Rust name. Resize the window to see the [narrow layout](images/ui-narrow.png).
+The [gallery](../crates/rekala-ui/examples/gallery.rs) uses the production controls with local sample values. Click **Play**, edit **Duration**, drag **Opacity** and choose a **Blend mode**. Open **Format** to compare the searchable picker. Click a color to copy its hex value or search the icons and click one to copy its Rust name. Resize the window to see the [narrow layout](images/ui-narrow.png).
 
 ![Dark theme with buttons, fields, color roles and searchable icons](images/ui-dark.png)
 
@@ -70,8 +70,12 @@ The caller decides how playback changes. The button needs no access to the playe
 | Change an on/off property | `kit.switch` | **Word wrap** moves the thumb to the right when on. The compact timeline uses the same switch for visibility. |
 | Choose one value or tool | `kit.segmented`, `.choice(current)` or `kit.choice_tile` | **Canvas** and **3D plane** change placement. The current value has a neutral outline and a check when the label has room. |
 | Check independent options | `kit.checkbox` | **While playing** and **While paused** can both be checked. |
-| Inspect a status | `.status(has_update)` | A dot on **Update ready** signals an available action. Clicking opens the update dialog. |
+| Inspect a status | `.status(active)` | **MCP ready** uses the accent color. Opening details leaves the connection unchanged. |
+| Respond to a notification | `.notification()` | **Update ready** has a dot while an action is available. |
+| Open a named command menu outside the menu bar | `kit.menu_trigger` | The project name opens a menu below the title. Elevate the button and tint its chevron while open. |
 | Show a top-level menu | `.menu(open)` | **File** has a temporary background while its menu is open. |
+
+Pass the opener ID from the root menu so a submenu keeps its parent highlighted. In the [header](../src/desktop/menus/bar.rs), clicking the project name again closes the menu. Picking **Project settings…** opens the same dialog as **File → Project settings**. Keyboard confirmation belongs to the menu for that frame.
 
 For status without an action, use a label. For a custom illustration such as an aspect ratio or a color swatch, draw the artwork inside `kit.choice_tile`. The kit draws the selected frame and supplies the keyboard target.
 
@@ -126,8 +130,8 @@ For a screen with several rows, build a small view of the selected item, render 
 | Single-line text or search | [TextField](../crates/rekala-ui/src/field.rs) and `kit.input` | Keep the buffer in the panel or dialog. Request focus on entry. Handle commit and cancellation at the screen level. |
 | A numeric value with a range | [NumberField](../crates/rekala-ui/src/number.rs) and `kit.number` | Supply the range, speed, suffix and precision. Keep the same ID throughout a drag or text edit. |
 | A slider or a scrubber | [Slider](../crates/rekala-ui/src/slider.rs) | Map the value to the unit interval and back. The control supports pointer input, arrow steps and cancellation. The host decides how to record the gesture in undo. |
-| A numeric value with a slider | [Kit::adjustment](../crates/rekala-ui/src/number.rs) | Pass the same `NumberField` as for the editable value. Arrow keys use one unit for integers and the field's speed for floating-point values. |
-| A short list of choices | [Kit::select](../crates/rekala-ui/src/select.rs) | Pass a `Dropdown`, the current ID and an iterator of `(ID, label)` pairs. Only accepting a different choice returns a new ID. |
+| A bounded visual amount | [Kit::adjustment and AdjustmentLayout](../crates/rekala-ui/src/number.rs) | Follow the [slider rules](#when-to-add-a-slider). Keep the number available for exact entry. |
+| A short list of choices | [Kit::select and Kit::select_at](../crates/rekala-ui/src/select.rs) | See [compact dropdowns](#when-to-use-a-compact-dropdown) for placement, details and dismissal. |
 | A scrollable list in an existing layout | [scroll_body](../crates/rekala-ui/src/panel.rs) | Give it a stable key. Use `show_rows` for long, uniform rows. |
 | Work in progress | [Kit::progress and Kit::task_status](../crates/rekala-ui/src/status.rs) | Turn completed work into a fraction. The status window returns a cancel request to the job owner. |
 | A picker | [Dropdown](../crates/rekala-ui/src/dropdown.rs) and [List](../crates/rekala-ui/src/picker.rs) | Keep the selected value and the lifetime of the popup in the screen. A dropdown reports a press. It cannot open a second popup by itself. |
@@ -136,22 +140,55 @@ Use egui's normal layout for simple rows of kit components. In a measured panel,
 
 A timeline trim grip, a keyframe and a camera gizmo need their own hit testing. Keep that geometry with the corresponding tool. The desktop sets egui's interaction radius to zero so a click in the gap between two buttons cannot trigger either. Give a small handle its own explicit target and test the cursor on both sides of that target.
 
+### When to add a slider
+
+Start with a number box. People can drag it for small changes or click once to replace the value. Add a slider beside it when **both ends of the range have a useful meaning** and **seeing the position helps someone judge the result**. A technical limit in the data model is a poor reason to draw a slider.
+
+| What the user is setting | Control | Examples |
+| --- | --- | --- |
+| An exact value, distance, coordinate or time | Drag box | Position, rotation, scale, font size, crop edges, RGB channels, gain in dB, tracking duration |
+| How much of something to apply or reveal | Slider and drag box | Opacity, letter reveal, karaoke progress, effect mix, motion blur, a blendshape weight |
+| A playback or navigation control | Compact slider with its own scale | Monitor volume, timeline zoom |
+| A named setting | Dropdown or segmented choice | Fade curve, quality, blend mode |
+
+![The Layer, text animation and effect Inspectors keep exact numbers, sliders and choices distinct](images/ui-property-controls.png)
+
+- Keep the editable number and keyframe diamond in their usual positions. The slider is a second way to change the **same** value. Typing can be more precise than the track.
+- Use `Kit::adjustment` for a form draft and `Kit::adjustment_at` in a measured row. Live properties use [`AdjustmentLayout::for_label`](../crates/rekala-ui/src/number.rs) and [`Kit::slider`](../crates/rekala-ui/src/slider.rs) so the [property adapter](../src/desktop/inspector/rows/amount.rs) can preserve selected keys, locks and undo.
+- Reserve the name, value and trailing buttons first. Keep nearby sliders aligned. If the label would be cut off or less than 56 logical pixels remain for the track, show the drag box alone. Timeline rows always use the compact field.
+- Display the property's existing units. A half-strength value of `0.5` still accepts `0.5`. Use `display: "percent"` only for a documented mapping between the full property range and 0–100%. A 50% shutter corresponds to 180°. The editor and MCP continue to store degrees.
+- A drag offsets selected keys together. A click or typed value sets an absolute value. One drag produces one undo step. Escape restores the starting value. A pointer drag must leave editor shortcuts available. Use Tab to reach a slider and the arrow keys to step it.
+
+### When to use a compact dropdown
+
+Use it to set **one named value** in a short, predictable list. Keep the surrounding controls visible while the list is open. A check marks the stored value. Hover or arrow keys move the highlight. Enter accepts and Escape closes only the list. Clicking the field again or outside it dismisses the list.
+
+| Situation | Pattern |
+| --- | --- |
+| Two or three short alternatives that fit side by side | `Kit::segmented` |
+| One value from up to `metrics::INLINE_CHOICES` fixed options | `Kit::select` in flow layout or `Kit::select_at` in a measured row |
+| An existing trigger needs a separate context menu | Attach `Kit::select_popup` to the trigger response |
+| Options have a secondary value such as resolution dimensions, precise frame rate or sample count | `Kit::select_details` with `(id, label, detail)` rows |
+| Users need to search, inspect thumbnails or choose project content | `Kit::dropdown` with the relevant picker, such as the Scene list or font browser |
+| Commands that take different actions | The command menu, with search and submenus when needed |
+
+Use stable IDs for the field and options. Let the kit position the list near its field and flip it at window edges. The [dialog host](../src/desktop/dialogs/body.rs) and [editor shortcuts](../src/desktop/keyboard.rs) defer to an open popup. A selection in Export updates a draft. A selection in the Inspector goes through the editor's normal property command.
+
 ### Combine an inline choice with an adjustment
 
-This example uses a local draft. The screen decides when to commit it. The choice ID stays the same when the display name changes.
+This form edits a local draft. The owner decides whether to apply it or discard it.
 
 ```rust
 use rekala_ui::{Dropdown, Kit, NumberField};
 
-fn size_row(ui: &mut egui::Ui, kit: &Kit, size: &mut i32, fit: &mut bool) {
-    let caption = if *fit { "Fit" } else { "Custom" };
-    let field = Dropdown::new("size mode", caption);
-    if let Some(next) = kit.select(ui, field, *fit, [(true, "Fit"), (false, "Custom")]) {
-        *fit = next;
+fn appearance(ui: &mut egui::Ui, kit: &Kit, blend: &mut usize, opacity: &mut u8) {
+    let modes = ["Normal", "Multiply", "Screen", "Overlay"];
+    let caption = modes.get(*blend).copied().unwrap_or("Choose blend mode");
+    let field = Dropdown::new("blend", caption).hint("Blend mode");
+    if let Some(mode) = kit.select(ui, field, *blend, modes.into_iter().enumerate()) {
+        *blend = mode;
     }
-    if !*fit {
-        kit.adjustment(ui, "Scale", size, NumberField::new("scale", 1..=200).suffix("%"));
-    }
+    kit.adjustment(ui, "Opacity", opacity, NumberField::new("opacity", 0..=100).suffix("%"));
 }
 ```
 
@@ -162,7 +199,7 @@ fn size_row(ui: &mut egui::Ui, kit: &Kit, size: &mut i32, fit: &mut bool) {
 3. Draw the field in the page's match on the field enum. Read and write the draft. The page measures the rows it draws, keeps the footer in view and scrolls the body when space runs out.
 4. On **Apply**, validate and dispatch a single change. On **Cancel** or closing the dialog, discard the draft. If a child picker is open, Escape should close that picker first.
 
-![Gallery settings in the light theme with a choice, switch, slider and fixed footer](images/ui-light-settings.png)
+![Gallery settings in the light theme with a choice, switch, frame count and fixed footer](images/ui-light-settings.png)
 
 ## Product name and logo
 

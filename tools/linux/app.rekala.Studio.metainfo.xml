@@ -12,6 +12,7 @@
     Changes stay editable in the project.</p>
   </description>
   <launchable type="desktop-id">app.rekala.Studio.desktop</launchable>
+  <url type="help">https://www.rekala.app/docs/</url>
   <url type="homepage">https://www.rekala.app/</url>
   <url type="bugtracker">https://github.com/senacand/rekala-studio/issues</url>
   <url type="vcs-browser">https://github.com/senacand/rekala-studio</url>

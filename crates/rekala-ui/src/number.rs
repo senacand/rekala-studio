@@ -4,6 +4,47 @@
 use super::*;
 use std::ops::RangeInclusive;
 
+/// An amount adjustment reserves the editable number and the label first.
+/// The same layout works for a form draft or a live, keyframed property.
+/// If a readable rail would no longer fit, use the number by itself.
+#[derive(Clone, Copy, Debug)]
+pub struct AdjustmentLayout {
+    pub label: Rect,
+    pub rail: Option<Rect>,
+    pub number: Rect,
+}
+impl AdjustmentLayout {
+    /// Keep sibling tracks aligned. When a long label would push one
+    /// track out of alignment, let that row use the full numeric field.
+    pub fn for_label(bounds: Rect, measured_label: f32, number_width: f32) -> Self {
+        let available = bounds.width() - number_width - 17. - metrics::ADJUSTMENT_TRACK;
+        let column = (bounds.width() * 0.30 - 7.)
+            .floor()
+            .clamp(76., 104.)
+            .min(available)
+            .max(52.);
+        let width = if measured_label + 2. > column {
+            bounds.width()
+        } else {
+            column
+        };
+        Self::new(bounds, width, number_width)
+    }
+
+    fn new(bounds: Rect, label_width: f32, number_width: f32) -> Self {
+        let mut row = ToolRow::new(bounds);
+        let number = row.tail(number_width, 10.);
+        let mut label = row.take(label_width, 7.);
+        let rail = if row.remaining() >= metrics::ADJUSTMENT_TRACK {
+            Some(row.take(row.remaining(), 0.))
+        } else {
+            label.max.x = (number.left() - metrics::GROUP_GAP).max(label.left());
+            None
+        };
+        Self { label, rail, number }
+    }
+}
+
 #[must_use]
 pub struct NumberField<'a, V> {
     key: egui::IdSalt,
@@ -47,14 +88,28 @@ impl Kit {
         value: &mut V,
         field: NumberField<'_, V>,
     ) -> bool {
-        let before = *value;
         let bounds = full_row(ui, metrics::CONTROL_HEIGHT);
-        let mut row = ToolRow::new(bounds);
-        let number = row.tail(75., metrics::GROUP_GAP);
-        let caption = row.take(72., metrics::GROUP_GAP);
+        self.adjustment_at(ui, bounds, title, value, field)
+    }
+
+    /// Put the same draft adjustment in an existing form or Inspector row.
+    pub fn adjustment_at<V: egui::emath::Numeric>(
+        &self,
+        ui: &mut Ui,
+        bounds: Rect,
+        title: &str,
+        value: &mut V,
+        field: NumberField<'_, V>,
+    ) -> bool {
+        let before = *value;
+        let AdjustmentLayout {
+            label: caption,
+            rail,
+            number,
+        } = AdjustmentLayout::for_label(bounds, measure(ui.painter(), title, metrics::BODY), 75.);
         if caption.is_positive() {
             let text = ellipsis(ui.painter(), title, metrics::BODY, caption.width());
-            label(ui.painter(), caption, &text, metrics::BODY, self.colors.ink);
+            label(ui.painter(), caption, &text, metrics::BODY, self.colors.secondary);
             if text != title {
                 region(ui, caption, ("adjustment name", field.key), Sense::hover()).on_hover_text(title);
             }
@@ -62,14 +117,16 @@ impl Kit {
         let min = field.range.start().to_f64();
         let max = field.range.end().to_f64();
         let span = max - min;
-        if row.remaining() >= 32. && span.is_finite() && span > 0. {
+        if let Some(track) = rail
+            && span.is_finite()
+            && span > 0.
+        {
             let step = if V::INTEGRAL {
                 1.
             } else {
                 field.speed.abs().max(f64::EPSILON)
             };
             let mut t = ((value.to_f64() - min) / span).clamp(0., 1.) as f32;
-            let track = row.take(row.remaining(), 0.).shrink2(vec2(4., 0.));
             let spec = Slider::new(field.key, title).scaled(min, max, step, V::INTEGRAL);
             let hit = self.slider(ui, track, &mut t, spec);
             // An adjustment is an editable field. A timeline scrubber, in

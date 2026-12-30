@@ -298,15 +298,13 @@ impl App {
         } else if !input.options.is_empty() {
             let selected = input.scalar(value, 0)? as usize;
             let text = input.options.get(selected).context("Invalid selection")?;
-            if self
-                .kit
-                .dropdown(
-                    ui,
-                    entry,
-                    Dropdown::new(("material-choice", id, field), text).hint(&tooltip),
-                )
-                .clicked()
-            {
+            let trigger = Dropdown::new(("material-choice", id, field), text).hint(&tooltip);
+            if input.options.len() <= rekala_ui::metrics::INLINE_CHOICES {
+                let choices = input.options.iter().map(String::as_str).enumerate();
+                if let Some(index) = self.kit.select_at(ui, entry, trigger, selected, choices) {
+                    self.action(patch(json!(index)));
+                }
+            } else if self.kit.dropdown(ui, entry, trigger).clicked() {
                 let entries = input
                     .options
                     .iter()
@@ -365,10 +363,7 @@ impl App {
         };
         if self.fields.edit.as_ref().is_some_and(|(k, _, _)| k == &tag) {
             if let Some((_, mut text, first)) = self.fields.edit.take() {
-                let res = text_box(ui, r, ("amount", &tag), &mut text, "");
-                if first {
-                    res.request_focus();
-                }
+                let res = inline_number(ui, r, ("amount", &tag), &mut text, first);
                 if ui.input(|i| i.key_pressed(Key::Escape)) {
                     return Ok(());
                 }

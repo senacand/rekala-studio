@@ -47,6 +47,15 @@ impl Gpu {
         self.color_texture(width, height, 1)
     }
     pub(crate) fn color_texture(&self, width: u32, height: u32, mip_level_count: u32) -> Texture {
+        self.pass_texture(width, height, mip_level_count, DISPLAY)
+    }
+    pub(crate) fn pass_texture(
+        &self,
+        width: u32,
+        height: u32,
+        mip_level_count: u32,
+        format: TextureFormat,
+    ) -> Texture {
         self.device.create_texture(&TextureDescriptor {
             label: Some("Rekala Studio color"),
             size: Extent3d {
@@ -57,7 +66,7 @@ impl Gpu {
             mip_level_count,
             sample_count: 1,
             dimension: TextureDimension::D2,
-            format: DISPLAY,
+            format,
             usage: TextureUsages::TEXTURE_BINDING
                 | TextureUsages::RENDER_ATTACHMENT
                 | TextureUsages::COPY_SRC
